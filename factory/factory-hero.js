@@ -1,10 +1,16 @@
 /* SubX shared shell add-on: rotating hero photo (factory-hero.js, opt-in).
    A room loads it after factory.js and lists its photos in site.json heroImages ({ interval, items: [...] }).
-   Without heroImages, or with no valid item, it adds nothing: no element, no class, no CSS, no layout change.
    It reads only the room's own site.json (the data-site URL on factory.js, the same request as the preload),
    writes nothing, and every photo is self-hosted; credit links leave the page only when clicked.
    The slot sits at the top of the center column (#page-thoughts), above the For You tabs and the composer, under
-   the room's own brief strip when it has one: a 3:1 strip capped at 232px on desktop, a 16:9 photo edge to edge on phone. */
+   the room's own brief strip when it has one: a 3:1 strip capped at 232px on desktop, a 16:9 photo edge to edge on phone.
+
+   Hooks:
+   - mount into a pre-existing .hx-reserve figure so the feed does not shift
+   - skip placeholder / pending items quietly; if no valid photo is present, leave an optional backsplash
+   - hide a slide cleanly if its image fails to load, and fall back to the backsplash if every slide fails
+   - optional heroImages.backsplash and heroImages.scrim
+   - optional item.modified (for example "cropped") on the credit line, same as the hub hxModified hook */
 (function () {
   'use strict';
   if (window.SubxHero) return;
@@ -71,11 +77,32 @@
   // src only when photo N becomes active, so a visitor who never sees a photo never downloads it.
   function hxMount(opts) {
     var v = hxValidate(opts.cfg);
-    if (v.refused.length && window.console) console.warn('heroImages: refused', v.refused);
+    var pendingIdx = {};
+    if (opts.cfg && Array.isArray(opts.cfg.items)) {
+      opts.cfg.items.forEach(function (it, n) {
+        if (!it || typeof it !== 'object') return;
+        if (it.pending === true) { pendingIdx[n] = true; return; }
+        for (var k = 0; k < HX_REQ.length; k++) {
+          if (typeof it[HX_REQ[k]] !== 'string' || !it[HX_REQ[k]].trim()) { pendingIdx[n] = true; return; }
+        }
+      });
+    }
+    if (v.refused.length && window.console) {
+      var loud = v.refused.filter(function (r) { return !pendingIdx[r.index]; });
+      if (loud.length) console.warn('heroImages: refused', loud);
+    }
     var items = v.items;
-    if (!items.length || !opts.host) return null;
+    if (!items.length || !(opts.figure || opts.host)) return null;
     var multi = items.length > 1;
-    var fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    var fig;
+    if (opts.figure) {
+      fig = hxEl(opts.figure, 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+      fig.classList.remove('hx-reserve');
+      fig.removeAttribute('aria-hidden');
+      while (fig.firstChild) fig.removeChild(fig.firstChild);
+    } else {
+      fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    }
     var frame = hxEl(document.createElement('div'), 'hx-frame', {});
     var slides = items.map(function (it, n) {
       var s = hxEl(document.createElement('div'), 'hx-slide' + (n === 0 ? ' is-active' : ''), { role: 'group', 'aria-roledescription': 'slide', 'aria-label': (n + 1) + ' of ' + items.length });
@@ -150,7 +177,7 @@
     fig.addEventListener('focusout', function (e) { if (!fig.contains(e.relatedTarget)) { hover = false; tick(); } });
     document.addEventListener('visibilitychange', tick);
     if (reduce.addEventListener) reduce.addEventListener('change', syncReduce);
-    opts.host.insertBefore(fig, opts.before || null);
+    if (!opts.figure) opts.host.insertBefore(fig, opts.before || null);
     show(0);
     syncReduce();
     fig.hxShow = function (n) { show(n, true); };
@@ -190,23 +217,103 @@
   var HX_CSS_ROOM =
     '.hx-room{display:block;aspect-ratio:3 / 1;max-height:232px;width:auto;margin:12px 16px 14px;border-radius:16px;border:1px solid var(--border,#2c2c32);isolation:isolate}' +
     '@media (max-width:999px){.hx-room{aspect-ratio:16 / 9;max-height:none;margin:0 0 12px;border-radius:0;border-width:0 0 1px}}';
+  var HX_CSS_SCRIM =
+    '.hx-scrim{position:absolute;inset:0;z-index:1;pointer-events:none}' +
+    '.hx-frame{z-index:0}' +
+    '.hx-bar{z-index:2}';
   function siteUrl() {
     var s = document.querySelector('script[data-site]');
     return (s && s.getAttribute('data-site')) || 'site.json';
   }
+  // Optional backsplash (a hex color) and scrim (a CSS background, no url()).
+  function hxSkin(el, cfg) {
+    if (!el || !cfg || typeof cfg !== 'object') return;
+    if (typeof cfg.backsplash === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(cfg.backsplash.trim())) {
+      el.style.background = cfg.backsplash.trim();
+    }
+    var s = typeof cfg.scrim === 'string' ? cfg.scrim.trim() : '';
+    if (!s || s.length > 600 || /url\s*\(|expression\s*\(|javascript:/i.test(s)) return;
+    var scrim = el.querySelector('.hx-scrim');
+    if (!scrim) {
+      scrim = document.createElement('div');
+      scrim.className = 'hx-scrim';
+      scrim.setAttribute('aria-hidden', 'true');
+      el.appendChild(scrim);
+    }
+    scrim.style.background = s;
+  }
+  // License note for adapted photos: optional "modified" (for example "cropped") after the license,
+  // so the line reads "Photo: {credit} \u00b7 {license} \u00b7 cropped". Same idea as hub.js hxModified.
+  function hxModified(fig, srcItems) {
+    var bySrc = {}, i, it;
+    for (i = 0; i < (srcItems || []).length; i++) {
+      it = srcItems[i];
+      if (it && typeof it.modified === 'string' && /^[a-z ,]{1,40}$/.test(it.modified)) bySrc[it.src] = it.modified;
+    }
+    var lic = fig.querySelector('.hx-lic');
+    if (!lic || !lic.parentNode) return;
+    var note = document.createElement('span');
+    note.className = 'hx-mod';
+    lic.parentNode.insertBefore(note, lic.nextSibling);
+    function sync() {
+      var s = fig.querySelector('.hx-slide.is-active');
+      var m = s && s.hxItem ? bySrc[s.hxItem.src] : '';
+      note.textContent = m ? ' \u00b7 ' + m : '';
+    }
+    sync();
+    if (window.MutationObserver) new MutationObserver(sync).observe(lic, { childList: true, characterData: true, subtree: true });
+  }
+  function hxDemote(fig) {
+    if (!fig) return;
+    if (fig.hxPause) fig.hxPause();
+    while (fig.firstChild) fig.removeChild(fig.firstChild);
+    fig.className = 'hx hx-room hx-reserve';
+    fig.setAttribute('aria-hidden', 'true');
+    fig.removeAttribute('role');
+    fig.removeAttribute('aria-roledescription');
+    fig.removeAttribute('aria-label');
+  }
+  function hxOnImageError(fig) {
+    fig.addEventListener('error', function (e) {
+      var t = e.target;
+      if (!t || t.tagName !== 'IMG') return;
+      var slide = t.parentNode;
+      while (slide && slide !== fig && !(slide.classList && slide.classList.contains('hx-slide'))) slide = slide.parentNode;
+      if (!slide || slide === fig) return;
+      slide.classList.add('is-failed');
+      slide.setAttribute('aria-hidden', 'true');
+      slide.style.display = 'none';
+      var left = fig.querySelectorAll('.hx-slide:not(.is-failed)');
+      if (!left.length) hxDemote(fig);
+    }, true);
+  }
   function boot() {
     var page = document.getElementById('page-thoughts');
-    if (!page || page.querySelector('.hx')) return;
+    if (!page) return;
+    if (page.querySelector('.hx:not(.hx-reserve)')) return;
+    var reserve = page.querySelector(':scope > .hx-reserve') || page.querySelector('.hx-reserve');
     fetch(siteUrl(), { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (site) {
       if (!site || !site.heroImages) return;
-      if (!hxValidate(site.heroImages).items.length) { hxMount({ cfg: site.heroImages }); return; }
-      hxCss(HX_CSS_ROOM);
-      hxMount({
-        cfg: site.heroImages, host: page, before: page.querySelector(':scope > .thoughts-tabs') || page.firstChild, cls: 'hx-room',
-        label: String(site.name || site.siteId || 'Room') + ' photos', sizes: '(min-width:1000px) 760px, 100vw'
+      var cfg = site.heroImages;
+      if (reserve) hxSkin(reserve, cfg);
+      if (!hxValidate(cfg).items.length) return;
+      hxCss(HX_CSS_ROOM + HX_CSS_SCRIM);
+      var fig = hxMount({
+        cfg: cfg,
+        figure: reserve || undefined,
+        host: page,
+        before: page.querySelector(':scope > .thoughts-tabs') || page.firstChild,
+        cls: 'hx-room',
+        label: String(site.name || site.siteId || 'Room') + ' photos',
+        sizes: '(min-width:1000px) 760px, 100vw'
       });
+      if (fig) {
+        hxSkin(fig, cfg);
+        hxModified(fig, cfg.items);
+        hxOnImageError(fig);
+      }
     }).catch(function () {});
   }
-  window.SubxHero = { validate: hxValidate, mount: hxMount, css: hxCss, licenseOk: hxLicenseOk };
+  window.SubxHero = { validate: hxValidate, mount: hxMount, css: hxCss, licenseOk: hxLicenseOk, skin: hxSkin, modified: hxModified };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

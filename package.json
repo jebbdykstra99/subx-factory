@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check factory/factory.js && node --check factory/factory-more.js && node --check factory/factory-md.js && eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-more.js factory/factory-md.js && tools/check_budget.sh && node test/nest-feed.test.js && node test/accounts-gate.test.js && node test/notifs-reports.test.js && node test/report-loop.test.js && node test/autohide.test.js && node test/more.test.js && node test/md.test.js && bash test/rebuild-check.test.sh",
+    "check": "node --check factory/factory.js && node --check factory/factory-more.js && node --check factory/factory-md.js && node --check factory/factory-featured.js && node --check factory/factory-hero.js && eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-more.js factory/factory-md.js factory/factory-featured.js factory/factory-hero.js && tools/check_budget.sh && node test/nest-feed.test.js && node test/accounts-gate.test.js && node test/notifs-reports.test.js && node test/report-loop.test.js && node test/autohide.test.js && node test/more.test.js && node test/md.test.js && node test/featured.test.js && python3 test/stamp_optins.test.py && bash test/rebuild-check.test.sh",
     "smoke": "node tools/smoke.mjs"
   },
   "devDependencies": { "eslint": "^8.57.0", "eslint-scope": "^7.2.2", "espree": "^9.6.1", "puppeteer-core": "^23.0.0" }

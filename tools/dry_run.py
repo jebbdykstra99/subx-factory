@@ -25,6 +25,9 @@ for e in sorted(cfg['rooms'], key=lambda e: e['order']):
     for f in S.OPTIN:
         if f in optin: open(os.path.join(tmp, f), 'wb').write(optin[f])
         elif os.path.exists(os.path.join(tmp, f)): os.remove(os.path.join(tmp, f))
+    for f in S.ALWAYS_JS:
+        open(os.path.join(tmp, f), 'wb').write(release['optin'][f])
+    open(os.path.join(tmp, 'factory-shell.css'), 'wb').write(release['shell_css'])
     if site_raw: open(os.path.join(tmp, 'site.json'), 'w').write(site_raw)
     open(os.path.join(tmp, 'FACTORY.lock'), 'w').write(json.dumps(lock, indent=2) + '\n')
     subprocess.run(['git', '-C', tmp, 'add', '-A'], check=True)
