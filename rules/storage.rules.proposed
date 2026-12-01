@@ -10,7 +10,8 @@ service firebase.storage {
         'samochat', 'bartchat', '415chat', 'gpchat', '27chat', '808chat',
         'buffettchat', 'gaichat', 'popechat', 'recruitchat',
         'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
-        '311chat', 'airlineschat', 'amachat', 'atmchat', 'behindtheblackwall'
+        '311chat', 'airlineschat', 'amachat', 'atmchat', 'behindtheblackwall',
+        'faachat', 'upsetchat'
       ];
     }
     // 2026-10-12 (approved): rooms with uploads OFF. gpchat: no member photo/story uploads

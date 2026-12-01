@@ -1,8 +1,8 @@
 {
-  "notes": "CONFIG ONLY: the spin-up candidate domains (step 3 prep). tools/spinup_render.py renders one site.json per candidate into a dry-run dir that is never served; nothing here touches DNS, a registrar, a room repo or hub/. Source: the owned-domain inventory in the 2026-11-03 topic-rooms plan (151 names; live rooms and personal names were already left out). Names held for legal or trademark review are NOT listed here in any form; the reviewed list is kept off-repo, and only the count by reason is recorded below. Doorways named after a government agency carry govAgency: true (owner go, 2026-11-03); their topics are in topics/seed_wave2_agency.json with govNonAffiliation true. Six names released from the PR #37 hold (Juno, 2026-11-03) are doorways to topics in topics/seed_wave2_released.json.",
+  "notes": "CONFIG ONLY: the spin-up candidate domains (step 3 prep). tools/spinup_render.py renders one site.json per candidate into a dry-run dir that is never served; nothing here touches DNS, a registrar, a room repo or hub/. Source: the owned-domain inventory in the 2026-11-03 topic-rooms plan (originally 151 names; live rooms and personal names were already left out). On 2026-11-30 faachat.com and upsetchat.com left this candidate list and were registered in rooms.json as Shared Shell rooms, so inventory is 149. Names held for legal or trademark review are NOT listed here in any form; the reviewed list is kept off-repo, and only the count by reason is recorded below. Doorways named after a government agency carry govAgency: true (owner go, 2026-11-03); their topics are in topics/seed_wave2_agency.json with govNonAffiliation true. Six names released from the PR #37 hold (Juno, 2026-11-03) are doorways to topics in topics/seed_wave2_released.json.",
   "source": {
     "plan": "topic-rooms plan 2026-11-03, section 12-13 domain map",
-    "inventory": 151
+    "inventory": 149
   },
   "excludedByReason": {
     "brand reserve (mark not cleared)": 2,
@@ -394,13 +394,6 @@
       "topic": "travel-delays"
     },
     {
-      "domain": "faachat.com",
-      "group": "agency",
-      "mode": "doorway",
-      "topic": "aviation-safety",
-      "govAgency": true
-    },
-    {
       "domain": "fdchat.com",
       "group": "topic",
       "mode": "doorway",
@@ -626,12 +619,6 @@
       "mode": "doorway",
       "topic": "public-finance",
       "govAgency": true
-    },
-    {
-      "domain": "upsetchat.com",
-      "group": "topic",
-      "mode": "doorway",
-      "topic": "venting"
     },
     {
       "domain": "votingchat.com",

@@ -29,11 +29,11 @@ def plus(*cands):
 # ---- counts: never invented, every inventory name accounted for, no held name in any form ----
 inv = cfg['source']['inventory']
 ebr = cfg['excludedByReason']
-ok(inv == 151, 'inventory is the 151 names in the plan')
+ok(inv == 149, 'inventory is 149 after faachat.com and upsetchat.com moved to rooms.json')
 ok(len(cfg['candidates']) + sum(ebr.values()) == inv, 'candidates + excludedByReason = inventory (%d + %d)' % (len(cfg['candidates']), sum(ebr.values())))
-ok(len(entries) == 103 and sum(ebr.values()) == 48, 'rendered 103, excluded 48')
+ok(len(entries) == 101 and sum(ebr.values()) == 48, 'rendered 101, excluded 48')
 modes = {m: sum(1 for e in entries if e['mode'] == m) for m in SR.MODES}
-ok(modes == {'room': 0, 'doorway': 94, 'parked': 9}, 'by mode: %s' % modes)
+ok(modes == {'room': 0, 'doorway': 92, 'parked': 9}, 'by mode: %s' % modes)
 ok(len({c['domain'] for c in cfg['candidates']}) == len(cfg['candidates']), 'no candidate listed twice')
 ok('excluded' not in cfg, 'candidates.json has no excluded list')
 hexre = re.compile(r'[0-9a-fA-F]{64}')
@@ -102,14 +102,16 @@ import topics_seed  # noqa: E402
 AGENCY = {'cfpbchat.com': 'consumer-finance', 'doichat.com': 'public-lands-policy', 'dojchat.com': 'justice-system',
           'epachat.com': 'environment-policy', 'faachat.com': 'aviation-safety', 'fsbchat.com': 'russia-watch',
           'svrchat.com': 'russia-watch', 'treasurychat.com': 'public-finance'}
+# faachat.com is registered in rooms.json as a Shared Shell room (2026-11-30). The wave-2 agency seed still lists it as an aviation-safety doorway; that seed file is not edited in this PR.
+AGENCY_CANDIDATES = {d: t for d, t in AGENCY.items() if d != 'faachat.com'}
 GOV = 'Not affiliated with, endorsed by, or speaking for any government agency.'
 ok(brand.get('nonAffiliationGov') == GOV, 'brand.nonAffiliationGov has the exact text')
 flagged = {e['domain']: e['topic'] for e in entries if e.get('govAgency')}
-ok(flagged == AGENCY, 'the 8 agency doorways carry govAgency and point at the agreed topics')
+ok(flagged == AGENCY_CANDIDATES, 'the remaining 7 agency doorways carry govAgency and point at the agreed topics')
 ok(byd['interiorchat.com']['mode'] == 'doorway' and byd['interiorchat.com']['topic'] == 'interior-design' and not byd['interiorchat.com'].get('govAgency'),
    'interiorchat is a doorway to interior-design, not flagged as an agency')
-ok(all(SR.site_json(byd[d], cfg).get('govAgency') is True for d in AGENCY), 'every agency site.json carries govAgency: true')
-ok(not any('govAgency' in SR.site_json(e, cfg) for e in entries if e['domain'] not in AGENCY), 'no other site.json carries govAgency')
+ok(all(SR.site_json(byd[d], cfg).get('govAgency') is True for d in AGENCY_CANDIDATES), 'every remaining agency site.json carries govAgency: true')
+ok(not any('govAgency' in SR.site_json(e, cfg) for e in entries if e['domain'] not in AGENCY_CANDIDATES), 'no other site.json carries govAgency')
 s2 = json.load(open(topics_seed.AGENCY_SEED))
 ok(not topics_seed.check_agency(s2), 'agency seed passes its check: %s' % topics_seed.check_agency(s2)[:2])
 ok(s2['source'] == {'file': 'AGENCY_TOPICS_DRAFT_2026-11-03.md', 'md5': 'e9bf6e557065b100ccaa0b8fb0e51c6e', 'rows': 7}, 'agency seed built from the 7-row draft md5 e9bf6e55')
@@ -156,7 +158,7 @@ bad = plus({'domain': 'unknownexample.com', 'mode': 'doorway', 'topic': 'interio
 ok(any('govNonAffiliation true' in x for x in SR.resolve(bad)[1]), 'govAgency on a doorway whose topic lacks govNonAffiliation is refused')
 nob = dict(brand); nob.pop('nonAffiliationGov')
 ok(any('needs brand.nonAffiliationGov' in x for x in SR.resolve(cfg, brand=nob)[1]), 'govAgency without the brand key is refused')
-ok(SR.plan(entries, cfg)['govAgency'] == sorted(AGENCY), 'plan.json lists the 8 agency doorways')
+ok(SR.plan(entries, cfg)['govAgency'] == sorted(AGENCY_CANDIDATES), 'plan.json lists the 7 remaining agency doorways')
 # ---- released doorways (Juno, 2026-11-03): six names back from the #37 hold, hidden wave-2 rows, trademark-check gate ----
 import topic_status  # noqa: E402
 REL = {'byobchat.com': 'byob-dining', 'carnavalchat.com': 'carnival-celebrations', 'crunkchat.com': 'crunk-music',
@@ -257,7 +259,7 @@ ok(any('HOLD topic' in x for x in SR.resolve(bad)[1]), 'a doorway to a HOLD topi
 # ---- rendered site.json ----
 with tempfile.TemporaryDirectory() as tmp:
     dirs, e = SR.render(entries, tmp, cfg)
-    ok(not e and len(dirs) == 103, 'render writes 103 site.json files with no errors')
+    ok(not e and len(dirs) == 101, 'render writes 101 site.json files with no errors')
     files = sorted(os.listdir(tmp))
     ok(files == sorted(byd), 'one dir per rendered domain, nothing else')
     sj = [json.load(open(os.path.join(d, 'site.json'))) for d in dirs]
@@ -368,7 +370,7 @@ ok(SR.output_errors('f', 'Visit ' + brand['name'], brand), 'guard catches a lite
 # ---- redirects: config only, 302 while hidden or unseeded, 301 after 60 days active ----
 lines = SR.redirects(entries, '2026-11-03T00:00:00Z')
 dl = [l for l in lines if not l.startswith('#')]
-ok(len(dl) == 94 and all(l.endswith(' 302') for l in dl), 'every doorway plans 302 today (no topic active 60 days)')
+ok(len(dl) == 92 and all(l.endswith(' 302') for l in dl), 'every doorway plans 302 today (no topic active 60 days)')
 ok(all('{{brand.primaryDomain}}{{brand.topicPathPrefix}}' in l for l in dl), 'redirect targets use brand placeholders')
 seed = {'topics': [{'slug': 'seattle', 'status': 'active', 'activatedAt': '2026-08-01T00:00:00Z', 'doorwayDomains': []}]}
 one = [e for e in entries if e['domain'] == '206chat.com']
@@ -396,7 +398,7 @@ else:
 p = SR.plan(entries, cfg)
 ok(open(SR.PLAN).read() == SR.dump(p), 'spinup/plan.json is current')
 ok(all(set(r) <= {'domain', 'mode', 'topic', 'topicSeeded', 'ownership', 'govAgency'} for r in p['domains']), 'plan rows carry no hash')
-ok(p['byMode'] == modes and p['rendered'] == 103 and p['excluded'] == 48 and p['excludedByReason'] == ebr, 'plan counts match')
+ok(p['byMode'] == modes and p['rendered'] == 101 and p['excluded'] == 48 and p['excludedByReason'] == ebr, 'plan counts match')
 before = subprocess.run(['git', 'status', '--porcelain', '--ignored'], cwd=ROOT, capture_output=True, text=True).stdout
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'spinup_render.py'), '--check'], capture_output=True, text=True)
 after = subprocess.run(['git', 'status', '--porcelain', '--ignored'], cwd=ROOT, capture_output=True, text=True).stdout

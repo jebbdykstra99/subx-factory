@@ -44,7 +44,8 @@ service cloud.firestore {
         'buffettchat', 'gaichat', 'popechat', 'recruitchat', '311chat',
         'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
         'airlines', 'airlineschat', 'ama', 'amachat', 'atm', 'atmchat',
-        'behindtheblackwall', 'btbw'
+        'behindtheblackwall', 'btbw',
+        'faachat', 'upsetchat'
       ];
     }
     // HUB SIGN-IN: the subx.it hub. Accounts and follows; DMs only behind hubDmOn(); never posts or stories.

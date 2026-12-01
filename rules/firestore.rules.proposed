@@ -36,7 +36,8 @@ service cloud.firestore {
         'buffettchat', 'gaichat', 'popechat', 'recruitchat', '311chat',
         'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
         'airlines', 'airlineschat', 'ama', 'amachat', 'atm', 'atmchat',
-        'behindtheblackwall', 'btbw'
+        'behindtheblackwall', 'btbw',
+        'faachat', 'upsetchat'
       ];
     }
     function nestSlugOk(slug) {
