@@ -22,6 +22,7 @@ const hubDm = (p) => (HUB && DM_ON ? assertSucceeds(p) : assertFails(p));
 await env.clearFirestore();
 await env.withSecurityRulesDisabled(async (c) => { const s = c.firestore();
   await s.doc('posts/p1').set({ siteId: 'gpchat', authorUid: 'u9', text: 'parent', replyCount: 0, likes: {}, createdAt: TS.now() });
+  await s.doc('posts/upsetH').set({ siteId: 'upsetchat', authorUid: 'u9', text: 'Truman 303', likes: {}, createdAt: TS.now() });
   // existing DMs written before any toggle change: one hub ('subx') conversation, one room conversation
   await s.doc('conversations/subx__h8_h9').set({ siteId: 'subx', participants: ['h8', 'h9'], unreadCounts: { h8: 0, h9: 1 } });
   await s.doc('conversations/subx__h8_h9/messages/m0').set({ siteId: 'subx', fromUid: 'h8', text: 'old', createdAt: TS.now() });
@@ -91,5 +92,9 @@ await t('H19h hub-profile user may still DM in a room conversation (siteId samoc
   await b.commit(); })()));
 await t('H18 room profile (gpchat) still ok', assertSucceeds(db('r1').doc('users/r1').set({ siteId: 'gpchat', displayName: 'Room Fan' }, { merge: true })));
 await t('H18b room follow still ok', assertSucceeds(db('r1').doc('users/r1/following/r2').set({ siteId: 'gpchat', targetUid: 'r2' })));
+
+// upsetchat impact votes stay available on the hub-signin proposed rules (room path, not hub).
+await t('H20 upsetchat impact vote create ok', assertSucceeds(db('h20').doc('sites/upsetchat/impactVotes/h20__upsetH').set({ siteId: 'upsetchat', postId: 'upsetH', uid: 'h20', createdAt: FV.serverTimestamp() })));
+await t('H20b hub site impact vote denied', assertFails(db('h20').doc('sites/subx/impactVotes/h20__upsetH').set({ siteId: 'subx', postId: 'upsetH', uid: 'h20', createdAt: FV.serverTimestamp() })));
 console.log(results.join('\n')); console.log(failN ? `\n${failN} FAILED` : '\nALL PASS');
 await env.cleanup(); process.exit(failN ? 1 : 0);

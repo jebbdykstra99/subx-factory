@@ -99,5 +99,27 @@ for (const sid of ['booze', 'buffet', 'boyfriend', 'cia', 'cobra', '311chat', 'a
   await t('34 allowlist: legacy post on ' + sid + ' ok', assertSucceeds(db('a' + sid).collection('posts').add(base('a' + sid, sid))));
 }
 await t('34b unknown siteId denied', assertFails(db('u46').collection('posts').add(base('u46', 'notaroom'))));
+
+// ===== upsetchat Most Impactful votes (declared fork, 2026-12-01) =====
+await seed(async (s) => {
+  await s.doc('posts/upset1').set({ siteId: 'upsetchat', authorUid: 'u9', text: 'Jets 16, Colts 7', likes: {}, createdAt: TS.now() });
+  await s.doc('posts/gp1').set({ siteId: 'gpchat', authorUid: 'u9', text: 'box box', likes: {}, createdAt: TS.now() });
+});
+const upsetVote = (uid, postId, extra = {}) => Object.assign({ siteId: 'upsetchat', postId, uid, createdAt: FV.serverTimestamp() }, extra);
+await t('35 upsetchat impact vote create ok', assertSucceeds(db('u50').doc('sites/upsetchat/impactVotes/u50__upset1').set(upsetVote('u50', 'upset1'))));
+await t('35b impact vote public read ok', assertSucceeds(env.unauthenticatedContext().firestore().doc('sites/upsetchat/impactVotes/u50__upset1').get()));
+await t('35c owner can delete own impact vote', assertSucceeds(db('u50').doc('sites/upsetchat/impactVotes/u50__upset1').delete()));
+await t('35d retried create after delete ok', assertSucceeds(db('u50').doc('sites/upsetchat/impactVotes/u50__upset1').set(upsetVote('u50', 'upset1'))));
+await t('35e other user cannot delete that vote', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u50__upset1').delete()));
+await t('35f vote update denied', assertFails(db('u50').doc('sites/upsetchat/impactVotes/u50__upset1').update({ postId: 'upset1' })));
+await t('35g vote id must match uid and postId', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u51__nope').set(upsetVote('u51', 'upset1'))));
+await t('35h cannot vote as another uid', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u50__upset1').set(upsetVote('u50', 'upset1'))));
+await t('35i unverified email cannot vote', assertFails(db('u52', false).doc('sites/upsetchat/impactVotes/u52__upset1').set(upsetVote('u52', 'upset1'))));
+await t('35j unauthenticated vote create denied', assertFails(env.unauthenticatedContext().firestore().doc('sites/upsetchat/impactVotes/x__upset1').set(upsetVote('x', 'upset1'))));
+await t('35k vote on a missing post denied', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u51__missing').set(upsetVote('u51', 'missing'))));
+await t('35l vote on a non-upsetchat post denied', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u51__gp1').set(upsetVote('u51', 'gp1'))));
+await t('35m impact vote on another site denied', assertFails(db('u51').doc('sites/gpchat/impactVotes/u51__upset1').set({ siteId: 'gpchat', postId: 'upset1', uid: 'u51', createdAt: FV.serverTimestamp() })));
+await t('35n extra vote field denied', assertFails(db('u51').doc('sites/upsetchat/impactVotes/u51__upset1').set(upsetVote('u51', 'upset1', { note: 'nope' }))));
+await t('35o signed-out read of another site impactVotes denied', assertFails(env.unauthenticatedContext().firestore().collection('sites/gpchat/impactVotes').get()));
 console.log(results.join('\n')); console.log(failN ? `\n${failN} FAILED` : '\nALL PASS');
 await env.cleanup(); process.exit(failN ? 1 : 0);
