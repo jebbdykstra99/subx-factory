@@ -30,7 +30,8 @@
         "imageUploads": false
       },
       "allowLoss": [
-        "uploadsOn"
+        "uploadsOn",
+        "addon"
       ],
       "notes": ""
     },
@@ -140,7 +141,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": ""
     },
     {
@@ -164,7 +167,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": ""
     },
     {
@@ -192,7 +197,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": ""
     },
     {
@@ -226,7 +233,8 @@
         ]
       },
       "allowLoss": [
-        "earlyWelcomeCopy"
+        "earlyWelcomeCopy",
+        "addon"
       ],
       "notes": "earlyWelcome is false; before turning it on, set site.json earlyWelcomeCopy (cia's rule: no factory fallback copy)."
     },
@@ -256,7 +264,8 @@
         "imageUploads": false
       },
       "allowLoss": [
-        "uploadsOn"
+        "uploadsOn",
+        "addon"
       ],
       "notes": "21+ was hardcoded text; now site.json minAge 21 (EXCEPTIONS: policy, not code)."
     },
@@ -282,7 +291,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "Person nests are site.json config (nests/nestGroups), not code. No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon."
     },
     {
@@ -307,7 +318,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "bart-bsa rail is extra-first (handled in renderTrends). No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon."
     },
     {
@@ -332,7 +345,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon."
     },
     {
@@ -357,7 +372,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon."
     },
     {
@@ -382,7 +399,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon. Parked room."
     },
     {
@@ -407,7 +426,9 @@
         "exploreEmpty": "Nothing in the 415 matched that."
       },
       "sitePatch": {},
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": ""
     },
     {
@@ -434,7 +455,9 @@
           "productLocation": "LOX"
         }
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "addon"
+      ],
       "notes": "liveKeep NWS+outbound merge and LOX product location preserved via site.json rail."
     },
     {
@@ -513,7 +536,8 @@
         "imageUploads": false
       },
       "allowLoss": [
-        "uploadsOn"
+        "uploadsOn",
+        "addon"
       ],
       "notes": "No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon. Nest Listen (E3) left factory.js in gate2 reconcile dfcc7a3 (2026-10-22); unblocked 2026-11-05 for the v1.2.8 restamp."
     },

@@ -8,6 +8,9 @@ Writes (inside --repo-dir, never pushes, never touches git history):
   factory-gp.js         = factory/factory-gp.js, only when site.json asks for gp features or the F1 rail (see needed_optins)
   factory-rail.js       = factory/factory-rail.js, only for NWS / CWF / BART live rails
   factory-reports.js    = factory/factory-reports.js, only when site.json features.reportLoop is true (A9 report loop)
+  factory-featured.js   = factory/factory-featured.js, only when site.json has a featured block (pins + Our articles;
+                          no Show more; that lives in factory-more.js). Load before factory.js via __subxPlugins.
+  factory-hero.js       = factory/factory-hero.js, only when site.json has heroImages. Load before factory.js.
                           (opt-in files load before factory.js; index.html gets/loses their <script> tags to match)
   factory-md.js         = factory/factory-md.js, always, immediately after factory.js
   factory-more.js       = factory/factory-more.js, always, after factory-md.js (Show more on every feed)
@@ -26,7 +29,9 @@ Refuses (exit 2) when:
   - the room is status "blocked" in rooms.json (unless --force-blocked, for dry-runs only),
   - site.json siteId differs from rooms.json,
   - the room's current factory.js has functions the release lacks and they are not listed in rooms.json allowLoss
-    (that is the "unlisted difference" lock; record it in EXCEPTIONS.md + rooms.json first),
+    (that is the "unlisted difference" lock; record it in EXCEPTIONS.md + rooms.json first). v1.2.11 rooms that
+    carried function addon() list it in allowLoss: sign-in already loads from factory.js, and featured/hero load
+    from stamped script tags,
   - the room has an extra .js file that is not in keepFiles (e.g. a new gate.js).
 Exit 0 = stamped (or would stamp, with --dry-run). The report lists risky diffs for the PR body.
 """
@@ -38,7 +43,7 @@ from fnsplit import split
 def sha(b): return hashlib.sha256(b).hexdigest()
 def rd(p): return open(p, 'rb').read()
 def fns(src): return [k for k, _ in split(src) if not k.startswith('#')]
-OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js')
+OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-featured.js', 'factory-hero.js')
 ALWAYS_JS = ('factory-md.js', 'factory-more.js')  # after factory.js; every Shared Shell room
 KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS
 GP_FEATURES = ('watchlist', 'topicFollow', 'sessionSeeds')
@@ -51,6 +56,8 @@ def needed_optins(site):
     if kind in ('nws-forecast', 'nws-cwf', 'bart-bsa') or rail.get('forecastUrl') or (rail.get('lat') is not None and rail.get('lon') is not None):
         need.append('factory-rail.js')
     if feats.get('reportLoop') is True: need.append('factory-reports.js')
+    if isinstance(site.get('featured'), dict): need.append('factory-featured.js')
+    if isinstance(site.get('heroImages'), dict): need.append('factory-hero.js')
     return need
 
 def load_release(root, version):
@@ -60,8 +67,8 @@ def load_release(root, version):
     return rel
 
 def wire_optins(idx, need, fv):
-    """Drop old opt-in <script> lines, then put the needed ones right before factory.js (same indent, same ?v=)."""
-    idx = re.sub(r'[ \t]*<script src="factory-(?:gp|rail|reports)\.js[^"]*"></script>\n', '', idx)
+    """Drop old opt-in <script> lines (including a leftover defer tag), then put the needed ones right before factory.js (same indent, same ?v=)."""
+    idx = re.sub(r'[ \t]*<script src="factory-(?:gp|rail|reports|featured|hero)\.js[^"]*"[^>]*></script>\n', '', idx)
     m = re.search(r'^([ \t]*)<script src="factory\.js\?v=', idx, re.M)
     if not m or not need: return idx
     tags = ''.join('%s<script src="%s?v=%s"></script>\n' % (m.group(1), f, fv) for f in need)
@@ -69,7 +76,7 @@ def wire_optins(idx, need, fv):
 
 def wire_always(idx, fv):
     """factory-md.js then factory-more.js immediately after the factory.js <script> (same indent, same ?v=)."""
-    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more)\.js[^"]*"></script>\n', '', idx)
+    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more)\.js[^"]*"[^>]*></script>\n', '', idx)
     m = re.search(r'^([ \t]*<script src="factory\.js\?v=[^"]*"[^>]*></script>\n)', idx, re.M)
     if not m or fv is None: return idx
     indent = re.match(r'[ \t]*', m.group(1)).group(0)

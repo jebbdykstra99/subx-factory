@@ -175,7 +175,9 @@ html[data-subx-shell] article.post:hover {
 @media (min-width: 1101px) {
   html[data-subx-shell] body {
     display: flex;
-    justify-content: center;
+    /* flex-start keeps .sidebar flush to the left edge of the 1280px shell.
+       justify-content: center inset the 240+640+320 cluster by 40px. */
+    justify-content: flex-start;
     margin: 0 auto;
     margin-inline: auto;
   }
@@ -202,9 +204,9 @@ html[data-subx-shell] article.post:hover {
   html[data-subx-shell] .main {
     margin-left: 0 !important;
     margin-right: 0 !important;
-    flex: 1 1 640px;
-    max-width: 640px;
-    width: min(640px, 100%);
+    flex: 1 1 auto;
+    max-width: none;
+    width: auto;
     min-width: 0;
     border-left: 1px solid var(--border, #e4d6c4);
     border-right: 1px solid var(--border, #e4d6c4);
@@ -215,6 +217,73 @@ html[data-subx-shell] article.post:hover {
   }
   html[data-subx-shell] .right-panel-tab {
     display: none;
+  }
+}
+
+/* Desktop: the room hamburger is position:fixed at left:0.9rem and draws as an X
+   while the sidebar is open. After the shell is centered at 1280px, that X sits in
+   the viewport gutter outside .sidebar. Hide it from the desktop/tablet layout.
+   Mobile (max-width 900px) keeps the control as the off-canvas drawer toggle. */
+@media (min-width: 901px) {
+  html[data-subx-shell] .hamburger {
+    display: none !important;
+  }
+}
+
+/* Flush the left rail to the left edge of the centered 3-column shell, with one
+   18px inner rhythm for the mark, nav rows, Post, and Light/Dark toggle. */
+@media (min-width: 1101px) {
+  html[data-subx-shell] .sidebar {
+    margin: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0;
+    padding-right: 0;
+    align-items: stretch;
+    text-align: left;
+  }
+  html[data-subx-shell] .sidebar-brand {
+    text-align: left;
+    padding: 16px 18px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  html[data-subx-shell] .sidebar-brand a,
+  html[data-subx-shell] .sidebar-brand .brand-title,
+  html[data-subx-shell] .sidebar-brand .brand-tag {
+    text-align: left;
+  }
+  html[data-subx-shell] .sidebar-rule {
+    margin-left: 18px;
+    margin-right: auto;
+  }
+  html[data-subx-shell] .sidebar nav,
+  html[data-subx-shell] .sidebar nav ul {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  html[data-subx-shell] .nav-social-link {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  html[data-subx-shell] .sidebar-post-wrap,
+  html[data-subx-shell] .sidebar-auth {
+    padding-left: 18px;
+    padding-right: 18px;
+    align-items: stretch;
+  }
+  html[data-subx-shell] .nav-legal {
+    padding: 10px 18px 16px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  html[data-subx-shell] .subx-theme-toggle {
+    margin-left: 18px;
+    margin-right: 18px;
+    width: calc(100% - 36px);
   }
 }
 
