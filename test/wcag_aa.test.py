@@ -189,6 +189,14 @@ ok("a.className = 'skip-link'" in theme and "main.id = 'main'" in theme and "set
 ok("return 'light';" in theme and 'prefers-color-scheme' not in theme.replace('Does not read prefers-color-scheme', ''), 'hub: no stored choice means Light')
 ok(ratio('#007a52', '#ffffff') >= 4.5, 'hub Live status #007a52 on #FFFFFF = %.2f:1' % ratio('#007a52', '#ffffff'))
 ok(ratio('#9a6700', '#ffffff') >= 4.5, 'hub Lights Out whomark chip: #9A6700 on #FFFFFF = %.2f:1' % ratio('#9a6700', '#ffffff'))
+ok('border: none !important' in hw and 'background: transparent !important' in hw
+   and 'body.hub-home .hub-search-field {\n  border: 1px solid var(--border-input);' in hw
+   and 'body.hub-home .hub-search-field:focus-within {\n  outline: 2px solid var(--focus-ring);' in hw,
+   'hub Search rooms: one border and the focus ring on the pill, not the inner input')
+home = rd('hub', 'src', 'templates', 'index.html')
+ok('background: var(--bg);' in home and 'border-bottom: 1px solid var(--border);' in home
+   and 'color-mix(in srgb, var(--bg) 88%' not in home and 'backdrop-filter: blur(12px)' not in home,
+   'hub sticky brand bar is opaque with a 1px hairline')
 
 # ---- copy rules ----
 for name, text in (('factory/styles.css', css[i:]), ('factory/factory-md.js', md), ('hub.css Wave 3', hw), ('theme.js', theme)):

@@ -36,7 +36,7 @@
   <script src="/theme.js?v=1e742e3342"></script>
   <link rel="stylesheet" href="/styles.css?v=1af20dc005">
   <link rel="stylesheet" href="/nests.css?v=a67c57a6bb">
-  <link rel="stylesheet" href="/hub.css?v=43021a3121">
+  <link rel="stylesheet" href="/hub.css?v=eec320cdb2">
   <style>
     /* hub only: the sidebar brand mark already shows the cat, so hide the shared room cat link */
     [class$="-cat-link"] { display: none !important; }
@@ -70,8 +70,8 @@
     position: sticky; top: 0; z-index: 8;
     display: flex; align-items: center; gap: 10px;
     padding: 12px 16px 4px;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(12px);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
   }
   body.hub-home .hub-brand {
     display: flex; align-items: center; gap: 10px;
