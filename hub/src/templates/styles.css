@@ -1560,10 +1560,13 @@ body.legal-page {
 
 /* Steward attribution pill (ported from new template; gpchat styles.css) */
 .post-steward-pill {
+  display: inline-block;
   font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
   text-transform: uppercase; color: var(--text-muted);
   border: 1px solid currentColor; border-radius: 999px;
   padding: 0.05rem 0.45rem; line-height: 1.5;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Light/Dark segmented control, left rail, just above legal links. */
@@ -1607,4 +1610,24 @@ body.legal-page {
 body.legal-page .hub-theme-toggle-group {
   width: min(320px, calc(100% - 32px));
   margin: 16px auto 8px;
+}
+
+/* Center the 3-column hub shell on wide viewports, like x.com. */
+@media (min-width: 1101px) {
+  body:not(.legal-page) {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    margin-inline: auto;
+  }
+  body:not(.legal-page) .sidebar {
+    left: max(0px, calc((100vw - 1280px) / 2));
+  }
+  body:not(.legal-page) .right-panel {
+    right: max(0px, calc((100vw - 1280px) / 2));
+  }
+  body:not(.legal-page) .main {
+    margin-left: calc(var(--nav-w) + max(0px, (100vw - 1280px) / 2));
+    margin-right: calc(var(--right-w) + max(0px, (100vw - 1280px) / 2));
+  }
 }

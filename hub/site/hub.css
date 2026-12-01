@@ -209,7 +209,17 @@ html[data-hub-theme="dark"] .hub-tier { background: #eff3f4; color: #0f1419; }
   font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   background: var(--bg); color: var(--text-muted); border-top: 1px solid var(--border);
 }
-.legal-footer a { color: var(--text-muted); text-decoration: underline; }
+.legal-footer a {
+  color: var(--text-muted, #536471);
+  font-size: 13px;
+  text-decoration: none;
+}
+html[data-hub-theme="dark"] .legal-footer a,
+html[data-theme="dark"] .legal-footer a {
+  color: var(--text-muted, #71767b);
+}
+.legal-footer a:hover,
+.legal-footer a:focus-visible { text-decoration: underline; }
 .legal-footer-line { display: block; }
 .legal-footer-nonaff { font-size: 11px; opacity: 1; }
 body { padding-bottom: 7.5rem; }

@@ -43,8 +43,8 @@ html[data-subx-shell][data-theme="dark"] {
 html[data-subx-shell] body {
   max-width: 1280px;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0 auto;
+  margin-inline: auto;
   background: var(--bg);
   color: var(--text);
 }
@@ -173,6 +173,12 @@ html[data-subx-shell] article.post:hover {
 }
 
 @media (min-width: 1101px) {
+  html[data-subx-shell] body {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
+    margin-inline: auto;
+  }
   html[data-subx-shell] .sidebar,
   html[data-subx-shell] .right-panel {
     position: sticky;
@@ -194,8 +200,8 @@ html[data-subx-shell] article.post:hover {
     flex: 0 0 320px;
   }
   html[data-subx-shell] .main {
-    margin-left: 0;
-    margin-right: 0;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
     flex: 1 1 640px;
     max-width: 640px;
     width: min(640px, 100%);
@@ -389,7 +395,25 @@ html[data-subx-shell] .explore-overlay {
     text-align: center;
     background: transparent;
     border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text-muted, #5c5348);
+    color: var(--text-muted, #536471);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  html[data-subx-shell] .legal-footer a,
+  html[data-subx-shell] footer.legal-footer a {
+    color: var(--text-muted, #536471) !important;
+    font-size: 13px;
+    text-decoration: none !important;
+  }
+  html[data-subx-shell][data-theme="dark"] .legal-footer a,
+  html[data-subx-shell][data-theme="dark"] footer.legal-footer a {
+    color: var(--text-muted, #71767b) !important;
+  }
+  html[data-subx-shell] .legal-footer a:hover,
+  html[data-subx-shell] footer.legal-footer a:hover,
+  html[data-subx-shell] .legal-footer a:focus-visible,
+  html[data-subx-shell] footer.legal-footer a:focus-visible {
+    text-decoration: underline !important;
   }
 }
 
@@ -459,6 +483,14 @@ html[data-subx-shell] .explore-overlay {
 .subx-more-btn:focus-visible {
   outline: 2px solid var(--accent, #1d9bf0);
   outline-offset: 2px;
+}
+
+/* The AI STEWARD pill must stay on one line, including at 390px. */
+html[data-subx-shell] .post-steward-pill,
+html[data-subx-shell] .post-featured-pill {
+  display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Steward / WHOMARK stay visible while the body is collapsed */
