@@ -214,7 +214,7 @@
       },
       {
         "file": "theme.js",
-        "sha256": "643ca3adf72697f8a4d01219b26a0cfe4dbe2d108b5459c60a3f2f8c315f6f10",
+        "sha256": "1e742e3342e40e59b8fde50872bcf2e3939b0934a4e9d496ad542d1b3f734b88",
         "reason": "hub: optional Lights Out toggle, stored only in this browser",
         "noShellOk": true
       }

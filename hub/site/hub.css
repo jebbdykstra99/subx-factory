@@ -216,7 +216,7 @@ html[data-hub-theme="dark"] .hub-tier { background: #eff3f4; color: #0f1419; }
 }
 html[data-hub-theme="dark"] .legal-footer a,
 html[data-theme="dark"] .legal-footer a {
-  color: var(--text-muted, #71767b);
+  color: var(--text-muted, #8b98a5);
 }
 .legal-footer a:hover,
 .legal-footer a:focus-visible { text-decoration: underline; }
@@ -900,4 +900,231 @@ body.hub-topic .legal-doc code {
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* Wave 3 WCAG 2.2 AA and type scale (2026-12-01), same tokens as the Shared Shell.
+   rem sizes (root 100% = 16px) so a larger browser font size scales posts and chrome.
+   Nothing under 13px; muted text, input borders and accent ink clear AA in Light and Dark. */
+:root {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --font-size-body: 1rem;
+  --line-height-body: 1.5;
+  --font-size-nav: 1.1875rem;
+  --font-size-nest: 0.9375rem;
+  --font-size-name: 1rem;
+  --font-size-meta: 0.875rem;
+  --font-size-action: 0.875rem;
+  --font-size-rail-head: 1rem;
+  --font-size-rail: 0.9375rem;
+  --font-size-control: 0.9375rem;
+  --font-size-label: 0.8125rem;
+  --border-input: #71767b;
+  --focus-ring: #0f1419;
+  --avatar-fill: #eff3f4;
+  --avatar-ink: #0f1419;
+}
+html[data-hub-theme="dark"],
+html[data-theme="dark"] {
+  --border-input: #8b98a5;
+  --focus-ring: #e7e9ea;
+  --avatar-fill: #2f3336;
+  --avatar-ink: #e7e9ea;
+}
+:root .post-text,
+:root .post-text p,
+:root .legal-doc p,
+:root .legal-doc li,
+:root .hub-room-card p,
+:root .partner-room-body,
+:root .thoughts-compose-input {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+:root .sidebar a.nav-social-link:not([data-nest]):not(.nav-nest-child) {
+  font-size: var(--font-size-nav);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root .post-name {
+  font-size: var(--font-size-name);
+}
+:root .post-handle,
+:root .post-time,
+:root .brand-sub,
+:root .hub-sample-note,
+:root .news-item-meta,
+:root .right-panel-footer p,
+:root .legal-footer,
+:root .legal-footer-line,
+:root .legal-footer a,
+:root .hub-open,
+:root .hub-sub,
+:root .hub-legend-note,
+:root .whomark-label,
+:root .partner-room-tagline {
+  font-size: var(--font-size-meta);
+}
+:root .post-action,
+:root .hub-theme-toggle-group button,
+:root .conv-guest-btn {
+  font-size: var(--font-size-action);
+}
+:root .news-item-headline {
+  font-size: var(--font-size-rail-head);
+}
+:root .news-item-snippet,
+:root .right-panel p {
+  font-size: var(--font-size-rail);
+  line-height: 1.45;
+}
+:root .thoughts-tab,
+:root .conv-modal-tab,
+:root .hub-cta,
+:root .right-panel-legal a {
+  font-size: var(--font-size-control);
+}
+:root .nav-legal,
+:root .nav-legal a,
+:root .nav-legal span,
+:root .hub-hero-eyebrow,
+:root .hub-feat-brief-k,
+:root .hub-also-kicker,
+:root .hub-feat-tag,
+:root .hub-section,
+:root .partner-rooms-title,
+:root .right-panel-kicker,
+:root .right-panel-brief-kicker,
+:root .news-item-tag,
+:root .legal-kicker,
+:root .conv-modal-check,
+:root .conv-modal-check a,
+:root .conv-modal-divider,
+:root [class*="kicker"],
+:root .post-avatar,
+:root .hub-card .post-avatar,
+:root .partner-room .post-avatar {
+  font-size: var(--font-size-label) !important;
+}
+:root .hub-sample-note,
+:root .hub-foot {
+  font-size: var(--font-size-meta) !important;
+}
+:root .legal-footer .legal-footer-nonaff {
+  font-size: var(--font-size-label);
+}
+:root .post-avatar,
+:root .partner-room .post-avatar {
+  background: var(--avatar-fill) !important;
+  color: var(--avatar-ink) !important;
+}
+:root .hub-open,
+:root .nav-legal a:hover,
+:root .legal-doc a,
+:root .hub-topic a:not(.hub-cta):not([class*="whomark"]) {
+  color: var(--accent-ink);
+}
+:root .legal-doc a.hub-cta,
+:root .hub-topic a.hub-cta {
+  color: var(--primary-fg) !important;
+}
+:root #explore-search-input,
+:root #thoughts-compose-input {
+  border: 1px solid var(--border-input) !important;
+}
+/* Search rooms: one border on the rounded pill, never on the inner field. */
+:root body.hub-home .hub-search-field {
+  border: 1px solid var(--border-input);
+}
+:root body.hub-home .hub-search-field:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+:root #hub-search-input-rail,
+:root #hub-search-input,
+:root #hub-search-input-sheet {
+  border: none !important;
+  background: transparent !important;
+}
+:root body.hub-home .hub-search-field:focus-within input,
+:root body.hub-home .hub-search-field:focus-within #hub-search-input-rail,
+:root body.hub-home .hub-search-field:focus-within #hub-search-input,
+:root body.hub-home .hub-search-field:focus-within #hub-search-input-sheet {
+  outline: none !important;
+}
+/* Focus, skip link, targets (SC 2.4.7, 2.4.1, 2.5.8). */
+:root :where(a, button, input, textarea, select, summary, [role="tab"], [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 2px;
+}
+:root body.hub-home .hub-search-field:focus-within :is(input, #hub-search-input-rail, #hub-search-input, #hub-search-input-sheet) {
+  outline: none !important;
+}
+:root main:focus,
+:root #main:focus {
+  outline: none;
+}
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 2147483001;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--focus-ring);
+  color: var(--bg, #ffffff);
+  font-size: var(--font-size-control);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 8px;
+}
+:root .nav-legal a,
+:root .legal-footer a,
+:root .right-panel-legal a,
+:root .hub-open,
+:root .hub-also-open,
+:root .hub-room-pill,
+:root .post-action,
+:root .hub-theme-toggle-group button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  min-width: 24px;
+}
+:root .conv-modal-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+@media (pointer: coarse) {
+  :root .thoughts-tab,
+  :root .hub-cta,
+  :root .hub-theme-toggle-group button,
+  :root .sidebar-post-btn {
+    min-height: 44px;
+  }
+}
+/* Lights Out whomark chip: pure white so the hybrid label #9A6700 clears 4.5:1 (4.77:1; 4.36:1 on #eff3f4). */
+html[data-hub-theme="dark"] .whomark,
+html[data-theme="dark"] .whomark {
+  background: #ffffff;
+}
+/* Status pill and in-text links: AA ink in Light (#007a52 5.38:1), vivid in Lights Out. */
+:root .hub-status {
+  font-size: var(--font-size-label) !important;
+}
+:root .hub-status-live {
+  color: #007a52;
+}
+html[data-hub-theme="dark"] .hub-status-live,
+html[data-theme="dark"] .hub-status-live {
+  color: #00ba7c;
+}
+:root .hub-sample-note a,
+:root .hub-foot a,
+:root .main p a:not([class]) {
+  color: var(--accent-ink);
 }

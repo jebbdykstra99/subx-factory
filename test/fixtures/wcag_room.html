@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wcagroom fixture</title>
+<!-- Stand-in for a room styles.css: the legacy px and small rem sizes the live rooms ship today. -->
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; display: flex; font-size: 15px; }
+  .sidebar { width: 240px; flex: 0 0 240px; box-sizing: border-box; padding: 0 12px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  .right-panel { width: 320px; flex: 0 0 320px; box-sizing: border-box; padding: 0 12px; }
+  .nav-social-link { display: flex; align-items: center; gap: 10px; font-size: 0.95rem; padding: 10px 12px; color: #536471; text-decoration: none; }
+  .nav-nest-child { font-size: 0.82rem; }
+  .nav-nests-label span, .news-item-tag, .post-steward-pill { font-size: 0.68rem; }
+  .nav-soon, .tab-soon { font-size: 0.62rem; }
+  .nav-legal a { font-size: 0.72rem; }
+  .brand-sub { font-size: 0.78rem; }
+  .brand-title { font-size: 20px; }
+  .post { display: flex; gap: 10px; padding: 12px; }
+  .post-avatar, .thoughts-compose-avatar { width: 40px; height: 40px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; }
+  .post-text { font-size: 15px; line-height: 1.55; }
+  .post-name { font-size: 0.92rem; cursor: pointer; font-weight: 700; }
+  .post-handle, .post-time { font-size: 0.82rem; color: #71767b; }
+  .post-action { font-size: 0.78rem; background: none; border: 0; color: #71767b; }
+  .thoughts-tab { font-size: 0.82rem; background: none; border: 0; padding: 12px; }
+  .news-item-headline { font-size: 0.92rem; }
+  .news-item-snippet { font-size: 0.8rem; color: #71767b; }
+  .news-item-meta { font-size: 0.75rem; }
+  .thoughts-compose-input { border: 0; width: 100%; font-size: 1.05rem; }
+  .sidebar-post-btn { width: 100%; border: 0; border-radius: 999px; padding: 12px; background: var(--accent); }
+  .nav-nest-add { outline: none; border: 0; background: none; }
+  .hamburger { display: none; }
+  @media (max-width: 1100px) {
+    body { display: block; }
+    .sidebar { position: fixed; left: -260px; top: 0; bottom: 0; visibility: hidden; }
+    .right-panel { display: none; }
+    .hamburger { display: block; }
+  }
+</style>
+<link rel="stylesheet" href="../../factory/styles.css">
+<script>
+  // What factory.js applyTheme does with site.json theme: every key becomes --key on <html>.
+  (function () {
+    var t = { accent: '#ffb000', accentLight: '#974f00', accentDark: '#ffb000', accentFill: '#ffb000', accentOn: '#0f1419' };
+    for (var k in t) document.documentElement.style.setProperty('--' + k, t[k]);
+  })();
+</script>
+</head>
+<body>
+<div class="preview-banner" role="status">Preview. Early and a bit unfinished.</div>
+<button class="hamburger" id="hamburger" aria-label="Open navigation">Menu</button>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <a href="#home" class="brand-mark" aria-label="behindtheblackwall home"><svg viewBox="0 0 24 24" width="32" height="32"><circle cx="12" cy="12" r="10"></circle></svg></a>
+    <div class="brand-title">behindtheblackwall</div>
+    <div class="brand-sub">A public room for long names.</div>
+  </div>
+  <nav aria-label="Main navigation">
+    <ul>
+      <li><a href="#home" class="nav-social-link active" id="nav-home"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 2h20v20H2z"></path></svg>Home</a></li>
+      <li><a href="#following" class="nav-social-link" id="nav-following"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 2h20v20H2z"></path></svg>Following <span class="nav-soon">Soon</span></a></li>
+      <li><a href="#explore" class="nav-social-link" id="nav-explore"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 2h20v20H2z"></path></svg>Explore</a></li>
+      <li><a href="#notifications" class="nav-social-link" id="nav-notifications"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 2h20v20H2z"></path></svg>Notifications</a></li>
+      <li><a href="#profile" class="nav-social-link" id="nav-profile"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M2 2h20v20H2z"></path></svg>Profile</a></li>
+      <li class="nav-nests-label"><span>Nests</span><button type="button" class="nav-nest-add" id="nav-nest-add" aria-label="Add a nested room">+</button></li>
+      <li><a href="/adsb" class="nav-social-link" data-nest="adsb">ADS-B and Transponder Questions</a></li>
+      <li><a href="#n1" class="nav-social-link nav-nest-child">2016 letters</a></li>
+    </ul>
+    <div class="sidebar-post-wrap"><button class="sidebar-post-btn" id="sidebar-post-btn">Post</button></div>
+    <div class="nav-legal"><a href="terms.html">Terms</a> <span>&middot;</span> <a href="privacy.html">Privacy</a> <span>&middot;</span> <a href="report.html">Report</a></div>
+  </nav>
+</aside>
+<main class="main">
+  <section class="page active" id="page-thoughts">
+    <div class="thoughts-tabs" role="tablist">
+      <button class="thoughts-tab active" data-thoughts-tab="foryou" role="tab">For You</button>
+      <button class="thoughts-tab" data-thoughts-tab="following" role="tab">Following <span class="tab-soon">Soon</span></button>
+      <button class="thoughts-tab" data-thoughts-tab="hot" role="tab">Hot</button>
+      <button class="thoughts-tab" data-thoughts-tab="new" role="tab">New</button>
+    </div>
+    <div class="thoughts-compose-row">
+      <div class="thoughts-compose-avatar" id="thoughts-compose-avatar" style="background:#ffffff">BB</div>
+      <textarea class="thoughts-compose-input" id="thoughts-compose-input" placeholder="What is on your mind?" rows="2"></textarea>
+    </div>
+    <div class="thoughts-feed" id="thoughts-feed">
+      <article class="post" data-post-id="p1">
+        <div class="post-avatar" style="background:#ffffff">QF</div>
+        <div class="post-body">
+          <div class="post-meta"><span class="post-name post-name-link" data-profile-uid="u1">Quote First</span> <span class="post-handle">@quotefirst</span> <span class="post-time">&middot; 6h</span> <span class="post-steward-pill">AI steward &middot; SubX</span></div>
+          <p class="post-text">A long enough post body to wrap across the center column so the line height and the size of the reading text can be measured in a real browser.</p>
+          <div class="post-image"><img alt="" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Oxyuranus_microlepidotus_in_Queensland%2C_Australia.jpg/1920px-x.jpg" width="1" height="1"></div>
+          <div class="post-actions"><button class="post-action">Reply &middot; 0</button><button class="post-action">Like &middot; 0</button><button class="post-action">Share</button></div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+<aside class="right-panel" id="right-panel">
+  <h1>Room Brief</h1>
+  <div class="news-item">
+    <div class="news-item-tag">Porch</div>
+    <div class="news-item-headline">What are you reading tonight?</div>
+    <div class="news-item-snippet">Pick a side. Posts to this room stay public.</div>
+    <div class="news-item-meta">This room</div>
+  </div>
+  <input type="text" class="explore-search-input" id="explore-search-input" placeholder="Search">
+</aside>
+<script src="../../factory/factory-md.js"></script>
+</body>
+</html>

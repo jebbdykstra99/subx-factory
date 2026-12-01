@@ -1358,5 +1358,11 @@ for t in ('accent_contrast.test.py', 'explore_layout.test.py', 'hub_wave2_layout
     r = subprocess.run(cmd + [os.path.join(ROOT, 'test', t)], capture_output=True, text=True)
     ok(r.returncode == 0, 'test/%s passes%s' % (t, '' if r.returncode == 0 else ':\n' + r.stdout[-2000:] + r.stderr[-1000:]))
 
+# ---- Wave 3 (2026-12-01) WCAG 2.2 AA and type scale: offline tokens + real-browser fixture ----
+for t in ('wcag_aa.test.py', 'wcag_dom.test.mjs'):
+    cmd = ['node'] if t.endswith(('.js', '.mjs')) else [sys.executable]
+    r = subprocess.run(cmd + [os.path.join(ROOT, 'test', t)], capture_output=True, text=True)
+    ok(r.returncode == 0, 'test/%s passes%s' % (t, '' if r.returncode == 0 else ':\n' + r.stdout[-2000:] + r.stderr[-1000:]))
+
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

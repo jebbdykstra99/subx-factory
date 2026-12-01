@@ -1,7 +1,7 @@
 {
   "version": "v1.2.12",
   "immutable": true,
-  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row). styles.css was updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row; Wave 3 WCAG 2.2 AA: rem type scale with a 13px floor, AA muted, input border, avatar and focus tokens, rooms.json accent ink and fill, 24px targets, skip link). styles.css and factory-md.js were updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
   "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
   "sourcePath": "factory/",
   "url": {
@@ -36,9 +36,9 @@
       "integrity": "sha384-PmXOL6OqY5SPnaYllMEFCGLx23LtSKCFuuO4WlWONQQ87gIg9+JhdiOKMlHt0PW0"
     },
     "factory-md.js": {
-      "bytes": 22924,
-      "sha256": "b0aa4eafc7e8d5a72eb7cf068a8050ab4c0756f47fa957c16bd853423357c1c4",
-      "integrity": "sha384-JSrlgfAML8HXihAsXgSGnPjK6QcBTk84bbZnOsZYbvM66Dk3VSDCAn07kSUIaGwx"
+      "bytes": 29440,
+      "sha256": "d1dbb193af36b0da7bca3322bc35d521bf7936126d4fe1826fee78a1a69a34e6",
+      "integrity": "sha384-q7dePXPAEPIgcIS0BtPUYgg1z1I8EkEc5cJOcMvJVAt7AU4SUPZQedkpBq269mY+"
     },
     "factory-more.js": {
       "bytes": 27461,
@@ -46,9 +46,9 @@
       "integrity": "sha384-PeYU4mJYdQCIMJRJnkAsOEwTyz0eACQuvP9SgsKaIPzqKP6X58za+CHzg3kuVeRA"
     },
     "styles.css": {
-      "bytes": 31269,
-      "sha256": "164c25a7d74a1ead7af8ec678b1534f7bff46eec8bd031eb4a8a29b6ce4f05d0",
-      "integrity": "sha384-+69voQnoGUPZ8yrmFzUPN+cJCuBViubHYUJ7snhpcq8aoghqDTA69eAprUuqceFZ"
+      "bytes": 46874,
+      "sha256": "28d87f1c20f4d7e1c067b112c811344f247ca5a6c759603d5bf5da94ef28bd72",
+      "integrity": "sha384-Jr4icOJoNJVA5aIH090dUDRJYxIgMWbLwye8Amk7d6WayjZF6oAHVLlZ2K4+Ij2g"
     }
   }
 }
