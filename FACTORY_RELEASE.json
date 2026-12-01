@@ -1,5 +1,5 @@
 {
-  "version": "v1.2.10",
+  "version": "v1.2.12",
   "factory.js": {
     "sha256": "92f1f39d16a17beb25e189e277fd66c118cbb9959db6de430db98d974e0e9915",
     "bytes": 254995
@@ -10,20 +10,20 @@
     "gpchat_pr31": "jebbdykstra99/gpchat@43a1936 (PR #31 hardened)",
     "split": "build/split.mjs (opt-in files out of the folded single-file build: gp, rail, reports)"
   },
-  "built": "2026-11-12 (MT) cursor/signin-popup-redirect-2026-11-12: blocked Google popup falls back to signInWithRedirect (v1.2.9 design); a blocked notice replaces the normal button block instead of sitting next to it; 18+ gate unchanged. Phone cat (prior): top bar reserves space for the 44px cat (tune --cat, default 7.05rem) and a light #fff backing with #111 ink; desktop cat color is var(--nav-text,#fff)",
+  "built": "2026-12-01 (MT) cursor/shared-shell-v1.2.12-polish: Shared Shell polish. factory-more.js collapses every feed behind Show more and opens ?p= / /p/ full length unless SUBX_COLLAPSE_PERMALINKS or site.json collapsePermalinks is true. factory-md.js is an XSS-safe Markdown add-on (headings, bold, lists, https-only links), strips markers from Our articles titles, and paints a default light x.com canvas with a Light/Dark toggle (localStorage subx_theme) plus AA light-mode accent ink. factory/styles.css (copied as factory-shell.css) centers a 1280px 3-column shell, applies the light default across all three columns, whisper-soft post hover, capped images, and retires the fixed legal-footer overlay. Core factory.js is unchanged (254995 B, 5 B headroom).",
   "optIn": {
     "factory-gp.js": {
-      "sha256": "33c158f1490800b3efe641ac526516b9a89f7fbd2ef0d29e5a8643c07f4bc6fc",
+      "sha256": "644698d6945aae4843f658b871997e14e1815791a9d687cfc74d92e8f16b8431",
       "bytes": 34935,
       "loadWhen": "site.json features.watchlist|topicFollow|sessionSeeds true, or rail.kind f1-calendar (gpchat only today)"
     },
     "factory-rail.js": {
-      "sha256": "d09eb22983863f58528ed9caf1065704bfa240a65423e487e151c4a1d9c44558",
+      "sha256": "6bc26e77f6f616db1aed6ce8b64d5b59f54f90ab48531ac0464e804f5cbd64f0",
       "bytes": 10236,
       "loadWhen": "site.json rail.kind nws-forecast|nws-cwf|bart-bsa, or rail.forecastUrl / rail.lat+lon (415, 808, samo, bart)"
     },
     "factory-reports.js": {
-      "sha256": "d692374f0cc12dfd357c0ae096222e75ae5394bcb911802bf4cbe99bf3cfdf8c",
+      "sha256": "625b3d23d9083645c06c315eab49a5f1801a8917a90d424317e2d699ceb4268c",
       "bytes": 9370,
       "loadWhen": "site.json features.reportLoop true (A9 report loop; airlineschat/amachat first once unkilled)"
     },
@@ -38,8 +38,19 @@
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {
-      "sha256": "6c31fe7d9af0477b74a977a25e432fdd5ee5700de8cf15d5391045186a08980e",
-      "bytes": 23788
+      "sha256": "aa8e95dee7bbae6c2a9b8d177962637ea478977f54cded7188c2a222c7d497c9",
+      "bytes": 27433,
+      "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
+    },
+    "factory-md.js": {
+      "sha256": "b0aa4eafc7e8d5a72eb7cf068a8050ab4c0756f47fa957c16bd853423357c1c4",
+      "bytes": 22924,
+      "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
+    },
+    "styles.css": {
+      "sha256": "278f16afa620f1c00ff66625623b56fad5becc6449e821e780a1cbae044e4259",
+      "bytes": 16430,
+      "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },
   "coreBudgetBytes": 255000

@@ -1,6 +1,8 @@
 /* SubX factory-more.js. Feed posts collapse to a few lines with Show more / Show less.
  * Same file in every room. Text is split with splitText, createTextNode, and textContent only.
- * A single post URL (?p= or /p/) is left alone. Clamp classes are added only from this script,
+ * A single post URL (?p= or /p/) opens full length unless SUBX_COLLAPSE_PERMALINKS,
+ * site.json collapsePermalinks, or data-collapse-permalinks is true (default is false).
+ * Clamp classes are added only from this script,
  * so with no JS the full post stays visible. Expanding does not fetch again.
  * Selectors come from data attributes on this script tag (Agent Room uses different markup).
  * One style element. If CSP blocks it, rules go through the CSSOM. CSP is never loosened. */
@@ -53,10 +55,21 @@
     return path === '/p' || path.indexOf('/p/') === 0;
   }
 
-  if (isSinglePost()) {
-    window.SubxMore = { active: false };
-    return;
+  function collapsePermalinks() {
+    if (window.SUBX_COLLAPSE_PERMALINKS === true) return true;
+    if (window.SUBX_COLLAPSE_PERMALINKS === false) return false;
+    try {
+      if (script && script.getAttribute && script.getAttribute('data-collapse-permalinks') === 'true') return true;
+    } catch (eFlag1) {}
+    try {
+      var site = window.SUBX_SITE;
+      if (site && site.collapsePermalinks === true) return true;
+      if (site && site.features && site.features.collapsePermalinks === true) return true;
+    } catch (eFlag2) {}
+    return false;
   }
+
+  var skipCollapse = isSinglePost() && !collapsePermalinks();
 
   var feed = null;
   var mo = null;
@@ -256,8 +269,19 @@
     el.appendChild(document.createTextNode(line));
   }
 
+  function isMdHost(el) {
+    return !!(el && el.querySelector && (el.getAttribute('data-md') === '1' || el.querySelector('.subx-md-lead, .subx-md-title, .subx-md-rest, .subx-credit-drawer')));
+  }
+
   function textNode(p) {
     var i, n;
+    if (isMdHost(p)) {
+      n = p.childNodes;
+      for (i = 0; i < n.length; i++) {
+        if (n[i].nodeType === 3) return n[i];
+      }
+      return null;
+    }
     if (p.childNodes.length !== 1 || !p.childNodes[0] || p.childNodes[0].nodeType !== 3) {
       p.textContent = p.textContent;
     }
@@ -287,24 +311,55 @@
     var trust = [];
     var hidden = [];
     var lead = [];
-    // The first chunk is the opening paragraph. Trust lines are lifted out of it.
-    // Lines after the blank line are hidden, except trust lines.
-    var headLines = head ? String(head).split(/\r?\n/) : [];
-    var tailLines = tail ? String(tail).split(/\r?\n/) : [];
-    var hi;
-    for (hi = 0; hi < headLines.length; hi++) {
-      var hk = classify(headLines[hi]);
-      var hs = String(headLines[hi] || '').replace(/^\s+|\s+$/g, '');
-      if (hk === 'credit' || hk === 'disclaimer' || hk === 'whomark' || hk === 'sponsored') trust.push(hs);
-      else if (hk === 'pd') hidden.push(headLines[hi]);
-      else lead.push(headLines[hi]);
+    // Lead is the title (if any) plus the first body paragraph. Trust lines are
+    // lifted out. Later paragraphs are hidden, except trust lines.
+    var allLines = (head ? String(head) : '').split(/\r?\n/);
+    if (tail) allLines = allLines.concat([''], String(tail).split(/\r?\n/));
+    var paras = [];
+    var buf = [];
+    function flush() {
+      if (buf.length) paras.push(buf);
+      buf = [];
     }
-    for (hi = 0; hi < tailLines.length; hi++) {
-      var tk = classify(tailLines[hi]);
-      var ts = String(tailLines[hi] || '').replace(/^\s+|\s+$/g, '');
-      if (!ts) continue;
-      if (tk === 'credit' || tk === 'disclaimer' || tk === 'whomark' || tk === 'sponsored') trust.push(ts);
-      else hidden.push(tailLines[hi]);
+    var hi;
+    for (hi = 0; hi < allLines.length; hi++) {
+      if (String(allLines[hi] || '').replace(/^\s+|\s+$/g, '') === '' && buf.length) flush();
+      else buf.push(allLines[hi]);
+    }
+    flush();
+    var leadParas = 0;
+    for (hi = 0; hi < paras.length; hi++) {
+      var block = paras[hi];
+      var bi, used = false, blockLead = false;
+      var pending = [];
+      for (bi = 0; bi < block.length; bi++) {
+        var hk = classify(block[bi]);
+        var hs = String(block[bi] || '').replace(/^\s+|\s+$/g, '');
+        if (hk === 'credit' || hk === 'disclaimer' || hk === 'whomark' || hk === 'sponsored') trust.push(hs);
+        else if (hk === 'pd') hidden.push(block[bi]);
+        else pending.push(block[bi]);
+      }
+      if (!pending.length) continue;
+      var firstLine = String(pending[0] || '').replace(/^\s+|\s+$/g, '');
+      var isTitle = /^#{1,6}\s+/.test(firstLine) || (pending.length === 1 && firstLine.length <= 90 && firstLine.indexOf('.') === -1);
+      if (leadParas === 0) {
+        lead = lead.concat(pending);
+        leadParas = 1;
+        used = true;
+        if (isTitle && paras.length > hi + 1) {
+          /* keep going so the next body paragraph joins the lead */
+          leadParas = 0.5;
+        }
+      } else if (leadParas === 0.5) {
+        lead.push('');
+        lead = lead.concat(pending);
+        leadParas = 2;
+        used = true;
+      }
+      if (!used) {
+        if (hidden.length) hidden.push('');
+        hidden = hidden.concat(pending);
+      }
     }
     if (node) node.textContent = lead.join('\n');
     return { lead: lead.join('\n'), trust: trust, hidden: hidden.join('\n') };
@@ -405,11 +460,18 @@
     return !!(st.hiddenText || st.image || st.over);
   }
 
+  function setHidden(el, hide) {
+    if (!el) return;
+    el.hidden = !!hide;
+  }
+
   function setOpen(st, open) {
     scrollKeep(st.btn, function () {
       st.open = open;
       if (st.rest) st.rest.hidden = !open;
       if (st.note) st.note.hidden = !!open;
+      setHidden(st.credit, !open);
+      if (st.mdRest) setHidden(st.mdRest, !open);
       if (st.lead) {
         if (open) {
           st.lead.classList.remove('subx-more-clamp');
@@ -474,6 +536,9 @@
       post.setAttribute('data-subx-more', '1');
       return;
     }
+    try {
+      if (window.SubxMd && window.SubxMd.enhancePost) window.SubxMd.enhancePost(post);
+    } catch (eMd) {}
     var lead = null;
     var image = null;
     try { lead = post.querySelector(cfg.text); } catch (e1) { lead = null; }
@@ -482,7 +547,7 @@
       post.setAttribute('data-subx-more', '1');
       return;
     }
-    var parts = lead ? splitParts(lead) : { lead: '', trust: [], hidden: '' };
+    var parts = (lead && !isMdHost(lead) && lead) ? splitParts(lead) : { lead: '', trust: [], hidden: '' };
     var keep = {};
     parts.trust.forEach(function (t) { keep[normLine(t)] = true; });
     if (disclaimer) keep[normLine(disclaimer)] = true;
@@ -565,13 +630,42 @@
         if (!st.open && st.btn) setOpen(st, true);
       });
     }
+    var mdLead = lead ? lead.querySelector('.subx-md-lead') : null;
+    var mdTitle = lead ? lead.querySelector('.subx-md-title') : null;
+    var mdRest = lead ? lead.querySelector('.subx-md-rest') : null;
+    var credit = (lead && lead.querySelector('.subx-credit-drawer')) || post.querySelector('.subx-credit-drawer');
+    if (mdLead) st.lead = mdLead;
+    if (mdRest) {
+      st.mdRest = mdRest;
+      st.rest = mdRest;
+      st.hiddenText = mdRest.textContent || st.hiddenText;
+    }
+    if (credit) st.credit = credit;
+    if (mdTitle && mdLead) st.leadText = (mdTitle.textContent || '') + '\n' + (mdLead.textContent || '');
     primeFocal(post);
+    if (skipCollapse) {
+      st.open = true;
+      if (st.rest) st.rest.hidden = false;
+      if (st.credit) st.credit.hidden = false;
+      syncCollapsed(st);
+      items.push(st);
+      post.setAttribute('data-subx-more', '1');
+      return;
+    }
+    if (!skipCollapse) {
+      if (st.rest) st.rest.hidden = true;
+      if (st.credit) st.credit.hidden = true;
+    }
+    if (st.credit && st.hiddenText) st.credit.hidden = true;
     applyClamp(st);
     syncCollapsed(st);
-    if (needsControl(st)) {
+    if (needsControl(st) || (st.credit && st.hiddenText) || mdRest) {
       var actions = null;
       try { actions = post.querySelector(cfg.actions); } catch (e3) { actions = null; }
-      ensureBar(st, host, actions);
+      if (mdRest && !st.open) mdRest.hidden = true;
+      if (st.credit && !st.open) st.credit.hidden = true;
+      ensureBar(st, host, image || actions);
+      if (st.credit && st.btn && !st.open) st.credit.hidden = true;
     }
     items.push(st);
     post.setAttribute('data-subx-more', '1');
@@ -635,5 +729,5 @@
       else if (mq.addListener) mq.addListener(refreshAll);
     } catch (e6) {}
   }
-  window.SubxMore = { active: true };
+  window.SubxMore = { active: true, collapsePermalinks: collapsePermalinks(), permalink: skipCollapse };
 })();

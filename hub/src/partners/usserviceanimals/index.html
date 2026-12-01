@@ -72,11 +72,14 @@
         </a>
       </li>
     </ul>
-    <button type="button" class="hub-theme-toggle" id="hub-theme-toggle" aria-pressed="false">Lights out</button>
     <div class="sidebar-post-wrap">
       <a class="sidebar-post-btn" href="#compose">Post</a>
     </div>
     <p class="partner-side-note">Operated by {{brand.legalEntity}}. Notices: <a data-takedown href="mailto:{{brand.takedownEmail}}">{{brand.takedownEmail}}</a>. Reports go to {{brand.reviewerLine}}.</p>
+    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
     <div class="nav-legal">
       <a href="/partners.html">Why this label</a>
       <span>&middot;</span>

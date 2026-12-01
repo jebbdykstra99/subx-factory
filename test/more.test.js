@@ -432,17 +432,36 @@ function start(text, opts) {
 
 {
   const skipped = start('Lead.\n\nHidden tail.', { search: '?p=abc' });
-  assert.equal(skipped.r.sandbox.SubxMore.active, false);
-  assert.equal(skipped.post.querySelector('.subx-more-btn'), null);
-  assert.equal(skipped.doc.getElementById('subx-more-style'), null);
-  assert.equal(skipped.r.moLog.n, 0, 'no observer on a single post');
+  assert.equal(skipped.r.sandbox.SubxMore.active, true);
+  assert.equal(skipped.r.sandbox.SubxMore.permalink, true);
+  assert.equal(skipped.r.sandbox.SubxMore.collapsePermalinks, false);
+  assert.equal(skipped.post.querySelector('.subx-more-btn'), null, 'permalink is full length by default');
+  assert.ok(skipped.post.textContent.indexOf('Hidden tail.') !== -1);
   const pathSkip = start('Lead.\n\nHidden tail.', { pathname: '/p/abc' });
-  assert.equal(pathSkip.r.sandbox.SubxMore.active, false);
+  assert.equal(pathSkip.r.sandbox.SubxMore.permalink, true);
   assert.equal(pathSkip.post.querySelector('.subx-more-btn'), null);
   const live = start('Lead.\n\nHidden tail.', { search: '?preview=1', pathname: '/room' });
   assert.equal(live.r.sandbox.SubxMore.active, true);
+  assert.equal(live.r.sandbox.SubxMore.permalink, false);
   assert.ok(live.post.querySelector('.subx-more-btn'));
-  ok('single-post skip');
+  ok('permalink stays full unless flagged');
+}
+
+{
+  const flagged = start('Lead.\n\nHidden tail.', { search: '?p=abc', attrs: { 'data-collapse-permalinks': 'true' } });
+  assert.equal(flagged.r.sandbox.SubxMore.collapsePermalinks, true);
+  assert.equal(flagged.r.sandbox.SubxMore.permalink, false);
+  assert.ok(flagged.post.querySelector('.subx-more-btn'), 'flag collapses permalinks');
+  const viaGlobal = makeRealm({ search: '?p=abc' });
+  viaGlobal.sandbox.SUBX_COLLAPSE_PERMALINKS = true;
+  const post = article(viaGlobal.document, 'p1', 'Lead.\n\nHidden tail.');
+  const feed = h(viaGlobal.document, 'div', { id: 'thoughts-feed' });
+  feed.appendChild(post);
+  viaGlobal.body.appendChild(feed);
+  vm.createContext(viaGlobal.sandbox);
+  vm.runInContext(src, viaGlobal.sandbox, { filename: 'factory-more.js' });
+  assert.ok(post.querySelector('.subx-more-btn'), 'SUBX_COLLAPSE_PERMALINKS collapses ?p=');
+  ok('boolean permalink collapse flag');
 }
 
 {

@@ -32,7 +32,7 @@ ok(re.search(r"restoreCompose\(decodeURIComponent\(hand\[2\] \|\| ''\)\.slice\(0
 ok(not re.search(r"hand\[2\][^;]*submit|hand\[2\][^;]*addDoc", fx), 'factory.js: hand-off text is never submitted automatically')
 ok("requireVerified('add a story')" in fx, 'factory.js: adding a story still needs a verified sign-in')
 rel = json.loads(read('FACTORY_RELEASE.json')); rooms = json.loads(read('rooms.json'))
-ok(rel['version'] == rooms['version'] == 'v1.2.10', 'release v1.2.10 matches root rooms.json')
+ok(rel['version'] == rooms['version'] == 'v1.2.12', 'release v1.2.12 matches root rooms.json')
 ok(rel.get('coreBudgetBytes') == 255000 and len(fx.encode()) <= 255000, 'core budget is 255000 and factory.js fits (v1.2.10 popup-loop fix)')
 sj7 = json.loads(read('shell', 'v1.2.7', 'SHELL.json'))
 ok(sj7.get('version') == 'v1.2.7', 'shell/v1.2.7/SHELL.json version (immutable Stories baseline)')

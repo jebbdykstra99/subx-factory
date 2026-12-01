@@ -604,7 +604,7 @@ dummy.update({'name': 'Quillnest', 'legalEntity': 'Quillnest Labs, Inc.', 'prima
               'footer': '(c) {{year}} {{brand.legalEntity}} · Terms · Privacy · Report: {{brand.takedownEmail}}'})
 # internal ids that are not brand copy: the pin's repo path, the siteId / project ids, a storage key
 ALLOW = ['jebbdykstra99/subx-factory', 'subx-factory', '"siteId": "subx"', 'subx-skins', 'subx.vid',
-         'subx-hub-theme', 'subxSetHubTheme', '--subx-cat-color']
+         'subx-hub-theme', 'subx_theme', 'subxSetHubTheme', '--subx-cat-color']
 with tempfile.TemporaryDirectory() as t:
     bp = os.path.join(t, 'brand.json'); json.dump(dummy, open(bp, 'w'))
     out = os.path.join(t, 'site')

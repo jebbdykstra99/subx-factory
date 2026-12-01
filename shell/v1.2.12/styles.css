@@ -1,0 +1,616 @@
+/* SubX Shared Shell polish (v1.2.12). Load after the room styles.css as factory-shell.css.
+   Centered 3-column measure, tone harmony, media caps, static legal footer, rail wrap. */
+
+html[data-subx-shell] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --nav-bg: #ffffff;
+  --nav-text: #0f1419;
+  --nav-hover: #0f1419;
+  --nav-active: #0f1419;
+  --border: #eff3f4;
+  --text: #0f1419;
+  --text-strong: #0f1419;
+  --text-muted: #536471;
+  --text-light: #536471;
+  --hover-surface: rgba(0, 0, 0, 0.025);
+  --post-hover: rgba(0, 0, 0, 0.025);
+  --accent-ink: var(--accent-light, var(--accent));
+  --accent-on: #111111;
+}
+
+html[data-subx-shell][data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0f0f12;
+  --card: #0f0f12;
+  --nav-bg: #000000;
+  --nav-text: #e7e9ea;
+  --nav-hover: #e7e9ea;
+  --nav-active: #e7e9ea;
+  --border: #2f3336;
+  --text: #e7e9ea;
+  --text-strong: #e7e9ea;
+  --text-muted: #71767b;
+  --text-light: #71767b;
+  --hover-surface: rgba(255, 255, 255, 0.03);
+  --post-hover: rgba(255, 255, 255, 0.03);
+  --accent-ink: var(--accent-dark, var(--accent));
+}
+
+html[data-subx-shell] body {
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  margin-inline: auto;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* All three columns share the same canvas. Room identity lives in accent, mark, and hero. */
+html[data-subx-shell] .sidebar,
+html[data-subx-shell] .right-panel,
+html[data-subx-shell] .main,
+html[data-subx-shell] .thoughts-feed,
+html[data-subx-shell] .post,
+html[data-subx-shell] .sidebar-brand {
+  background: var(--bg) !important;
+  background-color: var(--bg) !important;
+  color: var(--text);
+  box-shadow: none;
+}
+html[data-subx-shell] .sidebar {
+  border-right: 1px solid var(--border);
+}
+html[data-subx-shell] .right-panel {
+  border-left: 1px solid var(--border);
+}
+html[data-subx-shell] .nav-social-link,
+html[data-subx-shell] .nav-legal,
+html[data-subx-shell] .nav-legal a,
+html[data-subx-shell] .sidebar-brand,
+html[data-subx-shell] .sidebar-brand a,
+html[data-subx-shell] .brand-title,
+html[data-subx-shell] .brand-tag {
+  color: var(--text);
+}
+html[data-subx-shell] .nav-social-link {
+  color: var(--text-muted);
+}
+html[data-subx-shell] .nav-social-link.active,
+html[data-subx-shell] .thoughts-tab.active,
+html[data-subx-shell] .subx-more-btn,
+html[data-subx-shell] .post-text a,
+html[data-subx-shell] .subx-md-p a,
+html[data-subx-shell] .subx-md-lead a,
+html[data-subx-shell] .subx-md-ul a,
+html[data-subx-shell] .news-item-headline a,
+html[data-subx-shell] .news-item-snippet a {
+  color: var(--accent-ink) !important;
+}
+html[data-subx-shell] .thoughts-post-btn,
+html[data-subx-shell] .sidebar-post-btn,
+html[data-subx-shell] .accent-btn,
+html[data-subx-shell] .conv-modal-submit {
+  background: var(--accent);
+  color: var(--accent-on, #111111);
+}
+
+html[data-subx-shell] .news-item,
+html[data-subx-shell] .news-item-porch,
+html[data-subx-shell] .news-item-ours,
+html[data-subx-shell] .right-panel .news-item {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  margin: 8px 12px;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+/* Whisper-soft post hover. Never change text color or contrast. */
+html[data-subx-shell] .post,
+html[data-subx-shell] article.post {
+  transition: background-color 120ms ease;
+  color: var(--text);
+}
+html[data-subx-shell] .post:hover,
+html[data-subx-shell] article.post:hover,
+html[data-subx-shell] .post:hover .post-text,
+html[data-subx-shell] .post:hover .post-name,
+html[data-subx-shell] .post:hover .post-handle,
+html[data-subx-shell] .post:hover .post-time,
+html[data-subx-shell] .post:hover .subx-md-title,
+html[data-subx-shell] .post:hover .subx-md-sub,
+html[data-subx-shell] .post:hover .subx-md-lead,
+html[data-subx-shell] .post:hover .subx-md-p,
+html[data-subx-shell] .post:hover .subx-md-kicker {
+  color: var(--text);
+}
+html[data-subx-shell] .post:hover,
+html[data-subx-shell] article.post:hover {
+  background: var(--post-hover) !important;
+  background-color: var(--post-hover) !important;
+}
+
+.subx-theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin: 12px 16px 10px;
+  padding: 3px;
+  border: 1px solid var(--border, #eff3f4);
+  border-radius: 999px;
+  background: var(--bg, #ffffff);
+  width: calc(100% - 32px);
+  box-sizing: border-box;
+}
+.subx-theme-toggle button {
+  flex: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted, #536471);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 36px;
+}
+.subx-theme-toggle button[aria-pressed="true"] {
+  background: var(--hover-surface, rgba(0, 0, 0, 0.025));
+  color: var(--text, #0f1419);
+}
+.subx-theme-toggle button:focus-visible {
+  outline: 2px solid var(--accent-ink, var(--accent, #1d9bf0));
+  outline-offset: 2px;
+}
+
+@media (min-width: 1101px) {
+  html[data-subx-shell] body {
+    display: flex;
+    justify-content: center;
+    margin: 0 auto;
+    margin-inline: auto;
+  }
+  html[data-subx-shell] .sidebar,
+  html[data-subx-shell] .right-panel {
+    position: sticky;
+    top: 0;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    inset: auto;
+    height: 100vh;
+    transform: none;
+    flex-shrink: 0;
+  }
+  html[data-subx-shell] .sidebar {
+    width: 240px;
+    flex: 0 0 240px;
+  }
+  html[data-subx-shell] .right-panel {
+    width: 320px;
+    flex: 0 0 320px;
+  }
+  html[data-subx-shell] .main {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    flex: 1 1 640px;
+    max-width: 640px;
+    width: min(640px, 100%);
+    min-width: 0;
+    border-left: 1px solid var(--border, #e4d6c4);
+    border-right: 1px solid var(--border, #e4d6c4);
+  }
+  html[data-subx-shell] body.nav-collapsed .sidebar,
+  html[data-subx-shell] body.right-collapsed .right-panel {
+    /* Keep the centered shell; room JS may still toggle these classes. */
+  }
+  html[data-subx-shell] .right-panel-tab {
+    display: none;
+  }
+}
+
+html[data-subx-shell] .sidebar,
+html[data-subx-shell] .right-panel,
+html[data-subx-shell] .main {
+  box-sizing: border-box;
+}
+
+/* Typography for rendered Markdown */
+
+.post-text[data-md="1"],
+div.post-text[data-md="1"] {
+  white-space: normal;
+}
+.subx-md-title,
+.subx-md-sub,
+.subx-md-lead,
+.subx-md-p,
+.subx-md-rest,
+.subx-md-ul,
+.subx-credit-drawer {
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.subx-md-title {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0 0 0.55em;
+  color: var(--text, #1a1612);
+}
+.subx-md-sub {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  margin: 0.9em 0 0.25em;
+  color: var(--text, #1a1612);
+}
+.subx-md-kicker {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 0.65em;
+  color: var(--text-muted, #5c5348);
+}
+.subx-md-lead,
+.subx-md-p,
+.subx-md-ul {
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0 0 0.75em;
+  color: var(--text, #1a1612);
+}
+.subx-md-ul {
+  padding-left: 1.2em;
+}
+.subx-md-ul li {
+  margin: 0 0 0.25em;
+}
+.subx-md-em {
+  font-weight: 600;
+}
+.post-text a,
+.subx-md-p a,
+.subx-md-lead a,
+.subx-md-ul a,
+.news-item-headline a,
+.news-item-snippet a {
+  color: var(--accent, #1d9bf0);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* Credit drawer: quiet, muted, tidy */
+.subx-credit-drawer {
+  margin: 0.8em 0 0;
+  color: var(--text-muted, #5c5348);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.subx-credit-summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-muted, #5c5348);
+  list-style: none;
+}
+.subx-credit-summary::-webkit-details-marker { display: none; }
+.subx-credit-body {
+  margin-top: 0.45em;
+}
+.subx-credit-body .subx-md-sub,
+.subx-credit-body .subx-md-p,
+.subx-credit-body .subx-md-ul,
+.subx-credit-body a {
+  font-size: 12px;
+  color: var(--text-muted, #5c5348);
+  margin: 0.3em 0;
+}
+.subx-md-whomark {
+  font-size: 12px;
+  color: var(--text-muted, #5c5348);
+  margin: 0.4em 0 0;
+}
+
+/* Media framing: never uncapped */
+html[data-subx-shell] .post-image,
+html[data-subx-shell] .post-image.post-image-fixed {
+  aspect-ratio: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.09));
+  overflow: hidden;
+  background: var(--card, var(--surface, #181513));
+}
+html[data-subx-shell] .post-image img,
+html[data-subx-shell] .post-image.post-image-fixed img,
+html[data-subx-shell] .post-image video,
+html[data-subx-shell] .post-image.post-image-fixed img {
+  width: 100%;
+  max-height: 440px;
+  height: auto;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+}
+html[data-subx-shell] .post-image.is-portrait,
+html[data-subx-shell] .post-image.is-portrait img {
+  object-fit: contain;
+  background: var(--card, var(--surface, #181513));
+}
+html[data-subx-shell] .subx-more-collapsed .post-image img,
+html[data-subx-shell] .subx-more-collapsed .post-image video,
+html[data-subx-shell] .subx-more-collapsed.is-over .post-image img,
+html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
+  max-height: 200px;
+  object-fit: cover;
+}
+@media (min-width: 768px) {
+  html[data-subx-shell] .subx-more-collapsed .post-image img,
+  html[data-subx-shell] .subx-more-collapsed .post-image video,
+  html[data-subx-shell] .subx-more-collapsed.is-over .post-image img,
+  html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
+    max-height: 260px;
+  }
+}
+
+/* Legal footer: never a floating overlay */
+html[data-subx-shell] .legal-footer,
+html[data-subx-shell] footer.legal-footer {
+  position: static !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: auto !important;
+  display: none;
+}
+html[data-subx-shell] body {
+  padding-bottom: 0;
+}
+html[data-subx-shell] .sidebar,
+html[data-subx-shell] .right-panel,
+html[data-subx-shell] .profile-overlay,
+html[data-subx-shell] .chat-overlay,
+html[data-subx-shell] .notif-overlay,
+html[data-subx-shell] .explore-overlay {
+  bottom: 0 !important;
+}
+@media (max-width: 900px) {
+  html[data-subx-shell] .legal-footer,
+  html[data-subx-shell] footer.legal-footer {
+    display: block;
+    position: static !important;
+    z-index: auto !important;
+    margin: 1.2rem 0 0;
+    padding: 10px 12px 16px;
+    text-align: center;
+    background: transparent;
+    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    color: var(--text-muted, #536471);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  html[data-subx-shell] .legal-footer a,
+  html[data-subx-shell] footer.legal-footer a {
+    color: var(--text-muted, #536471) !important;
+    font-size: 13px;
+    text-decoration: none !important;
+  }
+  html[data-subx-shell][data-theme="dark"] .legal-footer a,
+  html[data-subx-shell][data-theme="dark"] footer.legal-footer a {
+    color: var(--text-muted, #71767b) !important;
+  }
+  html[data-subx-shell] .legal-footer a:hover,
+  html[data-subx-shell] footer.legal-footer a:hover,
+  html[data-subx-shell] .legal-footer a:focus-visible,
+  html[data-subx-shell] footer.legal-footer a:focus-visible {
+    text-decoration: underline !important;
+  }
+}
+
+/* Right rail: no clipped links or titles */
+.right-panel,
+.right-panel-body,
+.news-item,
+.news-item-headline,
+.news-item-snippet,
+.our-articles,
+.our-articles a {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.our-articles a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.news-item,
+.news-item-ours {
+  padding: 15px 16px;
+  border-radius: 12px;
+}
+
+/* Show more fade (shared with factory-more.js injected CSS) */
+.subx-more-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  overflow: hidden;
+  position: relative;
+}
+@media (min-width: 768px) {
+  .subx-more-clamp {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+.subx-more-clamp.is-over {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.5em), transparent);
+}
+.subx-more-collapsed .subx-md-rest,
+.subx-more-collapsed .subx-credit-drawer {
+  display: none;
+}
+.subx-more-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0 8px;
+  margin: 0;
+  color: var(--accent, #1d9bf0);
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.subx-more-btn:focus,
+.subx-more-btn:focus-visible {
+  outline: 2px solid var(--accent, #1d9bf0);
+  outline-offset: 2px;
+}
+
+/* The AI STEWARD pill must stay on one line, including at 390px. */
+html[data-subx-shell] .post-steward-pill,
+html[data-subx-shell] .post-featured-pill {
+  display: inline-block;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Steward / WHOMARK stay visible while the body is collapsed */
+.subx-more-collapsed .post-meta,
+.subx-more-collapsed .post-steward-pill,
+.subx-more-collapsed .wm,
+.subx-more-collapsed .subx-md-whomark {
+  display: revert;
+  visibility: visible;
+}
+
+/* Mobile: keep the left rail off-canvas and stop flex from crushing the feed */
+@media (max-width: 1100px) {
+  html[data-subx-shell] .right-panel {
+    display: none;
+  }
+  html[data-subx-shell] .main {
+    margin-right: 0 !important;
+  }
+}
+@media (max-width: 900px) {
+  html[data-subx-shell] body {
+    display: block;
+    max-width: 100%;
+  }
+  html[data-subx-shell] .sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 88vw) !important;
+    transform: translateX(-100%);
+    z-index: 400;
+  }
+  html[data-subx-shell] body.nav-open .sidebar {
+    transform: translateX(0);
+  }
+  html[data-subx-shell] .main {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100%;
+    width: 100%;
+    flex: none;
+    border-left: 0;
+    border-right: 0;
+  }
+  html[data-subx-shell] .post,
+  html[data-subx-shell] .post-body,
+  html[data-subx-shell] .post-text {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+}
+
+/* Beat inline theme tokens from factory.js applyTheme. Accent itself is left alone
+   so pill buttons keep the room's vivid hue; text/links use --accent-ink. */
+html[data-subx-shell] {
+  --bg: #ffffff !important;
+  --surface: #ffffff !important;
+  --card: #ffffff !important;
+  --nav-bg: #ffffff !important;
+  --nav-text: #0f1419 !important;
+  --nav-hover: #0f1419 !important;
+  --nav-active: #0f1419 !important;
+  --border: #eff3f4 !important;
+  --text: #0f1419 !important;
+  --text-muted: #536471 !important;
+  --text-light: #536471 !important;
+  --hover-surface: rgba(0, 0, 0, 0.025) !important;
+}
+html[data-subx-shell][data-theme="dark"] {
+  --bg: #000000 !important;
+  --surface: #0f0f12 !important;
+  --card: #0f0f12 !important;
+  --nav-bg: #000000 !important;
+  --nav-text: #e7e9ea !important;
+  --nav-hover: #e7e9ea !important;
+  --nav-active: #e7e9ea !important;
+  --border: #2f3336 !important;
+  --text: #e7e9ea !important;
+  --text-muted: #71767b !important;
+  --text-light: #71767b !important;
+  --hover-surface: rgba(255, 255, 255, 0.03) !important;
+}
+
+/* Room CSS still uses light-on-dark rail ink (#f0f4f7, #b8c5cf). Force readable tokens. */
+html[data-subx-shell] .right-panel,
+html[data-subx-shell] .right-panel-body,
+html[data-subx-shell] .right-panel-title,
+html[data-subx-shell] .news-item,
+html[data-subx-shell] .news-item-porch,
+html[data-subx-shell] .news-item-ours,
+html[data-subx-shell] .news-item-headline,
+html[data-subx-shell] .our-articles,
+html[data-subx-shell] .our-articles a {
+  color: var(--text) !important;
+}
+html[data-subx-shell] .news-item-snippet,
+html[data-subx-shell] .news-item-meta,
+html[data-subx-shell] .our-articles-meta,
+html[data-subx-shell] .right-panel-kicker,
+html[data-subx-shell] .right-panel-footer,
+html[data-subx-shell] .right-panel-footer p,
+html[data-subx-shell] .porch-tally {
+  color: var(--text-muted) !important;
+}
+html[data-subx-shell] .news-item-headline a,
+html[data-subx-shell] .news-item-snippet a,
+html[data-subx-shell] .news-item-porch a {
+  color: var(--accent-ink) !important;
+}
+html[data-subx-shell] .porch-btn {
+  border: 1px solid var(--border) !important;
+  background: var(--card) !important;
+  color: var(--text) !important;
+}
+html[data-subx-shell] .porch-btn:hover {
+  background: var(--hover-surface) !important;
+}
+html[data-subx-shell] .news-item-tag {
+  color: var(--accent-ink) !important;
+}

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Nightly drift check (read-only, no token needed). For every room in rooms.json:
   live https://<domain>/factory.js and /styles.css sha256  vs  the room repo's FACTORY.lock (raw.githubusercontent.com, main)
-  and vs this repo's factory/factory.js (the release). Opt-in files (factory-gp.js, factory-rail.js, factory-reports.js) get the same
+  and vs this repo's factory/factory.js (the release). Opt-in files (factory-gp.js, factory-rail.js, factory-reports.js)
+  and the always-on v1.2.12 files (factory-md.js, factory-more.js, factory-shell.css) get the same
   live-vs-lock-vs-release check for every room whose FACTORY.lock lists them.
 States: OK, DRIFT (live != lock), STALE (lock != release: stamp PR not merged yet), UNSTAMPED (no FACTORY.lock yet),
 ERROR (fetch failed, e.g. btb cert). Exit 1 on any DRIFT, or on ERROR for rooms without driftIgnore ["https"].
@@ -16,7 +17,13 @@ ap = argparse.ArgumentParser(); ap.add_argument('--out'); a = ap.parse_args()
 cfg = json.load(open(os.path.join(ROOT, 'rooms.json')))
 release = h(open(os.path.join(ROOT, 'factory/factory.js'), 'rb').read())
 OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js')
-release_optin = {f: h(open(os.path.join(ROOT, 'factory', f), 'rb').read()) for f in OPTIN if os.path.exists(os.path.join(ROOT, 'factory', f))}
+ALWAYS = ('factory-md.js', 'factory-more.js', 'factory-shell.css')
+RELEASE_SRC = {'factory-shell.css': 'factory/styles.css'}
+def release_file(f):
+    rel = RELEASE_SRC.get(f, os.path.join('factory', f))
+    path = os.path.join(ROOT, rel)
+    return h(open(path, 'rb').read()) if os.path.exists(path) else None
+release_optin = {f: release_file(f) for f in OPTIN + ALWAYS if release_file(f)}
 rows, fail = [], False
 for e in sorted(cfg['rooms'], key=lambda e: e['order']):
     st, note = 'OK', []
@@ -32,7 +39,7 @@ for e in sorted(cfg['rooms'], key=lambda e: e['order']):
     else:
         if fj != lock['files']['factory.js']: st = 'DRIFT'; note.append('factory.js live != lock')
         if sc != lock['files'].get('styles.css', sc): st = 'DRIFT'; note.append('styles.css live != lock')
-        for f in OPTIN:
+        for f in OPTIN + ALWAYS:
             if f not in lock['files']: continue
             try: live_o = h(get('https://%s/%s' % (e['domain'], f)))
             except Exception as ex: st = 'DRIFT'; note.append('%s not served (%s)' % (f, str(ex)[:40])); continue
