@@ -421,10 +421,26 @@
     html.setAttribute('data-subx-tone', toneOf(site || readSite() || {}));
   }
 
+  function neutralizeLegalStyles() {
+    var styles = document.querySelectorAll('style');
+    var i, t;
+    for (i = 0; i < styles.length; i++) {
+      t = styles[i].textContent || '';
+      if (t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t))) {
+        styles[i].disabled = true;
+        styles[i].textContent = '';
+        styles[i].setAttribute('data-subx-disabled-legal', '1');
+      }
+    }
+  }
+
   function placeLegalFooter() {
+    neutralizeLegalStyles();
     var foot = document.querySelector('.legal-footer');
     if (!foot) return;
     foot.classList.add('subx-legal-static');
+    foot.style.position = 'static';
+    foot.style.zIndex = 'auto';
     var rail = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
     if (rail && !rail.getAttribute('data-subx-legal')) {
       rail.setAttribute('data-subx-legal', '1');
