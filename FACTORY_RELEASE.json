@@ -53,8 +53,8 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {
-      "sha256": "47996708b2b2a312c30f7e2e869dede327f65131c36b37dc6c8de42878b0da62",
-      "bytes": 22569,
+      "sha256": "7ba85cae75b3770e941a4ec2f4100af6aa9f1edd46838bd16c1b716f696fbd84",
+      "bytes": 23549,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },

@@ -723,7 +723,8 @@ html[data-subx-shell] .news-item-tag {
   }
 }
 
-/* 3. Light Mode avatars: crisp fill so initials stay visible on white. */
+/* 3. Avatars: Light Mode crisp fill on white; Dark Mode dark fill + light ink
+   (beats inline style="background:#fff" so post initials stay visible). */
 html[data-subx-shell]:not([data-theme="dark"]) .post-avatar,
 html[data-subx-shell][data-theme="light"] .post-avatar,
 html[data-subx-shell]:not([data-theme="dark"]) .thoughts-compose-avatar,
@@ -731,6 +732,13 @@ html[data-subx-shell][data-theme="light"] .thoughts-compose-avatar {
   background-color: #eff3f4 !important;
   color: #0f1419 !important;
   border: 1px solid #cfd9de;
+  box-sizing: border-box;
+}
+html[data-subx-shell][data-theme="dark"] .post-avatar,
+html[data-subx-shell][data-theme="dark"] .thoughts-compose-avatar {
+  background-color: #2f3336 !important;
+  color: #e7e9ea !important;
+  border: 1px solid #3e4346;
   box-sizing: border-box;
 }
 
@@ -782,7 +790,17 @@ html[data-subx-shell] .post-header {
   gap: 6px;
 }
 
-/* 6. Preview banner: keep letterforms fully inside the bar (no top-edge clip). */
+/* 6. Preview banner: keep letterforms fully inside the bar, and keep the
+   sticky feed tab bar (and other top chrome) below the actual banner height.
+   1-line bar is ~36.5px; the text wraps to 2 lines (~54px) below 480px. */
+html[data-subx-shell]:has(.preview-banner:not([hidden])) {
+  --subx-preview-banner-h: 2.6rem;
+}
+@media (max-width: 520px) {
+  html[data-subx-shell]:has(.preview-banner:not([hidden])) {
+    --subx-preview-banner-h: 4rem;
+  }
+}
 html[data-subx-shell] .preview-banner {
   padding: 0.55rem 1.25rem;
   line-height: 1.4;
@@ -791,11 +809,14 @@ html[data-subx-shell] .preview-banner {
   font-size: 0.8rem;
 }
 html[data-subx-shell]:has(.preview-banner:not([hidden])) body {
-  padding-top: 2.5rem;
+  padding-top: var(--subx-preview-banner-h);
 }
-html[data-subx-shell]:has(.preview-banner:not([hidden])) .sidebar {
-  top: 2.5rem;
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .sidebar,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .thoughts-tabs,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .notif-header,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .view-back {
+  top: var(--subx-preview-banner-h);
 }
 html[data-subx-shell]:has(.preview-banner:not([hidden])) .hamburger {
-  top: calc(0.7rem + 2.5rem);
+  top: calc(0.7rem + var(--subx-preview-banner-h));
 }
