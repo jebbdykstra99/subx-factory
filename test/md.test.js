@@ -246,7 +246,8 @@ function makeDoc() {
   assert.equal(host.querySelector('.subx-credit-summary').textContent, 'Sources & credit');
   assert.ok(drawer.textContent.indexOf('27 CFR 5.148') !== -1);
   assert.ok(drawer.textContent.indexOf('Operator: SubX, LLC') !== -1);
-  assert.ok(host.querySelector('.subx-md-lead').textContent.indexOf('By the boozechat desk.') !== -1);
+  assert.ok(host.querySelector('.subx-md-kicker').textContent.indexOf('By the boozechat desk.') !== -1);
+  assert.ok(host.querySelector('.subx-md-lead').textContent.indexOf('On a U.S. label') !== -1);
   assert.ok(host.querySelector('.subx-md-rest'), 'later paragraphs go in rest');
   ok('renders title, subheads, lists, links, and credit drawer');
 }

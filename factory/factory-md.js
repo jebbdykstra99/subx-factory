@@ -250,12 +250,14 @@
         continue;
       }
       el = document.createElement('p');
-      el.className = bodyStarted ? 'subx-md-p' : 'subx-md-lead';
       appendInline(el, b.text);
       if (!bodyStarted) {
+        var shortByline = Array.from(String(b.text || '')).length <= 80;
+        el.className = shortByline ? 'subx-md-kicker' : 'subx-md-lead';
         host.appendChild(el);
-        bodyStarted = true;
+        if (!shortByline) bodyStarted = true;
       } else {
+        el.className = 'subx-md-p';
         ensureRest().appendChild(el);
       }
     }

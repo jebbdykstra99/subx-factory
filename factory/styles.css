@@ -69,6 +69,9 @@ html[data-subx-tone="editorial"] body {
   html[data-subx-shell] body.right-collapsed .right-panel {
     /* Keep the centered shell; room JS may still toggle these classes. */
   }
+  html[data-subx-shell] .right-panel-tab {
+    display: none;
+  }
 }
 
 html[data-subx-shell] .sidebar,
@@ -109,6 +112,12 @@ div.post-text[data-md="1"] {
   line-height: 1.35;
   margin: 0.9em 0 0.25em;
   color: var(--text, #1a1612);
+}
+.subx-md-kicker {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 0.65em;
+  color: var(--text-muted, #5c5348);
 }
 .subx-md-lead,
 .subx-md-p,
@@ -194,18 +203,18 @@ html[data-subx-shell] .post-image.is-portrait img {
   object-fit: contain;
   background: var(--card, var(--surface, #181513));
 }
-.subx-more-collapsed .post-image img,
-.subx-more-collapsed .post-image video,
-.subx-more-collapsed.is-over .post-image img,
-.subx-more-collapsed.is-over .post-image video {
+html[data-subx-shell] .subx-more-collapsed .post-image img,
+html[data-subx-shell] .subx-more-collapsed .post-image video,
+html[data-subx-shell] .subx-more-collapsed.is-over .post-image img,
+html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
   max-height: 200px;
   object-fit: cover;
 }
 @media (min-width: 768px) {
-  .subx-more-collapsed .post-image img,
-  .subx-more-collapsed .post-image video,
-  .subx-more-collapsed.is-over .post-image img,
-  .subx-more-collapsed.is-over .post-image video {
+  html[data-subx-shell] .subx-more-collapsed .post-image img,
+  html[data-subx-shell] .subx-more-collapsed .post-image video,
+  html[data-subx-shell] .subx-more-collapsed.is-over .post-image img,
+  html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
     max-height: 260px;
   }
 }
