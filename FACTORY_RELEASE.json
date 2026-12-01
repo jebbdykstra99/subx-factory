@@ -13,17 +13,17 @@
   "built": "2026-12-01 (MT) cursor/shared-shell-v1.2.12-polish: Shared Shell polish. factory-more.js collapses every feed behind Show more and opens ?p= / /p/ full length unless SUBX_COLLAPSE_PERMALINKS or site.json collapsePermalinks is true. factory-md.js is an XSS-safe Markdown add-on (headings, bold, lists, https-only links), strips markers from Our articles titles, and paints a default light x.com canvas with a Light/Dark toggle (localStorage subx_theme) plus AA light-mode accent ink. factory/styles.css (copied as factory-shell.css) centers a 1280px 3-column shell, applies the light default across all three columns, whisper-soft post hover, capped images, and retires the fixed legal-footer overlay. Core factory.js is unchanged (254995 B, 5 B headroom).",
   "optIn": {
     "factory-gp.js": {
-      "sha256": "33c158f1490800b3efe641ac526516b9a89f7fbd2ef0d29e5a8643c07f4bc6fc",
+      "sha256": "644698d6945aae4843f658b871997e14e1815791a9d687cfc74d92e8f16b8431",
       "bytes": 34935,
       "loadWhen": "site.json features.watchlist|topicFollow|sessionSeeds true, or rail.kind f1-calendar (gpchat only today)"
     },
     "factory-rail.js": {
-      "sha256": "d09eb22983863f58528ed9caf1065704bfa240a65423e487e151c4a1d9c44558",
+      "sha256": "6bc26e77f6f616db1aed6ce8b64d5b59f54f90ab48531ac0464e804f5cbd64f0",
       "bytes": 10236,
       "loadWhen": "site.json rail.kind nws-forecast|nws-cwf|bart-bsa, or rail.forecastUrl / rail.lat+lon (415, 808, samo, bart)"
     },
     "factory-reports.js": {
-      "sha256": "d692374f0cc12dfd357c0ae096222e75ae5394bcb911802bf4cbe99bf3cfdf8c",
+      "sha256": "625b3d23d9083645c06c315eab49a5f1801a8917a90d424317e2d699ceb4268c",
       "bytes": 9370,
       "loadWhen": "site.json features.reportLoop true (A9 report loop; airlineschat/amachat first once unkilled)"
     },
