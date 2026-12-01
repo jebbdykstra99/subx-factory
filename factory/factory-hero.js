@@ -225,14 +225,41 @@
     var s = document.querySelector('script[data-site]');
     return (s && s.getAttribute('data-site')) || 'site.json';
   }
-  // Optional backsplash (a hex color) and scrim (a CSS background, no url()).
+  // Optional backsplash (a hex color) and scrim (color or gradient allowlist only).
+  // Rejects url(), image-set(), expression(), javascript:, and any backslash escape.
+  function hxScrimOk(s) {
+    if (typeof s !== 'string') return false;
+    var t = s.trim();
+    if (!t || t.length > 600) return false;
+    if (/[\\\n\r\f\u0000-\u001f]/.test(t)) return false;
+    if (/url\s*\(|expression\s*\(|image-set\s*\(|javascript:/i.test(t)) return false;
+    var hex = '#[0-9A-Fa-f]{3,8}';
+    var num = '(?:\\d+\\.?\\d*|\\.\\d+)';
+    var alpha = '(?:' + num + '%?)';
+    var comp = '(?:' + num + '%?)';
+    var rgb = '(?:rgba?\\(\\s*' + comp + '(?:\\s*,\\s*' + comp + '){2}(?:\\s*,\\s*' + alpha + ')?\\s*\\)' +
+      '|rgba?\\(\\s*' + comp + '\\s+' + comp + '\\s+' + comp + '(?:\\s*/\\s*' + alpha + ')?\\s*\\))';
+    var hue = '(?:' + num + '(?:deg)?)';
+    var hsl = '(?:hsla?\\(\\s*' + hue + '(?:\\s*,\\s*' + num + '%){2}(?:\\s*,\\s*' + alpha + ')?\\s*\\)' +
+      '|hsla?\\(\\s*' + hue + '\\s+' + num + '%\\s+' + num + '%(?:\\s*/\\s*' + alpha + ')?\\s*\\))';
+    var color = '(?:' + hex + '|' + rgb + '|' + hsl + ')';
+    var pct = num + '%';
+    var stop = color + '(?:\\s+' + pct + '(?:\\s+' + pct + ')?)?';
+    var stops = stop + '(?:\\s*,\\s*' + stop + ')+';
+    var side = '(?:top|bottom|left|right)';
+    var angle = '(?:' + num + 'deg|to\\s+' + side + '(?:\\s+' + side + ')?)';
+    var lin = 'linear-gradient\\(\\s*(?:' + angle + '\\s*,\\s*)?' + stops + '\\s*\\)';
+    var shape = '(?:(?:circle|ellipse)(?:\\s+(?:closest-side|closest-corner|farthest-side|farthest-corner))?(?:\\s+at\\s+(?:center|' + side + '(?:\\s+' + side + ')?|' + pct + '(?:\\s+' + pct + ')?))?|at\\s+(?:center|' + side + '(?:\\s+' + side + ')?|' + pct + '(?:\\s+' + pct + ')?))';
+    var rad = 'radial-gradient\\(\\s*(?:' + shape + '\\s*,\\s*)?' + stops + '\\s*\\)';
+    return new RegExp('^(?:' + color + '|' + lin + '|' + rad + ')$', 'i').test(t);
+  }
   function hxSkin(el, cfg) {
     if (!el || !cfg || typeof cfg !== 'object') return;
     if (typeof cfg.backsplash === 'string' && /^#[0-9A-Fa-f]{3,8}$/.test(cfg.backsplash.trim())) {
       el.style.background = cfg.backsplash.trim();
     }
     var s = typeof cfg.scrim === 'string' ? cfg.scrim.trim() : '';
-    if (!s || s.length > 600 || /url\s*\(|expression\s*\(|javascript:/i.test(s)) return;
+    if (!hxScrimOk(s)) return;
     var scrim = el.querySelector('.hx-scrim');
     if (!scrim) {
       scrim = document.createElement('div');
@@ -314,6 +341,6 @@
       }
     }).catch(function () {});
   }
-  window.SubxHero = { validate: hxValidate, mount: hxMount, css: hxCss, licenseOk: hxLicenseOk, skin: hxSkin, modified: hxModified };
+  window.SubxHero = { validate: hxValidate, mount: hxMount, css: hxCss, licenseOk: hxLicenseOk, skin: hxSkin, scrimOk: hxScrimOk, modified: hxModified };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

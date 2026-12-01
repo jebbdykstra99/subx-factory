@@ -1,7 +1,7 @@
 {
   "version": "v1.2.12",
   "immutable": true,
-  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer).",
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix). styles.css was updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
   "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
   "sourcePath": "factory/",
   "url": {
@@ -46,9 +46,9 @@
       "integrity": "sha384-ca/2rcxIQTVP//FLWGxJzXRLIxNsi+yAzzfPeQozcdDNxGLNJopoZSRbG7vBAKz9"
     },
     "styles.css": {
-      "bytes": 18493,
-      "sha256": "8b7e08381a0fc3a374b66a2327de8401d5390c404f85d4133ebd6d1814f45437",
-      "integrity": "sha384-ES2nwCm8/ds3bGqrdmfIs+6R/sQ12UI/4q98LfKPSjxffhLsFnC5CBuMK4/Ilu3L"
+      "bytes": 22372,
+      "sha256": "18388fe2feb891f81a3ecebf813f649fd981a85a4aba568d1b288ab1194064be",
+      "integrity": "sha384-EI42jo3XOd/4ZsnMgzjXiytydMC5gChKNDH+p0YEBKrt/IiQgQ8jQ6NNgB0Up+I9"
     }
   }
 }
