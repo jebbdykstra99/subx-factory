@@ -25,9 +25,10 @@ jobs:
       - run: node test/more.test.js
       - run: node test/md.test.js
       - run: node test/featured.test.js
+      - run: node test/hero-scrim.test.js
       - run: python3 test/stamp_optins.test.py
       - name: No inline Firebase web key (Sep 25 secret-scan lock)
-        run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js"
+        run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js"
       - name: rebuild --check names every differing file
         run: bash test/rebuild-check.test.sh
       - name: Rebuild is reproducible

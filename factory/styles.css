@@ -683,3 +683,140 @@ html[data-subx-shell] .porch-btn:hover {
 html[data-subx-shell] .news-item-tag {
   color: var(--accent-ink) !important;
 }
+
+/* CDO visual polish (2026-12-01): cat icon, Following clip, light avatars,
+   Reports icon, post-header spacing, preview banner. */
+
+/* 1. Mobile Dark Mode: no white square behind the SubX cat mark.
+   factory.js injects .subx-cat-link{background:#fff;color:#111} at max-width 900px. */
+@media (max-width: 900px) {
+  html[data-subx-shell][data-theme="dark"] .subx-cat-link {
+    background: transparent !important;
+    background-color: transparent !important;
+    color: #e7e9ea !important;
+    box-shadow: none !important;
+  }
+  html[data-subx-shell][data-theme="dark"] .subx-cat-link span {
+    background-color: currentColor !important;
+    filter: none;
+  }
+}
+
+/* 2. Mobile feed tab bar: hide the SOON badge so Following stays centered. */
+@media (max-width: 480px) {
+  html[data-subx-shell] #page-thoughts > .thoughts-tabs .tab-soon {
+    display: none !important;
+  }
+  html[data-subx-shell] #page-thoughts > .thoughts-tabs .thoughts-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 0.15rem;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: visible;
+  }
+  html[data-subx-shell] #page-thoughts > .thoughts-tabs {
+    align-items: stretch;
+    overflow: visible;
+  }
+}
+
+/* 3. Avatars: Light Mode crisp fill on white; Dark Mode dark fill + light ink
+   (beats inline style="background:#fff" so post initials stay visible). */
+html[data-subx-shell]:not([data-theme="dark"]) .post-avatar,
+html[data-subx-shell][data-theme="light"] .post-avatar,
+html[data-subx-shell]:not([data-theme="dark"]) .thoughts-compose-avatar,
+html[data-subx-shell][data-theme="light"] .thoughts-compose-avatar {
+  background-color: #eff3f4 !important;
+  color: #0f1419 !important;
+  border: 1px solid #cfd9de;
+  box-sizing: border-box;
+}
+html[data-subx-shell][data-theme="dark"] .post-avatar,
+html[data-subx-shell][data-theme="dark"] .thoughts-compose-avatar {
+  background-color: #2f3336 !important;
+  color: #e7e9ea !important;
+  border: 1px solid #3e4346;
+  box-sizing: border-box;
+}
+
+/* 4. Left-nav Reports icon: factory.js injects #nav-reports without an SVG.
+   Add a matching 17px flag mark when the button has no child icon. */
+html[data-subx-shell] #nav-reports {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  box-shadow: none;
+}
+html[data-subx-shell] #nav-reports:not(:has(svg))::before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.75;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/%3E%3Cline x1='4' y1='22' x2='4' y2='15'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z'/%3E%3Cline x1='4' y1='22' x2='4' y2='15'/%3E%3C/svg%3E");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  mask-mode: alpha;
+}
+html[data-subx-shell] #nav-reports:hover:not(:has(svg))::before,
+html[data-subx-shell] #nav-reports.active:not(:has(svg))::before {
+  opacity: 1;
+}
+
+/* 5. Post-header spacing: author name, handle, and timestamp never touch. */
+html[data-subx-shell] .post-meta,
+html[data-subx-shell] .post-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* 6. Preview banner: keep letterforms fully inside the bar, and keep the
+   sticky feed tab bar (and other top chrome) below the actual banner height.
+   1-line bar is ~36.5px; the text wraps to 2 lines (~54px) below 480px. */
+html[data-subx-shell]:has(.preview-banner:not([hidden])) {
+  --subx-preview-banner-h: 2.6rem;
+}
+@media (max-width: 520px) {
+  html[data-subx-shell]:has(.preview-banner:not([hidden])) {
+    --subx-preview-banner-h: 4rem;
+  }
+}
+html[data-subx-shell] .preview-banner {
+  padding: 0.55rem 1.25rem;
+  line-height: 1.4;
+  overflow: visible;
+  box-sizing: border-box;
+  font-size: 0.8rem;
+}
+html[data-subx-shell]:has(.preview-banner:not([hidden])) body {
+  padding-top: var(--subx-preview-banner-h);
+}
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .sidebar,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .thoughts-tabs,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .notif-header,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .view-back {
+  top: var(--subx-preview-banner-h);
+}
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .hamburger {
+  top: calc(0.7rem + var(--subx-preview-banner-h));
+}

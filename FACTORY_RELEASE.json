@@ -10,7 +10,7 @@
     "gpchat_pr31": "jebbdykstra99/gpchat@43a1936 (PR #31 hardened)",
     "split": "build/split.mjs (opt-in files out of the folded single-file build: gp, rail, reports)"
   },
-  "built": "2026-12-01 (MT) cursor/v1.2.12-addon-reconcile: keep the v1.2.12 shell and add factory-featured.js plus the 808/415 hero follow-up in factory-hero.js so stamp.py can restamp v1.2.11 rooms without dropping featured cards or hero layout, and without a second Show more. Desktop factory-shell.css hides the fixed hamburger close X (it sat in the viewport gutter outside the centered 1280px shell) and flushes .sidebar to the left edge of that shell with an 18px inner rhythm for the mark, nav, and Light/Dark toggle. Core factory.js is unchanged (254995 B, 5 B headroom).",
+  "built": "2026-12-01 (MT) cursor/shared-shell-polish-v1.2.12: Shared Shell visual polish in styles.css (mobile dark cat icon, hide Following SOON at 480px, light-mode avatars, Reports nav icon, post-meta gap 6px, preview-banner padding/line-height) plus a factory-hero.js scrim color/gradient allowlist and a broader CI AIza scan. Core factory.js is unchanged (254995 B, 5 B headroom). v1.2.12 styles.css is updated in place (same pattern as the desktop rail fix); SHELL.json sourceCommit stays 09ab8b46365151c290fd335702dee5578b00ddae until merge restamp.",
   "optIn": {
     "factory-gp.js": {
       "sha256": "644698d6945aae4843f658b871997e14e1815791a9d687cfc74d92e8f16b8431",
@@ -33,8 +33,8 @@
       "loadWhen": "site.json featured block; load before factory.js via __subxPlugins. Pins steward articles and adds the Our articles porch card. Show more stays in factory-more.js."
     },
     "factory-hero.js": {
-      "sha256": "0087da63822f4ae8950e41a54b544bf0861d81b4e5d8c88f99da09275cb47450",
-      "bytes": 18884,
+      "sha256": "7053fb269848461b800f09c41fd6d19c694606ea0e058a0d00c7d1b217b5e64c",
+      "bytes": 20700,
       "loadWhen": "site.json heroImages with at least one fully credited, allowed item; load before factory.js. Rotating hero photo at the top of the center column; mounts into .hx-reserve when present; pending items stay quiet; without photos it adds nothing (or leaves the reserved backsplash)."
     },
     "factory-signin.js": {
@@ -53,8 +53,8 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {
-      "sha256": "8b7e08381a0fc3a374b66a2327de8401d5390c404f85d4133ebd6d1814f45437",
-      "bytes": 18493,
+      "sha256": "7ba85cae75b3770e941a4ec2f4100af6aa9f1edd46838bd16c1b716f696fbd84",
+      "bytes": 23549,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },
