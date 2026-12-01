@@ -33,8 +33,8 @@ html[data-subx-shell][data-theme="dark"] {
   --border: #2f3336;
   --text: #e7e9ea;
   --text-strong: #e7e9ea;
-  --text-muted: #71767b;
-  --text-light: #71767b;
+  --text-muted: #8b98a5;
+  --text-light: #8b98a5;
   --hover-surface: rgba(255, 255, 255, 0.03);
   --post-hover: rgba(255, 255, 255, 0.03);
   --accent-ink: var(--accent-dark, var(--accent));
@@ -476,7 +476,7 @@ html[data-subx-shell] .explore-overlay {
   }
   html[data-subx-shell][data-theme="dark"] .legal-footer a,
   html[data-subx-shell][data-theme="dark"] footer.legal-footer a {
-    color: var(--text-muted, #71767b) !important;
+    color: var(--text-muted, #8b98a5) !important;
   }
   html[data-subx-shell] .legal-footer a:hover,
   html[data-subx-shell] footer.legal-footer a:hover,
@@ -641,8 +641,8 @@ html[data-subx-shell][data-theme="dark"] {
   --nav-active: #e7e9ea !important;
   --border: #2f3336 !important;
   --text: #e7e9ea !important;
-  --text-muted: #71767b !important;
-  --text-light: #71767b !important;
+  --text-muted: #8b98a5 !important;
+  --text-light: #8b98a5 !important;
   --hover-surface: rgba(255, 255, 255, 0.03) !important;
 }
 
@@ -712,7 +712,7 @@ html[data-subx-shell] .news-item-tag {
     align-items: center;
     justify-content: center;
     padding: 0.7rem 0.15rem;
-    font-size: 0.78rem;
+    font-size: var(--font-size-control, 0.9375rem);
     line-height: 1.2;
     white-space: nowrap;
     overflow: visible;
@@ -1015,4 +1015,453 @@ html[data-subx-shell] .sidebar-brand .brand-title {
   overflow-wrap: anywhere;
   overflow: visible;
   text-overflow: clip;
+}
+
+/* Wave 3 WCAG 2.2 AA and type scale (2026-12-01).
+   A. Type tokens in rem (root stays 100% = 16px), so a reader who raises the browser
+      font size gets bigger posts as well as bigger chrome (SC 1.4.4). Nothing under 13px. */
+html[data-subx-shell] {
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  --font-size-body: 1rem;
+  --line-height-body: 1.5;
+  --font-size-nav: 1.1875rem;
+  --font-size-nest: 0.9375rem;
+  --font-size-name: 1rem;
+  --font-size-meta: 0.875rem;
+  --font-size-action: 0.875rem;
+  --font-size-rail-title: 1.25rem;
+  --font-size-rail-head: 1rem;
+  --font-size-rail: 0.9375rem;
+  --font-size-rail-meta: 0.875rem;
+  --font-size-control: 0.9375rem;
+  --font-size-label: 0.8125rem;
+}
+html[data-subx-shell] body,
+html[data-subx-shell] .post-text,
+html[data-subx-shell] .post-text p,
+html[data-subx-shell] .subx-md-p,
+html[data-subx-shell] .subx-md-lead,
+html[data-subx-shell] .subx-md-ul,
+html[data-subx-shell] .subx-md-rest,
+html[data-subx-shell] .thoughts-compose-input,
+html[data-subx-shell] .chat-compose-input,
+html[data-subx-shell] .explore-card,
+html[data-subx-shell] .page-body,
+html[data-subx-shell] .legal-body {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+html[data-subx-shell] .subx-md-title { font-size: 1.1875rem; }
+html[data-subx-shell] .subx-md-sub { font-size: 1.0625rem; }
+html[data-subx-shell] .subx-md-kicker,
+html[data-subx-shell] .subx-md-whomark,
+html[data-subx-shell] .subx-credit-drawer,
+html[data-subx-shell] .subx-credit-body .subx-md-sub,
+html[data-subx-shell] .subx-credit-body .subx-md-p,
+html[data-subx-shell] .subx-credit-body .subx-md-ul,
+html[data-subx-shell] .subx-credit-body a {
+  font-size: var(--font-size-meta);
+  line-height: 1.5;
+}
+html[data-subx-shell] .sidebar a.nav-social-link:not(.nav-nest-child):not([data-nest]) {
+  font-size: var(--font-size-nav);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  min-width: 0;
+}
+html[data-subx-shell] .nav-nest-child,
+html[data-subx-shell] .sidebar a.nav-social-link.nav-nest-child,
+html[data-subx-shell] .sidebar a.nav-social-link[data-nest],
+html[data-subx-shell] .nest-chip {
+  font-size: var(--font-size-nest);
+  line-height: 1.4;
+}
+html[data-subx-shell] .post-name,
+html[data-subx-shell] .profile-name,
+html[data-subx-shell] .thread-name {
+  font-size: var(--font-size-name);
+}
+html[data-subx-shell] .post-handle,
+html[data-subx-shell] .post-time,
+html[data-subx-shell] .post-dot,
+html[data-subx-shell] .post-meta,
+html[data-subx-shell] .our-articles-meta,
+html[data-subx-shell] .news-item-meta,
+html[data-subx-shell] .porch-tally,
+html[data-subx-shell] .right-panel-footer,
+html[data-subx-shell] .right-panel-footer p,
+html[data-subx-shell] .right-panel-footer a,
+html[data-subx-shell] .brand-sub,
+html[data-subx-shell] .preview-banner,
+html[data-subx-shell] .whomark,
+html[data-subx-shell] .post-whomark,
+html[data-subx-shell] .subx-whomark-line,
+html[data-subx-shell] .compose-count,
+html[data-subx-shell] .thoughts-compose-count,
+html[data-subx-shell] .explore-card-meta,
+html[data-subx-shell] .profile-handle,
+html[data-subx-shell] .profile-bio,
+html[data-subx-shell] .legal-footer,
+html[data-subx-shell] .legal-footer a,
+html[data-subx-shell] .nest-chrome-home {
+  font-size: var(--font-size-meta);
+}
+html[data-subx-shell] .post-action,
+html[data-subx-shell] .post-action span,
+html[data-subx-shell] .thoughts-toolbar-btn,
+html[data-subx-shell] .porch-btn,
+html[data-subx-shell] .subx-theme-toggle button,
+html[data-subx-shell] .subx-more-btn,
+html[data-subx-shell] .ghost-btn {
+  font-size: var(--font-size-action);
+}
+html[data-subx-shell] .upset-fork-sort button,
+html[data-subx-shell] .upset-impact-label,
+html[data-subx-shell] .upset-impact-count {
+  font-size: var(--font-size-action);
+}
+html[data-subx-shell] .thoughts-toolbar .thoughts-toolbar-btn {
+  font-size: var(--font-size-action) !important;
+}
+html[data-subx-shell] .right-panel-title,
+html[data-subx-shell] .right-panel h1,
+html[data-subx-shell] .right-panel h2.right-panel-title {
+  font-size: var(--font-size-rail-title);
+}
+html[data-subx-shell] .news-item-headline,
+html[data-subx-shell] .news-item-headline a,
+html[data-subx-shell] .our-articles-title,
+html[data-subx-shell] .rail-headline {
+  font-size: var(--font-size-rail-head);
+  line-height: 1.35;
+}
+html[data-subx-shell] .news-item-snippet,
+html[data-subx-shell] .right-panel p,
+html[data-subx-shell] .right-panel li,
+html[data-subx-shell] .porch-prompt,
+html[data-subx-shell] .rail-text {
+  font-size: var(--font-size-rail);
+  line-height: 1.45;
+}
+html[data-subx-shell] .thoughts-tab,
+html[data-subx-shell] .sidebar-auth-btn,
+html[data-subx-shell] .explore-search-input,
+html[data-subx-shell] .chat-search-input,
+html[data-subx-shell] .conv-modal-tab,
+html[data-subx-shell] .conv-modal-submit,
+html[data-subx-shell] .conv-modal-note,
+html[data-subx-shell] .conv-modal-field input,
+html[data-subx-shell] .conv-modal-field label,
+html[data-subx-shell] .conv-google-btn,
+html[data-subx-shell] .conv-guest-btn,
+html[data-subx-shell] .explore-tab,
+html[data-subx-shell] .right-panel-tab,
+html[data-subx-shell] .onetap-btn,
+html[data-subx-shell] .news-follow-btn,
+html[data-subx-shell] .stories-add-label,
+html[data-subx-shell] .story-name,
+html[data-subx-shell] button[class*="pill"],
+html[data-subx-shell] a[class*="pill"] {
+  font-size: var(--font-size-control);
+}
+html[data-subx-shell] .sidebar-post-btn,
+html[data-subx-shell] .thoughts-post-btn {
+  font-size: var(--font-size-body);
+}
+html[data-subx-shell] .nav-soon,
+html[data-subx-shell] .tab-soon,
+html[data-subx-shell] .nav-nests-label,
+html[data-subx-shell] .nav-nests-label span,
+html[data-subx-shell] .news-item-tag,
+html[data-subx-shell] .right-panel-kicker,
+html[data-subx-shell] .page-kicker,
+html[data-subx-shell] .legal-kicker,
+html[data-subx-shell] .post-steward-pill,
+html[data-subx-shell] .post-featured-pill,
+html[data-subx-shell] .post-badge,
+html[data-subx-shell] .nav-badge,
+html[data-subx-shell] .nav-legal,
+html[data-subx-shell] .nav-legal a,
+html[data-subx-shell] .nav-legal span,
+html[data-subx-shell] .whomark-label,
+html[data-subx-shell] .subx-wm-label,
+html[data-subx-shell] .stories-add-badge,
+html[data-subx-shell] .thread-unread,
+html[data-subx-shell] .explore-card-tag,
+html[data-subx-shell] .onetap-listen-label,
+html[data-subx-shell] .conv-modal-check,
+html[data-subx-shell] .conv-modal-check a,
+html[data-subx-shell] .conv-modal-divider,
+html[data-subx-shell] .conv-modal-note a,
+html[data-subx-shell] .nav-nest-group,
+html[data-subx-shell] .story-streamer-label,
+html[data-subx-shell] .city-gate-kicker,
+html[data-subx-shell] .city-field span,
+html[data-subx-shell] .rail-overlay-kicker,
+html[data-subx-shell] .upset-leaderboard-kicker,
+html[data-subx-shell] .upset-fork-sort-label,
+html[data-subx-shell] .wm-label,
+html[data-subx-shell] [class*="kicker"],
+html[data-subx-shell] .hx-credit,
+html[data-subx-shell] .hx-credit a,
+html[data-subx-shell] .hx-credit span {
+  font-size: var(--font-size-label);
+  line-height: 1.4;
+}
+
+/* B. Contrast tokens (SC 1.4.3 text 4.5:1, SC 1.4.11 controls 3:1). */
+html[data-subx-shell] {
+  --border-input: #71767b;
+  --focus-ring: #0f1419;
+  --avatar-fill: #eff3f4;
+  --avatar-ink: #0f1419;
+  /* rooms.json sitePatch.theme accentLight / accentDark / accentFill / accentOn reach the page as
+     --accentLight ... (factory.js writes every site.json theme key as a custom property). They are
+     checked offline (test/wcag_aa.test.py); the Wave 2 OKLCH math stays the fallback. */
+  --subx-fill-aa: var(--accentFill, var(--subx-accent-fill, var(--accent)));
+  --subx-on-aa: var(--accentOn, var(--subx-accent-on, #0f1419));
+  --accent-ink: var(--accentLight, var(--subx-accent-ink-light, var(--accent-light, var(--accent)))) !important;
+  --accent-on: var(--subx-on-aa) !important;
+}
+html[data-subx-shell][data-theme="dark"] {
+  --border-input: #8b98a5;
+  --focus-ring: #e7e9ea;
+  --avatar-fill: #2f3336;
+  --avatar-ink: #e7e9ea;
+  --accent-ink: var(--accentDark, var(--subx-accent-ink-dark, var(--accent-dark, var(--accent)))) !important;
+}
+html[data-subx-shell] .nav-badge,
+html[data-subx-shell] .sidebar-post-btn,
+html[data-subx-shell] .sidebar-auth-btn.primary,
+html[data-subx-shell] .sidebar-auth-btn:hover,
+html[data-subx-shell] .thoughts-post-btn,
+html[data-subx-shell] .accent-btn,
+html[data-subx-shell] .chat-send-btn,
+html[data-subx-shell] .conv-modal-submit,
+html[data-subx-shell] .rail-overlay-cta,
+html[data-subx-shell] .stories-add-badge,
+html[data-subx-shell] .stories-composer-post,
+html[data-subx-shell] .nav-nest-save,
+html[data-subx-shell] .post-featured-pill,
+html[data-subx-shell] .thread-unread,
+html[data-subx-shell] .news-follow-btn.is-following,
+html[data-subx-shell] .sidebar-post-btn:hover,
+html[data-subx-shell] .thoughts-post-btn:hover,
+html[data-subx-shell] .accent-btn:hover,
+html[data-subx-shell] .chat-send-btn:hover,
+html[data-subx-shell] .conv-modal-submit:hover,
+html[data-subx-shell] .nav-nest-save:hover,
+html[data-subx-shell] .rail-overlay-cta:hover {
+  background-color: var(--subx-fill-aa) !important;
+  color: var(--subx-on-aa) !important;
+}
+html[data-subx-shell] #thoughts-compose-input,
+html[data-subx-shell] #chat-search-input,
+html[data-subx-shell] #explore-search-input,
+html[data-subx-shell] #chat-compose-input {
+  border: 1px solid var(--border-input) !important;
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+  box-sizing: border-box;
+}
+html[data-subx-shell] .post-avatar,
+html[data-subx-shell] .thoughts-compose-avatar {
+  font-size: var(--font-size-label) !important;
+  background: var(--avatar-fill) !important;
+  background-color: var(--avatar-fill) !important;
+  color: var(--avatar-ink) !important;
+}
+html[data-subx-shell] .news-item-snippet,
+html[data-subx-shell] .news-item-meta,
+html[data-subx-shell] .city-gate-prompt,
+html[data-subx-shell] .upset-leaderboard-empty,
+html[data-subx-shell] .story-streamer-x,
+html[data-subx-shell] .post-handle,
+html[data-subx-shell] .post-time,
+html[data-subx-shell] .subx-md-kicker,
+html[data-subx-shell] .subx-md-whomark,
+html[data-subx-shell] .subx-credit-drawer,
+html[data-subx-shell] .subx-credit-summary,
+html[data-subx-shell] .subx-credit-body .subx-md-p,
+html[data-subx-shell] .subx-credit-body a,
+html[data-subx-shell] .nav-social-link,
+html[data-subx-shell] .post-steward-pill,
+html[data-subx-shell] .post-action,
+html[data-subx-shell] .thoughts-compose-input::placeholder,
+html[data-subx-shell] .explore-search-input::placeholder,
+html[data-subx-shell] .chat-search-input::placeholder {
+  color: var(--text-muted);
+}
+html[data-subx-shell] .nav-social-link.active,
+html[data-subx-shell] .thoughts-tab.active,
+html[data-subx-shell] .news-item-tag,
+html[data-subx-shell] .thoughts-toolbar-btn,
+html[data-subx-shell] .tab-soon,
+html[data-subx-shell] .onetap-listen-label,
+html[data-subx-shell] .story-streamer-label,
+html[data-subx-shell] .city-gate-kicker,
+html[data-subx-shell] .rail-overlay-kicker,
+html[data-subx-shell] .upset-leaderboard-kicker,
+html[data-subx-shell] .explore-card-tag {
+  color: var(--accent-ink) !important;
+}
+html[data-subx-shell] .thoughts-tab:not(.active),
+html[data-subx-shell] .brand-sub,
+html[data-subx-shell] .nav-legal,
+html[data-subx-shell] .nav-legal a,
+html[data-subx-shell] .nav-legal span {
+  color: var(--text-muted) !important;
+}
+html[data-subx-shell] .onetap-btn {
+  background: var(--avatar-fill) !important;
+  color: var(--avatar-ink) !important;
+}
+
+/* C. Focus visible (SC 2.4.7), skip link (SC 2.4.1), targets (SC 2.5.8), keyboard (SC 2.1.1). */
+html[data-subx-shell] :where(a, button, input, textarea, select, summary, [role="tab"], [role="link"], [tabindex]):focus-visible,
+html[data-subx-shell] .nav-nest-add:focus-visible,
+html[data-subx-shell] .onetap-btn:focus-visible,
+html[data-subx-shell] .subx-theme-toggle button:focus-visible {
+  outline: 2px solid var(--focus-ring) !important;
+  outline-offset: 2px;
+}
+html[data-subx-shell] main:focus,
+html[data-subx-shell] #main:focus {
+  outline: none;
+}
+html[data-subx-shell] .skip-link {
+  position: absolute;
+  left: 8px;
+  top: -64px;
+  z-index: 2147483001;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--focus-ring);
+  color: var(--bg, #ffffff);
+  font-size: var(--font-size-control);
+  font-weight: 700;
+  text-decoration: none;
+}
+html[data-subx-shell] .skip-link:focus {
+  top: 8px;
+}
+html[data-subx-shell] header.subx-brand-header {
+  display: contents;
+}
+html[data-subx-shell] .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+html[data-subx-shell] .post-action,
+html[data-subx-shell] .nav-legal a,
+html[data-subx-shell] .right-panel-tab,
+html[data-subx-shell] .porch-btn,
+html[data-subx-shell] .thoughts-toolbar-btn,
+html[data-subx-shell] .subx-theme-toggle button,
+html[data-subx-shell] .nav-nest-add,
+html[data-subx-shell] .subx-more-btn,
+html[data-subx-shell] .legal-footer a,
+html[data-subx-shell] .right-panel-footer a,
+html[data-subx-shell] .sidebar-search-btn,
+html[data-subx-shell] .conv-modal-close {
+  min-height: 24px;
+  min-width: 24px;
+}
+html[data-subx-shell] .nav-legal a,
+html[data-subx-shell] .legal-footer a,
+html[data-subx-shell] .right-panel-footer a,
+html[data-subx-shell] .story-streamer-link,
+html[data-subx-shell] .news-item-story,
+html[data-subx-shell] .nest-chrome-home {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 24px;
+}
+html[data-subx-shell] .our-articles li > a,
+html[data-subx-shell] .news-item-headline a {
+  min-height: 24px;
+}
+html[data-subx-shell] .nav-nest-add,
+html[data-subx-shell] .thoughts-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html[data-subx-shell] .conv-modal-check input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+@media (pointer: coarse) {
+  html[data-subx-shell] .post-action,
+  html[data-subx-shell] .thoughts-tab,
+  html[data-subx-shell] .sidebar-post-btn,
+  html[data-subx-shell] .thoughts-post-btn,
+  html[data-subx-shell] .sidebar-auth-btn,
+  html[data-subx-shell] .subx-theme-toggle button,
+  html[data-subx-shell] .hamburger {
+    min-height: 44px;
+  }
+}
+html[data-subx-shell] .post-name {
+  cursor: auto;
+}
+html[data-subx-shell] .post-name-link {
+  cursor: pointer;
+}
+
+/* D. Layout guard: the 19px nav and 16px body never clip in the 240px rail or overflow. */
+html[data-subx-shell] .sidebar nav,
+html[data-subx-shell] .sidebar ul,
+html[data-subx-shell] .sidebar li {
+  min-width: 0;
+  max-width: 100%;
+}
+html[data-subx-shell] .sidebar a.nav-social-link:not(.nav-nest-child):not([data-nest]) {
+  gap: 0.625rem;
+  padding-inline: 0.625rem;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html[data-subx-shell] .sidebar a.nav-social-link .nav-soon {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.0625rem 0.375rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+html[data-subx-shell] .sidebar a.nav-social-link:not(.nav-nest-child):not([data-nest]) svg {
+  flex: 0 0 auto;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+html[data-subx-shell] .nav-legal {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+html[data-subx-shell] .post-meta {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+html[data-subx-shell] .post-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  /* 15px feed tabs on a phone: size each tab to its label so Following never touches For You. */
+  html[data-subx-shell] #page-thoughts > .thoughts-tabs .thoughts-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-inline: 0.375rem;
+  }
 }

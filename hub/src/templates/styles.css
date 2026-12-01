@@ -51,8 +51,8 @@ html[data-hub-theme="dark"] {
   --nav-active: #eff3f4 !important;
   --text: #e7e9ea !important;
   --text-strong: #eff3f4 !important;
-  --text-muted: #71767b !important;
-  --text-light: #71767b !important;
+  --text-muted: #8b98a5 !important;
+  --text-light: #8b98a5 !important;
   --accent: #1d9bf0 !important;
   --accent-dark: #1a8cd8 !important;
   --accent-light: #0a7bbf !important;
@@ -80,8 +80,8 @@ html[data-theme="dark"] {
   --nav-active: #eff3f4 !important;
   --text: #e7e9ea !important;
   --text-strong: #eff3f4 !important;
-  --text-muted: #71767b !important;
-  --text-light: #71767b !important;
+  --text-muted: #8b98a5 !important;
+  --text-light: #8b98a5 !important;
   --accent: #1d9bf0 !important;
   --accent-dark: #1a8cd8 !important;
   --accent-light: #0a7bbf !important;

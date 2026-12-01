@@ -30,7 +30,9 @@
         "imageUploads": false,
         "theme": {
           "accentLight": "#925200",
-          "accentDark": "#e8a317"
+          "accentDark": "#e8a317",
+          "accentFill": "#e8a317",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -114,7 +116,9 @@
         ],
         "theme": {
           "accentLight": "#885800",
-          "accentDark": "#d4a04a"
+          "accentDark": "#d4a04a",
+          "accentFill": "#d4a04a",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [],
@@ -176,7 +180,9 @@
         ],
         "theme": {
           "accentLight": "#855900",
-          "accentDark": "#c49546"
+          "accentDark": "#c49546",
+          "accentFill": "#976a0f",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [
@@ -210,7 +216,9 @@
         ],
         "theme": {
           "accentLight": "#017556",
-          "accentDark": "#57b391"
+          "accentDark": "#57b391",
+          "accentFill": "#3d9b7a",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -249,7 +257,9 @@
         ],
         "theme": {
           "accentLight": "#357343",
-          "accentDark": "#71b07d"
+          "accentDark": "#71b07d",
+          "accentFill": "#3d7a4a",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [
@@ -284,7 +294,9 @@
         "imageUploads": false,
         "theme": {
           "accentLight": "#a43f00",
-          "accentDark": "#e87d49"
+          "accentDark": "#e87d49",
+          "accentFill": "#c9612b",
+          "accentOn": "#0f1419"
         },
         "rail": {
           "porch": {
@@ -321,7 +333,9 @@
         ],
         "theme": {
           "accentLight": "#7c5d2c",
-          "accentDark": "#b99967"
+          "accentDark": "#b99967",
+          "accentFill": "#8c6d3c",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [
@@ -352,7 +366,9 @@
         ],
         "theme": {
           "accentLight": "#006ca8",
-          "accentDark": "#2aaaea"
+          "accentDark": "#2aaaea",
+          "accentFill": "#0099d8",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -383,7 +399,9 @@
         ],
         "theme": {
           "accentLight": "#7d5e07",
-          "accentDark": "#c4a35a"
+          "accentDark": "#c4a35a",
+          "accentFill": "#c4a35a",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -414,7 +432,9 @@
         ],
         "theme": {
           "accentLight": "#0f6b70",
-          "accentDark": "#5eadb2"
+          "accentDark": "#5eadb2",
+          "accentFill": "#0f6b70",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [
@@ -445,7 +465,9 @@
         ],
         "theme": {
           "accentLight": "#a73447",
-          "accentDark": "#ec7380"
+          "accentDark": "#ec7380",
+          "accentFill": "#d45d6c",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -477,7 +499,9 @@
       "sitePatch": {
         "theme": {
           "accentLight": "#b2271f",
-          "accentDark": "#f96b5c"
+          "accentDark": "#f96b5c",
+          "accentFill": "#c0362c",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [
@@ -510,7 +534,9 @@
         },
         "theme": {
           "accentLight": "#a24200",
-          "accentDark": "#e67f43"
+          "accentDark": "#e67f43",
+          "accentFill": "#e07a3d",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -594,7 +620,9 @@
         "imageUploads": false,
         "theme": {
           "accentLight": "#7f5d01",
-          "accentDark": "#c4a056"
+          "accentDark": "#c4a056",
+          "accentFill": "#c4a056",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [
@@ -685,7 +713,9 @@
         },
         "theme": {
           "accentLight": "#875900",
-          "accentDark": "#c69540"
+          "accentDark": "#c69540",
+          "accentFill": "#9a6b00",
+          "accentOn": "#ffffff"
         }
       },
       "allowLoss": [],
@@ -731,7 +761,9 @@
         "earlyWelcomeCopy": "You're early. This room is live but unfinished. Bring a rule, a NAS status item, or a sourced safety question. This room is not the FAA.",
         "theme": {
           "accentLight": "#974f00",
-          "accentDark": "#ffb000"
+          "accentDark": "#ffb000",
+          "accentFill": "#ffb000",
+          "accentOn": "#0f1419"
         }
       },
       "allowLoss": [],

@@ -55,8 +55,8 @@
   function lightAccent(hex) {
     var c = parseColor(hex);
     if (!c) return '';
-    if (contrastRatio(c, WHITE) >= 4.5) return toHex(c);
-    return toHex(darkenForWhite(c, 4.5));
+    if (contrastRatio(c, WHITE) >= 4.6) return toHex(c);
+    return toHex(darkenForWhite(c, 4.6));
   }
 
   function read() {
@@ -140,7 +140,50 @@
       else if (document.body) document.body.appendChild(host);
     }
   }
+  /* WCAG 2.2 AA (Wave 3): skip link to <main id="main">, decorative icons hidden from
+     assistive tech, and a name on every search or composer field. Attributes only. */
+  function a11y() {
+    var body = document.body;
+    if (!body) return;
+    var main = document.querySelector('main') || document.querySelector('.main');
+    if (!main) {
+      main = document.querySelector('article.legal-doc');
+      if (main && !main.getAttribute('role')) main.setAttribute('role', 'main');
+    }
+    if (main) {
+      if (!main.id) main.id = 'main';
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      if (!document.querySelector('.skip-link')) {
+        var a = document.createElement('a');
+        a.className = 'skip-link';
+        a.setAttribute('href', '#' + main.id);
+        a.appendChild(document.createTextNode('Skip to main content'));
+        body.insertBefore(a, body.firstChild);
+      }
+    }
+    var svgs = document.querySelectorAll('svg:not([aria-hidden]):not([role="img"])');
+    var i, s;
+    for (i = 0; i < svgs.length; i++) {
+      s = svgs[i];
+      if (s.getAttribute('aria-label') || s.getAttribute('aria-labelledby') || s.querySelector('title')) continue;
+      s.setAttribute('aria-hidden', 'true');
+      s.setAttribute('focusable', 'false');
+    }
+    var names = { 'thoughts-compose-input': 'Write a post', 'explore-search-input': 'Search rooms', 'chat-search-input': 'Search chats' };
+    var id, el;
+    for (id in names) {
+      el = document.getElementById(id);
+      if (el && !el.getAttribute('aria-label') && !document.querySelector('label[for="' + id + '"]')) el.setAttribute('aria-label', names[id]);
+    }
+    var tabs = document.querySelectorAll('[role="tab"]');
+    for (i = 0; i < tabs.length; i++) {
+      if (!tabs[i].hasAttribute('aria-selected')) {
+        tabs[i].setAttribute('aria-selected', tabs[i].classList.contains('active') ? 'true' : 'false');
+      }
+    }
+  }
   function bind() {
+    try { a11y(); } catch (eA) {}
     placeToggle();
     var root = group();
     if (!root || root.getAttribute('data-bound') === '1') {
