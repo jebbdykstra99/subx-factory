@@ -1,7 +1,7 @@
 {
   "version": "v1.2.12",
   "immutable": true,
-  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix). styles.css was updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row). styles.css was updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
   "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
   "sourcePath": "factory/",
   "url": {
@@ -46,9 +46,9 @@
       "integrity": "sha384-ca/2rcxIQTVP//FLWGxJzXRLIxNsi+yAzzfPeQozcdDNxGLNJopoZSRbG7vBAKz9"
     },
     "styles.css": {
-      "bytes": 23549,
-      "sha256": "7ba85cae75b3770e941a4ec2f4100af6aa9f1edd46838bd16c1b716f696fbd84",
-      "integrity": "sha384-0cgzvpEU2qFyxUrihQHlAmdDQaua8hOrYkGNWwbcCUcJWwH4E5M5bCLRNIva+MXj"
+      "bytes": 31269,
+      "sha256": "164c25a7d74a1ead7af8ec678b1534f7bff46eec8bd031eb4a8a29b6ce4f05d0",
+      "integrity": "sha384-+69voQnoGUPZ8yrmFzUPN+cJCuBViubHYUJ7snhpcq8aoghqDTA69eAprUuqceFZ"
     }
   }
 }

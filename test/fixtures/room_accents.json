@@ -1,0 +1,27 @@
+{
+  "source": "site.json theme.accent in each room repo main, read 2026-12-01 (MT)",
+  "rooms": {
+    "311chat": "#e8a317",
+    "atmchat": "#2e7d4f",
+    "behindtheblackwall": "#c9a84c",
+    "cobrachat": "#d4a04a",
+    "boyfriendchat": "#de1f4a",
+    "buffetchat": "#976a0f",
+    "gaichat": "#3d9b7a",
+    "ciachat": "#3d7a4a",
+    "boozechat": "#c45c26",
+    "27chat": "#8c6d3c",
+    "bartchat": "#0099d8",
+    "buffettchat": "#c4a35a",
+    "recruitchat": "#0f6b70",
+    "808chat": "#d45d6c",
+    "415chat": "#c0362c",
+    "samochat": "#e07a3d",
+    "airlineschat": "#1e88e5",
+    "amachat": "#c4783a",
+    "popechat": "#c4a056",
+    "gpchat": "#e10600",
+    "upsetchat": "#9a6b00",
+    "faachat": "#ffb000"
+  }
+}

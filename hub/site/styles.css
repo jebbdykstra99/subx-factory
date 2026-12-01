@@ -1612,22 +1612,48 @@ body.legal-page .hub-theme-toggle-group {
   margin: 16px auto 8px;
 }
 
-/* Center the 3-column hub shell on wide viewports, like x.com. */
+/* Hub 3-column geometry, matching the room Shared Shell (Wave 2, 2026-12-01):
+   rails 240 / 320. 1101 to 1439px uses the full viewport; 1440px and wider centers
+   the 1280px shell (80/240, 320/720, 1040/320 at 1440). */
 @media (min-width: 1101px) {
   body:not(.legal-page) {
-    max-width: 1280px;
+    --nav-w: 240px;
+    --right-w: 320px;
+    --hub-gutter: 0px;
+    max-width: none;
     width: 100%;
-    margin: 0 auto;
-    margin-inline: auto;
+    margin: 0;
+    margin-inline: 0;
+    box-sizing: border-box;
   }
   body:not(.legal-page) .sidebar {
-    left: max(0px, calc((100vw - 1280px) / 2));
+    left: var(--hub-gutter);
+    width: var(--nav-w);
   }
   body:not(.legal-page) .right-panel {
-    right: max(0px, calc((100vw - 1280px) / 2));
+    right: var(--hub-gutter);
+    width: var(--right-w);
   }
   body:not(.legal-page) .main {
-    margin-left: calc(var(--nav-w) + max(0px, (100vw - 1280px) / 2));
-    margin-right: calc(var(--right-w) + max(0px, (100vw - 1280px) / 2));
+    margin-left: var(--nav-w);
+    margin-right: var(--right-w);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  body:not(.legal-page) .profile-overlay,
+  body:not(.legal-page) .chat-overlay,
+  body:not(.legal-page) .notif-overlay,
+  body:not(.legal-page) .explore-overlay {
+    left: calc(var(--hub-gutter) + var(--nav-w));
+    right: calc(var(--hub-gutter) + var(--right-w));
+  }
+}
+@media (min-width: 1440px) {
+  body:not(.legal-page) {
+    --hub-gutter: calc((100% - 1280px) / 2);
+    max-width: 1280px;
+    margin: 0 auto;
+    margin-inline: auto;
   }
 }

@@ -820,3 +820,199 @@ html[data-subx-shell]:has(.preview-banner:not([hidden])) .view-back {
 html[data-subx-shell]:has(.preview-banner:not([hidden])) .hamburger {
   top: calc(0.7rem + var(--subx-preview-banner-h));
 }
+
+/* Wave 2 design audit (2026-12-01).
+   A. Accent split. --accent stays the room's vivid brand hue for rules, bars,
+      rings and gradients. Text on light or dark canvases uses --accent-ink, and
+      filled controls use --subx-accent-fill with --subx-accent-on as their text.
+      Light ink caps OKLCH lightness at 0.50 (>= 4.5:1 on #FFFFFF), Lights Out ink
+      floors it at 0.70 (>= 4.5:1 on #000000). The fill keeps the brand hue but
+      moves out of the mid-lightness band (<= 0.50 with white text, or >= 0.72
+      with black text), so its label clears 4.5:1 too. test/accent_contrast.test.py
+      replays this math for every room accent. */
+@supports (color: oklch(from red l c h)) {
+  html[data-subx-shell] {
+    --subx-accent-ink-light: oklch(from var(--accent) min(l, 0.5) c h);
+    --subx-accent-ink-dark: oklch(from var(--accent) max(l, 0.7) c h);
+    --subx-accent-fill: oklch(from var(--accent) calc(clamp(0, (l - 0.62) * 100000, 1) * max(l, 0.72) + (1 - clamp(0, (l - 0.62) * 100000, 1)) * min(l, 0.5)) c h);
+    --subx-accent-on: oklch(from var(--accent) calc(1 - clamp(0, (l - 0.62) * 100000, 1)) 0 0);
+    --accent-ink: var(--subx-accent-ink-light) !important;
+    --accent-on: var(--subx-accent-on) !important;
+  }
+  html[data-subx-shell][data-theme="dark"] {
+    --accent-ink: var(--subx-accent-ink-dark) !important;
+  }
+}
+@supports not (color: oklch(from red l c h)) {
+  html[data-subx-shell] {
+    --subx-accent-fill: var(--accent);
+    --subx-accent-on: #ffffff;
+    --accent-ink: color-mix(in srgb, var(--accent) 55%, #000000) !important;
+    --accent-on: #ffffff !important;
+  }
+  html[data-subx-shell][data-theme="dark"] {
+    --subx-accent-fill: color-mix(in srgb, var(--accent) 55%, #000000);
+    --accent-ink: color-mix(in srgb, var(--accent) 55%, #ffffff) !important;
+  }
+}
+
+/* Accent as text: every room-template rule that painted text with raw --accent. */
+html[data-subx-shell] .nav-soon,
+html[data-subx-shell] .page-kicker,
+html[data-subx-shell] .right-panel-kicker,
+html[data-subx-shell] .legal-kicker,
+html[data-subx-shell] .thoughts-toolbar-btn:hover,
+html[data-subx-shell] .compose-poll-add,
+html[data-subx-shell] .post-action:hover,
+html[data-subx-shell] .post-action.liked,
+html[data-subx-shell] .view-back,
+html[data-subx-shell] .ghost-btn:hover,
+html[data-subx-shell] .conv-modal-tab.active,
+html[data-subx-shell] .conv-modal-err,
+html[data-subx-shell] .news-page-list .porch-btn:hover,
+html[data-subx-shell] .news-page-list .porch-btn-picked,
+html[data-subx-shell] .nav-nest-form-err,
+html[data-subx-shell] .nest-chrome-home,
+html[data-subx-shell] .name-prompt-err,
+html[data-subx-shell] .news-follow-btn,
+html[data-subx-shell] .subx-more-btn,
+html[data-subx-shell] .post-text a,
+html[data-subx-shell] .subx-md-p a,
+html[data-subx-shell] .subx-md-lead a,
+html[data-subx-shell] .subx-md-ul a {
+  color: var(--accent-ink) !important;
+}
+html[data-subx-shell] .subx-more-btn:focus,
+html[data-subx-shell] .subx-more-btn:focus-visible {
+  outline-color: var(--accent-ink);
+}
+
+/* Accent as fill: label color follows the fill, never a fixed #fff or #111. */
+html[data-subx-shell] .nav-badge,
+html[data-subx-shell] .sidebar-post-btn,
+html[data-subx-shell] .sidebar-auth-btn.primary,
+html[data-subx-shell] .sidebar-auth-btn:hover,
+html[data-subx-shell] .thoughts-post-btn,
+html[data-subx-shell] .accent-btn,
+html[data-subx-shell] .chat-send-btn,
+html[data-subx-shell] .conv-modal-submit,
+html[data-subx-shell] .rail-overlay-cta,
+html[data-subx-shell] .stories-add-badge,
+html[data-subx-shell] .stories-composer-post,
+html[data-subx-shell] .nav-nest-save,
+html[data-subx-shell] .post-featured-pill,
+html[data-subx-shell] .thread-unread,
+html[data-subx-shell] .news-follow-btn.is-following {
+  background: var(--subx-accent-fill, var(--accent)) !important;
+  background-color: var(--subx-accent-fill, var(--accent)) !important;
+  color: var(--subx-accent-on, #111111) !important;
+}
+html[data-subx-shell] .sidebar-post-btn:hover,
+html[data-subx-shell] .thoughts-post-btn:hover,
+html[data-subx-shell] .accent-btn:hover,
+html[data-subx-shell] .chat-send-btn:hover,
+html[data-subx-shell] .conv-modal-submit:hover,
+html[data-subx-shell] .nav-nest-save:hover,
+html[data-subx-shell] .rail-overlay-cta:hover {
+  background: var(--subx-accent-fill, var(--accent)) !important;
+  color: var(--subx-accent-on, #111111) !important;
+  box-shadow: inset 0 0 0 999px rgba(0, 0, 0, 0.08);
+}
+
+/* B. Desktop geometry. 1101 to 1439px: the 3 columns use the full viewport
+   (no dead side gutter on laptops). 1440px and wider: the 1280px shell is centered
+   (80/240, 320/720, 1040/320 at 1440). */
+@media (min-width: 1101px) and (max-width: 1439.98px) {
+  html[data-subx-shell] body {
+    max-width: none;
+    margin: 0;
+    margin-inline: 0;
+  }
+}
+
+/* Center-column overlays (Explore, Profile, Notifications, Chat) are fixed boxes.
+   Pin them to the .main column edges so they never cover .sidebar or .right-panel. */
+@media (min-width: 1101px) {
+  html[data-subx-shell] .profile-overlay,
+  html[data-subx-shell] .chat-overlay,
+  html[data-subx-shell] .notif-overlay,
+  html[data-subx-shell] .explore-overlay,
+  html[data-subx-shell] body.nav-collapsed .profile-overlay,
+  html[data-subx-shell] body.nav-collapsed .chat-overlay,
+  html[data-subx-shell] body.nav-collapsed .notif-overlay,
+  html[data-subx-shell] body.nav-collapsed .explore-overlay,
+  html[data-subx-shell] body.right-collapsed .profile-overlay,
+  html[data-subx-shell] body.right-collapsed .chat-overlay,
+  html[data-subx-shell] body.right-collapsed .notif-overlay,
+  html[data-subx-shell] body.right-collapsed .explore-overlay {
+    left: 240px;
+    right: 320px;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
+  }
+}
+@media (min-width: 1440px) {
+  html[data-subx-shell] .profile-overlay,
+  html[data-subx-shell] .chat-overlay,
+  html[data-subx-shell] .notif-overlay,
+  html[data-subx-shell] .explore-overlay,
+  html[data-subx-shell] body.nav-collapsed .profile-overlay,
+  html[data-subx-shell] body.nav-collapsed .chat-overlay,
+  html[data-subx-shell] body.nav-collapsed .notif-overlay,
+  html[data-subx-shell] body.nav-collapsed .explore-overlay,
+  html[data-subx-shell] body.right-collapsed .profile-overlay,
+  html[data-subx-shell] body.right-collapsed .chat-overlay,
+  html[data-subx-shell] body.right-collapsed .notif-overlay,
+  html[data-subx-shell] body.right-collapsed .explore-overlay {
+    left: calc(50% - 400px);
+    right: calc(50% - 320px);
+  }
+}
+html[data-subx-shell] .main,
+html[data-subx-shell] #explore-view,
+html[data-subx-shell] .explore-overlay,
+html[data-subx-shell] .explore-pane {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+/* clip, not hidden, on .main: hidden would make .main a scroll container and
+   break the sticky feed tabs. */
+html[data-subx-shell] .main {
+  overflow-x: clip;
+}
+html[data-subx-shell] #explore-view,
+html[data-subx-shell] .explore-pane {
+  overflow-x: hidden;
+}
+html[data-subx-shell] .explore-pane.active {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+html[data-subx-shell] .explore-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* C. Room title: the mark sits on its own row and the name gets the full rail
+   width, so even an 18-letter name never clips at the rail edge. */
+html[data-subx-shell] .sidebar-brand {
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+html[data-subx-shell] .sidebar-brand .brand-title {
+  flex: 0 0 100%;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1.25rem;
+  letter-spacing: 0;
+  line-height: 1.15;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}

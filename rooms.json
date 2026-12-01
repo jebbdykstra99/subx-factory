@@ -27,7 +27,11 @@
         "_dropKeys": [
           "redditSr"
         ],
-        "imageUploads": false
+        "imageUploads": false,
+        "theme": {
+          "accentLight": "#925200",
+          "accentDark": "#e8a317"
+        }
       },
       "allowLoss": [
         "uploadsOn",
@@ -107,7 +111,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#885800",
+          "accentDark": "#d4a04a"
+        }
       },
       "allowLoss": [],
       "notes": ""
@@ -165,7 +173,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#855900",
+          "accentDark": "#c49546"
+        }
       },
       "allowLoss": [
         "addon"
@@ -195,7 +207,11 @@
         },
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#017556",
+          "accentDark": "#57b391"
+        }
       },
       "allowLoss": [
         "addon"
@@ -230,7 +246,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#357343",
+          "accentDark": "#71b07d"
+        }
       },
       "allowLoss": [
         "earlyWelcomeCopy",
@@ -261,7 +281,16 @@
         "_dropKeys": [
           "redditSr"
         ],
-        "imageUploads": false
+        "imageUploads": false,
+        "theme": {
+          "accentLight": "#a43f00",
+          "accentDark": "#e87d49"
+        },
+        "rail": {
+          "porch": {
+            "prompt": "What did your last pour teach you about taste, pace, or preference? For a little label-and-consumer homework, browse the official TTB Public COLA Registry and the TTB Consumer Corner at ttb.gov, then come back and tell us: what did you look up, what surprised you, and what would you pour, or skip, next?"
+          }
+        }
       },
       "allowLoss": [
         "uploadsOn",
@@ -289,7 +318,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#7c5d2c",
+          "accentDark": "#b99967"
+        }
       },
       "allowLoss": [
         "addon"
@@ -316,7 +349,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#006ca8",
+          "accentDark": "#2aaaea"
+        }
       },
       "allowLoss": [
         "addon"
@@ -343,7 +380,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#7d5e07",
+          "accentDark": "#c4a35a"
+        }
       },
       "allowLoss": [
         "addon"
@@ -370,7 +411,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#0f6b70",
+          "accentDark": "#5eadb2"
+        }
       },
       "allowLoss": [
         "addon"
@@ -397,7 +442,11 @@
         "redditCrosspost": false,
         "_dropKeys": [
           "redditSr"
-        ]
+        ],
+        "theme": {
+          "accentLight": "#a73447",
+          "accentDark": "#ec7380"
+        }
       },
       "allowLoss": [
         "addon"
@@ -425,7 +474,12 @@
         "guestHandle": "guest415",
         "exploreEmpty": "Nothing in the 415 matched that."
       },
-      "sitePatch": {},
+      "sitePatch": {
+        "theme": {
+          "accentLight": "#b2271f",
+          "accentDark": "#f96b5c"
+        }
+      },
       "allowLoss": [
         "addon"
       ],
@@ -453,6 +507,10 @@
         "rail": {
           "liveKeep": true,
           "productLocation": "LOX"
+        },
+        "theme": {
+          "accentLight": "#a24200",
+          "accentDark": "#e67f43"
         }
       },
       "allowLoss": [
@@ -533,7 +591,11 @@
         "_dropKeys": [
           "redditSr"
         ],
-        "imageUploads": false
+        "imageUploads": false,
+        "theme": {
+          "accentLight": "#7f5d01",
+          "accentDark": "#c4a056"
+        }
       },
       "allowLoss": [
         "uploadsOn",
@@ -620,6 +682,10 @@
           "css": "upset-fork.css",
           "declared": true,
           "notes": "Opt-in market fork for vertical tabs, sub-pills, and Most Impactful voting. Shared Shell core files stay untouched."
+        },
+        "theme": {
+          "accentLight": "#875900",
+          "accentDark": "#c69540"
         }
       },
       "allowLoss": [],
@@ -662,7 +728,11 @@
         "_dropKeys": [
           "redditSr"
         ],
-        "earlyWelcomeCopy": "You're early. This room is live but unfinished. Bring a rule, a NAS status item, or a sourced safety question. This room is not the FAA."
+        "earlyWelcomeCopy": "You're early. This room is live but unfinished. Bring a rule, a NAS status item, or a sourced safety question. This room is not the FAA.",
+        "theme": {
+          "accentLight": "#974f00",
+          "accentDark": "#ffb000"
+        }
       },
       "allowLoss": [],
       "notes": "Preview lock on (noindex, nofollow). Independent room, not the FAA. keepFiles includes takedown.js to match the fleet. Do not add to the hub featured rail. pixel is false until privacy copy names the beacon. topics/seed_wave2_agency.json still lists faachat.com as an aviation-safety doorway; that seed file is unchanged in this PR."
