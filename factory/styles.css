@@ -740,6 +740,16 @@ html[data-subx-shell] #nav-reports {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  box-shadow: none;
 }
 html[data-subx-shell] #nav-reports:not(:has(svg))::before {
   content: "";
