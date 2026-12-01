@@ -1,0 +1,54 @@
+{
+  "version": "v1.2.12",
+  "immutable": true,
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, tone harmony, media caps, static legal footer).",
+  "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
+  "sourcePath": "factory/",
+  "url": {
+    "pinned": "https://cdn.jsdelivr.net/gh/jebbdykstra99/subx-factory@<MERGE_SHA>/shell/v1.2.12/<file>",
+    "preMerge": "https://cdn.jsdelivr.net/gh/jebbdykstra99/subx-factory@09ab8b46365151c290fd335702dee5578b00ddae/factory/<file>",
+    "rule": "Pin by full 40-char commit SHA only. Never @main, @latest, a branch, or a semver range."
+  },
+  "files": {
+    "factory.js": {
+      "bytes": 254995,
+      "sha256": "92f1f39d16a17beb25e189e277fd66c118cbb9959db6de430db98d974e0e9915",
+      "integrity": "sha384-V0fpStyt70/1duX+6BmAwczqB3Oiwy7V2rIkw+a9LCn3MyX93zjaQx+sv145f2a/"
+    },
+    "factory-signin.js": {
+      "bytes": 24583,
+      "sha256": "51ce100803d5cc7270fbfa488841cb75594b8c0bf092ee41c28460c1d4105958",
+      "integrity": "sha384-U4s0I3cIKL7r0yrCLGMN+KYERSvUqUJNkksYj81mVGwpXvhnp4HRN/sGOtymhZpO"
+    },
+    "factory-gp.js": {
+      "bytes": 34935,
+      "sha256": "33c158f1490800b3efe641ac526516b9a89f7fbd2ef0d29e5a8643c07f4bc6fc",
+      "integrity": "sha384-kO2n9LhE8x3TZ3I0K0ZE9MKXyKSCzmbcgY4XR5iRMMd4V8tKaMX8B8C+U2hI/RXU"
+    },
+    "factory-rail.js": {
+      "bytes": 10236,
+      "sha256": "d09eb22983863f58528ed9caf1065704bfa240a65423e487e151c4a1d9c44558",
+      "integrity": "sha384-3NSXOIbFdaiShisixV4m6/m8ueT8914/APLhG3mkIVkuNMK3UAJ9v6spz8hL3+H5"
+    },
+    "factory-reports.js": {
+      "bytes": 9370,
+      "sha256": "d692374f0cc12dfd357c0ae096222e75ae5394bcb911802bf4cbe99bf3cfdf8c",
+      "integrity": "sha384-O256iZRKPwoViXkwL8DAjhgVUplTVzKaNLJQX+/6Hc6Ymkz/lYw01HTDt9PkVW9V"
+    },
+    "factory-md.js": {
+      "bytes": 16161,
+      "sha256": "ddde7459c8d6f9a3d7f80ebffe93abf3c47ea2f4a7db54e50bb2408f26f0c01f",
+      "integrity": "sha384-Ii3y1ZTOntn1VOyktmyjv9dLgH1rhlnfLdp2NHNlJWlDwU72Fo/KSthamqbM8/va"
+    },
+    "factory-more.js": {
+      "bytes": 26802,
+      "sha256": "e68ce3a6b4977a3c5ed956fca3d6071bb42a28a99c9a0580358198fb48e99245",
+      "integrity": "sha384-QiavFREjpPZqCdIDyeB5DTjxMuEjadY4skmd7DDiwWOhlSJEfmqttXrT0y+ZYBc4"
+    },
+    "styles.css": {
+      "bytes": 7214,
+      "sha256": "93d15fdf28c29d29ec912eb0ceb8777570c923fd1240e19139974583fbc1cbb7",
+      "integrity": "sha384-47QgnLGRpCI0KG4ru35bjX+I1ggG+PiD/EAvLDvNdqs2U4bnOHCf/IqmfXJZxR+v"
+    }
+  }
+}

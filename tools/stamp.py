@@ -9,6 +9,9 @@ Writes (inside --repo-dir, never pushes, never touches git history):
   factory-rail.js       = factory/factory-rail.js, only for NWS / CWF / BART live rails
   factory-reports.js    = factory/factory-reports.js, only when site.json features.reportLoop is true (A9 report loop)
                           (opt-in files load before factory.js; index.html gets/loses their <script> tags to match)
+  factory-md.js         = factory/factory-md.js, always, immediately after factory.js
+  factory-more.js       = factory/factory-more.js, always, after factory-md.js (Show more on every feed)
+  factory-shell.css     = factory/styles.css, always, linked after styles.css
   index.html            = factory.js?v=N+1, and site.json?v=M+1 (preload + every data-site) when site.json changes
   site.json             = deep-merge of rooms.json features / skin / sitePatch (room copy moves out of JS),
                           plus the room's explicit rooms.json accountsOpen (true = sign-ups open, false = closed)
@@ -36,6 +39,8 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 def rd(p): return open(p, 'rb').read()
 def fns(src): return [k for k, _ in split(src) if not k.startswith('#')]
 OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js')
+ALWAYS_JS = ('factory-md.js', 'factory-more.js')  # after factory.js; every Shared Shell room
+KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS
 GP_FEATURES = ('watchlist', 'topicFollow', 'sessionSeeds')
 
 def needed_optins(site):
@@ -50,7 +55,8 @@ def needed_optins(site):
 
 def load_release(root, version):
     rel = {'factory': rd(os.path.join(root, 'factory', 'factory.js')), 'version': version, 'optin': {}}
-    for f in OPTIN: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
+    for f in OPTIN + ALWAYS_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
+    rel['shell_css'] = rd(os.path.join(root, 'factory', 'styles.css'))
     return rel
 
 def wire_optins(idx, need, fv):
@@ -60,6 +66,24 @@ def wire_optins(idx, need, fv):
     if not m or not need: return idx
     tags = ''.join('%s<script src="%s?v=%s"></script>\n' % (m.group(1), f, fv) for f in need)
     return idx[:m.start()] + tags + idx[m.start():]
+
+def wire_always(idx, fv):
+    """factory-md.js then factory-more.js immediately after the factory.js <script> (same indent, same ?v=)."""
+    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more)\.js[^"]*"></script>\n', '', idx)
+    m = re.search(r'^([ \t]*<script src="factory\.js\?v=[^"]*"[^>]*></script>\n)', idx, re.M)
+    if not m or fv is None: return idx
+    indent = re.match(r'[ \t]*', m.group(1)).group(0)
+    tags = ''.join('%s<script src="%s?v=%s"></script>\n' % (indent, f, fv) for f in ALWAYS_JS)
+    return idx[:m.end()] + tags + idx[m.end():]
+
+def wire_shell_css(idx, fv):
+    """factory-shell.css after the room styles.css link."""
+    idx = re.sub(r'[ \t]*<link rel="stylesheet" href="factory-shell\.css[^"]*"[^>]*>\n', '', idx)
+    m = re.search(r'^([ \t]*<link rel="stylesheet" href="styles\.css[^"]*"[^>]*>\n)', idx, re.M)
+    if not m or fv is None: return idx
+    indent = re.match(r'[ \t]*', m.group(1)).group(0)
+    tag = '%s<link rel="stylesheet" href="factory-shell.css?v=%s">\n' % (indent, fv)
+    return idx[:m.end()] + tag + idx[m.end():]
 
 WHOMARK = os.path.join(ROOT, 'assets', 'whomark')
 WHOMARK_FILES = lambda: sorted(f for f in os.listdir(WHOMARK) if f == 'sprite.svg' or f == 'whomark.js' or f.endswith('.png'))
@@ -120,7 +144,7 @@ def stamp(entry, release, repo, dry):
     unl = [f for f in lost if f not in entry.get('allowLoss', [])]
     if unl: rep['blockers'].append('%d room-only functions would be deleted (not in allowLoss): %s' % (len(unl), ', '.join(unl[:12]) + (' …' if len(unl) > 12 else '')))
     if entry['status'] == 'blocked': rep['blockers'].insert(0, 'rooms.json status blocked: ' + '; '.join(entry.get('waitFor', [])))
-    extra_js = sorted(f for f in os.listdir(repo) if f.endswith('.js') and f not in ('factory.js', 'app.js') + OPTIN)
+    extra_js = sorted(f for f in os.listdir(repo) if f.endswith('.js') and f not in KNOWN_JS)
     for f in extra_js:
         if f not in entry.get('keepFiles', []): rep['blockers'].append('unlisted extra file %s (add to keepFiles + EXCEPTIONS.md)' % f)
     rep['cleanup'] = [f for f in DEAD if os.path.exists(os.path.join(repo, f))]
@@ -160,7 +184,10 @@ def stamp(entry, release, repo, dry):
         sm = re.search(r'site\.json\?v=(\d+)', idx)
         if sm: idx = re.sub(r'site\.json\?v=\d+', 'site.json?v=%d' % (int(sm.group(1)) + 1), idx)
     need = needed_optins(new_site)
-    if fv is not None: idx = wire_optins(idx, need, fv)
+    if fv is not None:
+        idx = wire_optins(idx, need, fv)
+        idx = wire_always(idx, fv)
+        idx = wire_shell_css(idx, fv)
     rep['optin'] = need
     wm = new_site.get('whoMark') is True
     idx = wire_whomark(idx, wm)
@@ -175,7 +202,7 @@ def stamp(entry, release, repo, dry):
         if needed not in idx: rep['blockers'].append('index.html lacks %s script' % needed)
     styles = rd(os.path.join(repo, 'styles.css')) if os.path.exists(os.path.join(repo, 'styles.css')) else b''
     lock = {'factory': 'jebbdykstra99/subx-factory', 'version': release['version'], 'room': entry['room'], 'siteId': entry['siteId'],
-            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in need] + [('styles.css', sha(styles))]
+            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
                           + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])),
             'keepFiles': entry.get('keepFiles', []), 'exceptions': 'see subx-factory EXCEPTIONS.md',
             'stampedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
@@ -186,6 +213,9 @@ def stamp(entry, release, repo, dry):
             fp = os.path.join(repo, f)
             if f in need: open(fp, 'wb').write(release['optin'][f])
             elif os.path.exists(fp): os.remove(fp)
+        for f in ALWAYS_JS:
+            open(os.path.join(repo, f), 'wb').write(release['optin'][f])
+        open(os.path.join(repo, 'factory-shell.css'), 'wb').write(release['shell_css'])
         wd = os.path.join(repo, 'assets', 'whomark')
         if wm:
             if os.path.isdir(wd): shutil.rmtree(wd)

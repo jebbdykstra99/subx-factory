@@ -15,13 +15,15 @@ jobs:
       - name: Room static checker (unit tests)
         run: python3 test/room_static_check.test.py
       - run: npm install --no-audit --no-fund
-      - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js
-      - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js
+      - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js && node --check factory/factory-more.js && node --check factory/factory-md.js
+      - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-more.js factory/factory-md.js
       - name: Core byte budget (<= 255000 B)
         run: tools/check_budget.sh
       - run: node test/nest-feed.test.js
       - run: node test/notifs-reports.test.js
       - run: node test/report-loop.test.js
+      - run: node test/more.test.js
+      - run: node test/md.test.js
       - name: No inline Firebase web key (Sep 25 secret-scan lock)
         run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js"
       - name: rebuild --check names every differing file

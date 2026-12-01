@@ -1,5 +1,5 @@
 {
-  "version": "v1.2.10",
+  "version": "v1.2.12",
   "factory.js": {
     "sha256": "92f1f39d16a17beb25e189e277fd66c118cbb9959db6de430db98d974e0e9915",
     "bytes": 254995
@@ -10,7 +10,7 @@
     "gpchat_pr31": "jebbdykstra99/gpchat@43a1936 (PR #31 hardened)",
     "split": "build/split.mjs (opt-in files out of the folded single-file build: gp, rail, reports)"
   },
-  "built": "2026-11-12 (MT) cursor/signin-popup-redirect-2026-11-12: blocked Google popup falls back to signInWithRedirect (v1.2.9 design); a blocked notice replaces the normal button block instead of sitting next to it; 18+ gate unchanged. Phone cat (prior): top bar reserves space for the 44px cat (tune --cat, default 7.05rem) and a light #fff backing with #111 ink; desktop cat color is var(--nav-text,#fff)",
+  "built": "2026-12-01 (MT) cursor/shared-shell-v1.2.12-polish: Shared Shell polish. factory-more.js collapses every feed behind Show more and opens ?p= / /p/ full length unless SUBX_COLLAPSE_PERMALINKS or site.json collapsePermalinks is true. factory-md.js is an XSS-safe Markdown add-on (headings, bold, lists, https-only links) and strips markers from Our articles titles. factory/styles.css (copied as factory-shell.css) centers a 1280px 3-column shell, unifies dark and editorial tones, caps images, and retires the fixed legal-footer overlay. Core factory.js is unchanged (254995 B, 5 B headroom).",
   "optIn": {
     "factory-gp.js": {
       "sha256": "33c158f1490800b3efe641ac526516b9a89f7fbd2ef0d29e5a8643c07f4bc6fc",
@@ -38,8 +38,19 @@
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {
-      "sha256": "6c31fe7d9af0477b74a977a25e432fdd5ee5700de8cf15d5391045186a08980e",
-      "bytes": 23788
+      "sha256": "e68ce3a6b4977a3c5ed956fca3d6071bb42a28a99c9a0580358198fb48e99245",
+      "bytes": 26802,
+      "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
+    },
+    "factory-md.js": {
+      "sha256": "ddde7459c8d6f9a3d7f80ebffe93abf3c47ea2f4a7db54e50bb2408f26f0c01f",
+      "bytes": 16161,
+      "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
+    },
+    "styles.css": {
+      "sha256": "93d15fdf28c29d29ec912eb0ceb8777570c923fd1240e19139974583fbc1cbb7",
+      "bytes": 7214,
+      "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },
   "coreBudgetBytes": 255000
