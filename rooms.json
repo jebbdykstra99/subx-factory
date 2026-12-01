@@ -591,7 +591,9 @@
       "accountsOpen": true,
       "waitFor": [],
       "keepFiles": [
-        "takedown.js"
+        "takedown.js",
+        "upset-fork.js",
+        "upset-fork.css"
       ],
       "features": {},
       "skin": {
@@ -610,7 +612,15 @@
         "_dropKeys": [
           "redditSr"
         ],
-        "minAge": 18
+        "minAge": 18,
+        "marketFork": {
+          "id": "upset-fork",
+          "version": "1.0.0",
+          "module": "upset-fork.js",
+          "css": "upset-fork.css",
+          "declared": true,
+          "notes": "Opt-in market fork for vertical tabs, sub-pills, and Most Impactful voting. Shared Shell core files stay untouched."
+        }
       },
       "allowLoss": [],
       "notes": "Preview lock on (noindex, nofollow). Path A steward pack stamped 2026-11-30. Do not add to the hub featured rail. pixel is false until privacy copy names the beacon."

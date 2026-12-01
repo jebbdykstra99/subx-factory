@@ -501,6 +501,32 @@ service cloud.firestore {
           && request.auth.uid == uid
           && resource.data.ownerUid == uid;
       }
+
+      // upsetchat declared market fork (2026-12-01): Most Impactful votes.
+      // Path: sites/upsetchat/impactVotes/{uid}__{postId}
+      // One toggleable vote per signed-in, email-verified user per upset.
+      // Client writes only this subcollection. Post documents are unchanged.
+      match /impactVotes/{voteId} {
+        allow read: if siteId == 'upsetchat';
+        allow create: if emailVerified()
+          && siteId == 'upsetchat'
+          && request.auth.uid == request.resource.data.uid
+          && request.resource.data.siteId == 'upsetchat'
+          && request.resource.data.keys().hasOnly(['siteId', 'postId', 'uid', 'createdAt'])
+          && request.resource.data.postId is string
+          && request.resource.data.postId.size() > 0
+          && request.resource.data.postId.size() <= 200
+          && request.resource.data.postId.matches('^[A-Za-z0-9_-]+$')
+          && request.resource.data.uid is string
+          && voteId == request.resource.data.uid + '__' + request.resource.data.postId
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
+          && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.siteId == 'upsetchat';
+        allow update: if false;
+        allow delete: if signedIn()
+          && siteId == 'upsetchat'
+          && request.auth.uid == resource.data.uid;
+      }
     }
 
     // ===== PREVIEW-LIFT GUARD: per-user write throttle =====
