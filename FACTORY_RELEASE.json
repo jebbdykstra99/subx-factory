@@ -43,8 +43,8 @@
       "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
     },
     "factory-md.js": {
-      "sha256": "89d947a319a75d88ff23d38404de6f7a657396a384523297406d4ee8b16bec55",
-      "bytes": 17307,
+      "sha256": "b54141cc64ad7ee639e06302b8e84af480de17db729a34a2818af65b43631435",
+      "bytes": 17405,
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {

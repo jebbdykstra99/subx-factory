@@ -252,7 +252,8 @@
       el = document.createElement('p');
       appendInline(el, b.text);
       if (!bodyStarted) {
-        var shortByline = Array.from(String(b.text || '')).length <= 80;
+        var n = Array.from(String(b.text || '')).length;
+        var shortByline = n <= 40 || (n <= 80 && /^(By|From)\b/i.test(String(b.text || '').replace(/^\s+/, '')));
         el.className = shortByline ? 'subx-md-kicker' : 'subx-md-lead';
         host.appendChild(el);
         if (!shortByline) bodyStarted = true;
