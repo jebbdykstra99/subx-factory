@@ -555,6 +555,83 @@
       },
       "allowLoss": [],
       "notes": "No visit pixel today: pixel:false until CLO privacy v1.1 names the beacon."
+    },
+    {
+      "room": "upsetchat",
+      "repo": "jebbdykstra99/upsetchat",
+      "domain": "upsetchat.com",
+      "siteId": "upsetchat",
+      "cluster": "F-upset",
+      "order": 21,
+      "status": "ready",
+      "accountsOpen": true,
+      "waitFor": [],
+      "keepFiles": [
+        "takedown.js"
+      ],
+      "features": {},
+      "skin": {
+        "avatarInitials": "UP",
+        "bioDefault": "Nobody saw it coming. Sourced scores and vote counts, then the argument."
+      },
+      "sitePatch": {
+        "preview": true,
+        "robots": "noindex, nofollow",
+        "pixel": false,
+        "redditCrosspost": false,
+        "imageUploads": false,
+        "stories": {
+          "enabled": false
+        },
+        "_dropKeys": [
+          "redditSr"
+        ],
+        "minAge": 18
+      },
+      "allowLoss": [],
+      "notes": "Preview lock on (noindex, nofollow). Path A steward pack stamped 2026-11-30. Do not add to the hub featured rail. pixel is false until privacy copy names the beacon."
+    },
+    {
+      "room": "faachat",
+      "repo": "jebbdykstra99/faachat",
+      "domain": "faachat.com",
+      "siteId": "faachat",
+      "cluster": "F-faa",
+      "order": 22,
+      "status": "ready",
+      "accountsOpen": true,
+      "waitFor": [],
+      "keepFiles": [
+        "takedown.js"
+      ],
+      "features": {},
+      "skin": {
+        "avatarInitials": "FC",
+        "bioDefault": "Airspace, safety, and the rulebook. Not the FAA.",
+        "exploreEmpty": "Nothing in this airspace room matched that.",
+        "profileEmpty": "No posts yet. Cite a rule or a NAS status board, or ask the room.",
+        "guestHandle": "guestfc",
+        "taglineH1": "true",
+        "regNamePlaceholder": "A faachat handle"
+      },
+      "sitePatch": {
+        "preview": true,
+        "robots": "noindex, nofollow",
+        "trustBlurb": "Independent airspace and rulebook room. Not affiliated with the FAA or any U.S. government agency. Reading is free. Posting in the room requires an account, and every account holder must be 18 or older. Preview.",
+        "minAge": 18,
+        "pixel": false,
+        "redditCrosspost": false,
+        "imageUploads": false,
+        "stories": {
+          "enabled": false
+        },
+        "_dropKeys": [
+          "redditSr"
+        ],
+        "earlyWelcomeCopy": "You're early. This room is live but unfinished. Bring a rule, a NAS status item, or a sourced safety question. This room is not the FAA."
+      },
+      "allowLoss": [],
+      "notes": "Preview lock on (noindex, nofollow). Independent room, not the FAA. keepFiles includes takedown.js to match the fleet. Do not add to the hub featured rail. pixel is false until privacy copy names the beacon. topics/seed_wave2_agency.json still lists faachat.com as an aviation-safety doorway; that seed file is unchanged in this PR."
     }
   ]
 }

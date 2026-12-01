@@ -36,7 +36,8 @@ service cloud.firestore {
         'buffettchat', 'gaichat', 'popechat', 'recruitchat', '311chat',
         'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
         'airlines', 'airlineschat', 'ama', 'amachat', 'atm', 'atmchat',
-        'behindtheblackwall', 'btbw'
+        'behindtheblackwall', 'btbw',
+        'faachat', 'upsetchat'
       ];
     }
     function nestSlugOk(slug) {
@@ -266,8 +267,9 @@ service cloud.firestore {
       );
     }
     // GPCHAT LIFT (Oct 17, 2026 local): uploads/stories off per room (CLO U3), R2 under-18 suspension.
+    // 2026-12-01: 'faachat', 'upsetchat' preview rooms (imageUploads false, stories off).
     function noUploadsSite(sid) {
-      return sid in ['gpchat'];
+      return sid in ['gpchat', 'faachat', 'upsetchat'];
     }
     function noUploadFields(d) {
       return !(noUploadsSite(d.siteId) && d.keys().hasAny(['imageUrl', 'images', 'storyUrl']));
