@@ -269,8 +269,19 @@
     el.appendChild(document.createTextNode(line));
   }
 
+  function isMdHost(el) {
+    return !!(el && el.querySelector && (el.getAttribute('data-md') === '1' || el.querySelector('.subx-md-lead, .subx-md-title, .subx-md-rest, .subx-credit-drawer')));
+  }
+
   function textNode(p) {
     var i, n;
+    if (isMdHost(p)) {
+      n = p.childNodes;
+      for (i = 0; i < n.length; i++) {
+        if (n[i].nodeType === 3) return n[i];
+      }
+      return null;
+    }
     if (p.childNodes.length !== 1 || !p.childNodes[0] || p.childNodes[0].nodeType !== 3) {
       p.textContent = p.textContent;
     }
@@ -536,7 +547,7 @@
       post.setAttribute('data-subx-more', '1');
       return;
     }
-    var parts = lead ? splitParts(lead) : { lead: '', trust: [], hidden: '' };
+    var parts = (lead && !isMdHost(lead) && lead) ? splitParts(lead) : { lead: '', trust: [], hidden: '' };
     var keep = {};
     parts.trust.forEach(function (t) { keep[normLine(t)] = true; });
     if (disclaimer) keep[normLine(disclaimer)] = true;
@@ -641,13 +652,19 @@
       post.setAttribute('data-subx-more', '1');
       return;
     }
+    if (!skipCollapse) {
+      if (st.rest) st.rest.hidden = true;
+      if (st.credit) st.credit.hidden = true;
+    }
     if (st.credit && st.hiddenText) st.credit.hidden = true;
     applyClamp(st);
     syncCollapsed(st);
     if (needsControl(st) || (st.credit && st.hiddenText) || mdRest) {
       var actions = null;
       try { actions = post.querySelector(cfg.actions); } catch (e3) { actions = null; }
-      ensureBar(st, host, actions);
+      if (mdRest && !st.open) mdRest.hidden = true;
+      if (st.credit && !st.open) st.credit.hidden = true;
+      ensureBar(st, host, image || actions);
       if (st.credit && st.btn && !st.open) st.credit.hidden = true;
     }
     items.push(st);

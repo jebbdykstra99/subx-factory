@@ -78,6 +78,24 @@ html[data-subx-shell] .main {
 }
 
 /* Typography for rendered Markdown */
+
+.post-text[data-md="1"],
+div.post-text[data-md="1"] {
+  white-space: normal;
+}
+.subx-md-title,
+.subx-md-sub,
+.subx-md-lead,
+.subx-md-p,
+.subx-md-rest,
+.subx-md-ul,
+.subx-credit-drawer {
+  display: block;
+  white-space: normal;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
 .subx-md-title {
   font-size: 19px;
   font-weight: 700;
@@ -303,4 +321,48 @@ html[data-subx-shell] .explore-overlay {
 .subx-more-collapsed .subx-md-whomark {
   display: revert;
   visibility: visible;
+}
+
+/* Mobile: keep the left rail off-canvas and stop flex from crushing the feed */
+@media (max-width: 1100px) {
+  html[data-subx-shell] .right-panel {
+    display: none;
+  }
+  html[data-subx-shell] .main {
+    margin-right: 0 !important;
+  }
+}
+@media (max-width: 900px) {
+  html[data-subx-shell] body {
+    display: block;
+    max-width: 100%;
+  }
+  html[data-subx-shell] .sidebar {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(300px, 88vw) !important;
+    transform: translateX(-100%);
+    z-index: 400;
+  }
+  html[data-subx-shell] body.nav-open .sidebar {
+    transform: translateX(0);
+  }
+  html[data-subx-shell] .main {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100%;
+    width: 100%;
+    flex: none;
+    border-left: 0;
+    border-right: 0;
+  }
+  html[data-subx-shell] .post,
+  html[data-subx-shell] .post-body,
+  html[data-subx-shell] .post-text {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
 }

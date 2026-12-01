@@ -325,10 +325,21 @@
 
   function enhancePost(post) {
     if (!post || post.getAttribute('data-md-done') === '1') return;
-    var text = post.querySelector('.post-body > p.post-text, p.post-text');
+    var text = post.querySelector('.post-body > p.post-text, .post-body > div.post-text, p.post-text, div.post-text');
     if (!text) return;
     var raw = text.getAttribute('data-md-src') || text.textContent || '';
     if (!raw) return;
+    if (text.tagName === 'P' && text.parentNode) {
+      var div = document.createElement('div');
+      div.className = text.className || 'post-text';
+      var attrs = text.attributes;
+      var ai;
+      for (ai = 0; ai < attrs.length; ai++) {
+        if (attrs[ai].name !== 'class') div.setAttribute(attrs[ai].name, attrs[ai].value);
+      }
+      text.parentNode.replaceChild(div, text);
+      text = div;
+    }
     renderInto(text, raw);
     post.setAttribute('data-md-done', '1');
   }

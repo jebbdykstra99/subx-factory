@@ -38,18 +38,18 @@
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {
-      "sha256": "e68ce3a6b4977a3c5ed956fca3d6071bb42a28a99c9a0580358198fb48e99245",
-      "bytes": 26802,
+      "sha256": "aa8e95dee7bbae6c2a9b8d177962637ea478977f54cded7188c2a222c7d497c9",
+      "bytes": 27433,
       "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
     },
     "factory-md.js": {
-      "sha256": "72da381f13c5645e2018bc2af419e57e785e9e2c3c257f088f5fa62dea920241",
-      "bytes": 16714,
+      "sha256": "8cbac71f65c0dfec12629fa0dbc4c4533d3ba41d30551d1593408468e083e0ed",
+      "bytes": 17173,
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {
-      "sha256": "93d15fdf28c29d29ec912eb0ceb8777570c923fd1240e19139974583fbc1cbb7",
-      "bytes": 7214,
+      "sha256": "7b5483a7d0837bda5a5ca1f81ec40508cf1e3d444f261c8affaa5187ce80f911",
+      "bytes": 8497,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },
