@@ -10,7 +10,7 @@
     "gpchat_pr31": "jebbdykstra99/gpchat@43a1936 (PR #31 hardened)",
     "split": "build/split.mjs (opt-in files out of the folded single-file build: gp, rail, reports)"
   },
-  "built": "2026-12-01 (MT) cursor/shared-shell-polish-v1.2.12: Shared Shell visual polish in styles.css (mobile dark cat icon, hide Following SOON at 480px, light-mode avatars, Reports nav icon, post-meta gap 6px, preview-banner padding/line-height) plus a factory-hero.js scrim color/gradient allowlist and a broader CI AIza scan. Core factory.js is unchanged (254995 B, 5 B headroom). v1.2.12 styles.css is updated in place (same pattern as the desktop rail fix); SHELL.json sourceCommit stays 09ab8b46365151c290fd335702dee5578b00ddae until merge restamp.",
+  "built": "2026-12-01 (MT) cursor/shared-shell-wave2-design-audit-2026-12-01: Wave 2 design audit fixes in styles.css (WCAG AA accent split, Explore overlap, laptop full width, room title on its own row), rooms.json accent tokens and the boozechat porch prompt, subx.it hub 240/720/320 geometry plus static topic-page legal footer, and a factory-more.js Show more fix so decorate() still finds the post after factory-md.js replaces <p class=\"post-text\"> with <div class=\"post-text\" data-md=\"1\">. Core factory.js is unchanged (254995 B, 5 B headroom). v1.2.12 styles.css and factory-more.js are updated in place; SHELL.json sourceCommit stays 09ab8b46365151c290fd335702dee5578b00ddae until merge restamp.",
   "optIn": {
     "factory-gp.js": {
       "sha256": "644698d6945aae4843f658b871997e14e1815791a9d687cfc74d92e8f16b8431",
@@ -43,8 +43,8 @@
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {
-      "sha256": "aa8e95dee7bbae6c2a9b8d177962637ea478977f54cded7188c2a222c7d497c9",
-      "bytes": 27433,
+      "sha256": "bd2523a786babb49b55a35c864285d8aa45b7f9e8bba9e199c0c1490905bd43f",
+      "bytes": 27461,
       "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
     },
     "factory-md.js": {
@@ -53,8 +53,8 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {
-      "sha256": "7ba85cae75b3770e941a4ec2f4100af6aa9f1edd46838bd16c1b716f696fbd84",
-      "bytes": 23549,
+      "sha256": "164c25a7d74a1ead7af8ec678b1534f7bff46eec8bd031eb4a8a29b6ce4f05d0",
+      "bytes": 31269,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
     }
   },

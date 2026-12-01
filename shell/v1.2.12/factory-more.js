@@ -39,7 +39,7 @@
   var cfg = {
     feed: attr(script, 'data-feed', '#thoughts-feed'),
     post: attr(script, 'data-post', 'article.post'),
-    text: attr(script, 'data-text', '.post-body > p.post-text'),
+    text: attr(script, 'data-text', '.post-body > p.post-text, .post-body > div.post-text'),
     image: attr(script, 'data-image', '.post-body > .post-image'),
     disclaimer: attr(script, 'data-disclaimer', '[data-room-disclaimer]'),
     permalink: attr(script, 'data-permalink', 'query'),
