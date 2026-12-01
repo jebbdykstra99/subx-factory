@@ -1353,8 +1353,9 @@ for rel in sorted([os.path.join('tools', f) for f in os.listdir(os.path.join(ROO
 ok(not bad_uses, 'no $-anchored validator regex in tools/ or build/whomark.py is used with .match() (%s)' % bad_uses)
 
 # ---- Wave 2 (2026-12-01) Shared Shell checks: accent contrast, desktop geometry, hub layout ----
-for t in ('accent_contrast.test.py', 'explore_layout.test.py', 'hub_wave2_layout.test.py'):
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'test', t)], capture_output=True, text=True)
+for t in ('accent_contrast.test.py', 'explore_layout.test.py', 'hub_wave2_layout.test.py', 'more_md.test.js'):
+    cmd = ['node'] if t.endswith('.js') else [sys.executable]
+    r = subprocess.run(cmd + [os.path.join(ROOT, 'test', t)], capture_output=True, text=True)
     ok(r.returncode == 0, 'test/%s passes%s' % (t, '' if r.returncode == 0 else ':\n' + r.stdout[-2000:] + r.stderr[-1000:]))
 
 print('\n%d failure(s)' % len(fails))
