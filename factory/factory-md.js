@@ -5,22 +5,22 @@
 (function (root) {
   'use strict';
   if (root.SubxMd) return;
+  try {
+    var _t = 'light';
+    try {
+      _t = (root.localStorage && root.localStorage.getItem('subx_theme')) || (root.localStorage && root.localStorage.getItem('subx-hub-theme')) || 'light';
+    } catch (eEarly) {}
+    if (_t !== 'dark') _t = 'light';
+    if (document && document.documentElement) {
+      document.documentElement.setAttribute('data-subx-shell', '1');
+      document.documentElement.setAttribute('data-theme', _t);
+    }
+  } catch (ePaint) {}
 
   var TITLE_RE = /^(#{1,6})\s+(.+)$/;
   var UL_RE = /^([-*])\s+(.+)$/;
   var BOLD_LINE_RE = /^\*\*([^*]+)\*\*$/;
   var CREDIT_HEAD_RE = /^(sources|source|image|images|photo|credit|credits|operator)$/i;
-  var DARK_ROOMS = {
-    boozechat: 1, booze: 1, cobrachat: 1, cobra: 1, gpchat: 1,
-    ciachat: 1, cia: 1, boyfriendchat: 1, boyfriend: 1, buffetchat: 1,
-    buffet: 1, behindtheblackwall: 1
-  };
-  var EDITORIAL_ROOMS = {
-    popechat: 1, buffettchat: 1, buffett: 1, samochat: 1, samo: 1,
-    '808chat': 1, '415chat': 1, '311chat': 1, recruitchat: 1,
-    bartchat: 1, '27chat': 1, gaichat: 1, airlineschat: 1, amachat: 1, atmchat: 1
-  };
-
   function escapeHtml(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -403,20 +403,188 @@
     return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) / 255;
   }
 
-  function toneOf(site) {
-    var id = String((site && (site.siteId || site.name)) || '').toLowerCase().replace(/\.com$/, '');
-    var host = '';
-    try { host = String((root.location && root.location.hostname) || '').toLowerCase().replace(/\.com$/, ''); } catch (e0) {}
-    if (EDITORIAL_ROOMS[id] || EDITORIAL_ROOMS[host]) return 'editorial';
-    if (DARK_ROOMS[id] || DARK_ROOMS[host]) return 'dark';
+  var THEME_KEY = 'subx_theme';
+  var THEME_KEY_LEGACY = 'subx-hub-theme';
+  var WHITE = { r: 255, g: 255, b: 255 };
+  var BLACK = { r: 0, g: 0, b: 0 };
+
+  function channelLum(v) {
+    var s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }
+
+  function relLum(c) {
+    if (!c) return 1;
+    return 0.2126 * channelLum(c.r) + 0.7152 * channelLum(c.g) + 0.0722 * channelLum(c.b);
+  }
+
+  function contrastRatio(a, b) {
+    var L1 = relLum(a);
+    var L2 = relLum(b);
+    var hi = L1 > L2 ? L1 : L2;
+    var lo = L1 > L2 ? L2 : L1;
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  function toHex(c) {
+    function h(n) {
+      var s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
+      return s.length === 1 ? '0' + s : s;
+    }
+    return '#' + h(c.r) + h(c.g) + h(c.b);
+  }
+
+  function mixToward(c, target, t) {
+    return {
+      r: c.r + (target.r - c.r) * t,
+      g: c.g + (target.g - c.g) * t,
+      b: c.b + (target.b - c.b) * t
+    };
+  }
+
+  function darkenForWhite(color, minRatio) {
+    minRatio = minRatio || 4.5;
+    if (contrastRatio(color, WHITE) >= minRatio) return { r: color.r, g: color.g, b: color.b };
+    var lo = 0;
+    var hi = 1;
+    var best = { r: 0, g: 0, b: 0 };
+    var i, mid, cand;
+    for (i = 0; i < 24; i++) {
+      mid = (lo + hi) / 2;
+      cand = mixToward(color, BLACK, mid);
+      if (contrastRatio(cand, WHITE) >= minRatio) {
+        best = cand;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return best;
+  }
+
+  function lightAccent(hex, minRatio, preferred) {
+    minRatio = minRatio || 4.5;
+    if (preferred) {
+      var pref = parseColor(preferred);
+      if (pref && contrastRatio(pref, WHITE) >= minRatio) return toHex(pref);
+    }
+    var c = parseColor(hex);
+    if (!c) return '';
+    if (contrastRatio(c, WHITE) >= minRatio) return toHex(c);
+    return toHex(darkenForWhite(c, minRatio));
+  }
+
+  function inkOnAccent(hex) {
+    var c = parseColor(hex);
+    if (!c) return '#111111';
+    return contrastRatio(BLACK, c) >= contrastRatio(WHITE, c) ? '#111111' : '#ffffff';
+  }
+
+  function readTheme() {
+    try {
+      var v = root.localStorage && root.localStorage.getItem(THEME_KEY);
+      if (v === 'dark' || v === 'light') return v;
+      v = root.localStorage && root.localStorage.getItem(THEME_KEY_LEGACY);
+      if (v === 'dark' || v === 'light') return v;
+    } catch (e0) {}
+    return 'light';
+  }
+
+  function paintTheme(theme) {
+    if (theme !== 'dark' && theme !== 'light') theme = 'light';
+    var html = document.documentElement;
+    if (html && html.setAttribute) {
+      html.setAttribute('data-subx-shell', '1');
+      html.setAttribute('data-theme', theme);
+    }
+    try {
+      if (root.localStorage) {
+        root.localStorage.setItem(THEME_KEY, theme);
+        root.localStorage.setItem(THEME_KEY_LEGACY, theme);
+      }
+    } catch (e1) {}
+    syncToggle(theme);
+    return theme;
+  }
+
+  function setTheme(theme) {
+    theme = paintTheme(theme);
+    applyAccent(readSite());
+    return theme;
+  }
+
+  function syncToggle(theme) {
+    var rootEl = document.querySelector('.subx-theme-toggle');
+    if (!rootEl) return;
+    var buttons = rootEl.querySelectorAll('[data-theme-set]');
+    var i, btn, val;
+    for (i = 0; i < buttons.length; i++) {
+      btn = buttons[i];
+      val = btn.getAttribute('data-theme-set');
+      btn.setAttribute('aria-pressed', val === theme ? 'true' : 'false');
+    }
+  }
+
+  function applyAccent(site) {
+    var html = document.documentElement;
+    if (!html || !html.style || !html.style.setProperty) return null;
     var theme = (site && site.theme) || {};
-    var nav = parseColor(theme['nav-bg'] || theme.navBg);
-    var bg = parseColor(theme.bg);
-    var navL = luminance(nav);
-    var bgL = luminance(bg);
-    if (bg && bgL < 0.35) return 'dark';
-    if (nav && navL < 0.35 && bg && bgL > 0.9) return 'dark';
-    return 'editorial';
+    var raw = theme.accent || theme.color || '';
+    var explicit = theme.accentLight || theme['accent-light'] || '';
+    var darkTok = theme.accentDark || theme['accent-dark'] || raw;
+    var lightTok = raw ? lightAccent(raw, 4.5, explicit) : '';
+    if (lightTok) html.style.setProperty('--accent-light', lightTok);
+    if (darkTok) html.style.setProperty('--accent-dark', parseColor(darkTok) ? toHex(parseColor(darkTok)) : darkTok);
+    var mode = (html.getAttribute('data-theme') === 'dark') ? 'dark' : 'light';
+    var ink = mode === 'dark' ? (darkTok || raw) : (lightTok || raw);
+    if (ink) html.style.setProperty('--accent-ink', ink);
+    if (raw) html.style.setProperty('--accent-on', inkOnAccent(raw));
+    return { original: raw, light: lightTok, dark: darkTok || raw, ink: ink };
+  }
+
+  function placeThemeToggle() {
+    if (document.querySelector('.subx-theme-toggle')) {
+      bindToggle();
+      syncToggle(readTheme());
+      return;
+    }
+    var legal = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
+    var host = document.createElement('div');
+    host.className = 'subx-theme-toggle';
+    host.setAttribute('role', 'group');
+    host.setAttribute('aria-label', 'Color theme');
+    function mk(val, label) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-theme-set', val);
+      b.appendChild(document.createTextNode(label));
+      host.appendChild(b);
+    }
+    mk('light', 'Light');
+    mk('dark', 'Dark');
+    if (legal && legal.parentNode) legal.parentNode.insertBefore(host, legal);
+    else {
+      var nav = document.querySelector('.sidebar nav') || document.querySelector('.sidebar');
+      if (nav) nav.appendChild(host);
+    }
+    bindToggle();
+    syncToggle(readTheme());
+  }
+
+  function bindToggle() {
+    var rootEl = document.querySelector('.subx-theme-toggle');
+    if (!rootEl || rootEl.getAttribute('data-bound') === '1') return;
+    rootEl.setAttribute('data-bound', '1');
+    rootEl.addEventListener('click', function (ev) {
+      var btn = ev.target;
+      while (btn && btn !== rootEl && !(btn.getAttribute && btn.getAttribute('data-theme-set'))) btn = btn.parentNode;
+      var val = btn && btn.getAttribute && btn.getAttribute('data-theme-set');
+      if (val === 'light' || val === 'dark') setTheme(val);
+    });
+  }
+
+  function toneOf(site) {
+    return 'light';
   }
 
   function readSite() {
@@ -431,8 +599,8 @@
   function applyTone(site) {
     var html = document.documentElement;
     if (!html || !html.setAttribute) return;
-    html.setAttribute('data-subx-shell', '1');
-    html.setAttribute('data-subx-tone', toneOf(site || readSite() || {}));
+    paintTheme(readTheme());
+    applyAccent(site || readSite() || {});
   }
 
   function neutralizeLegalStyles() {
@@ -485,6 +653,7 @@
   function boot() {
     applyTone(readSite());
     placeLegalFooter();
+    placeThemeToggle();
     linkShellCss();
     enhance(document);
     if (mo || !root.MutationObserver) return;
@@ -507,6 +676,14 @@
     enhancePost: enhancePost,
     toneOf: toneOf,
     applyTone: applyTone,
+    contrastRatio: contrastRatio,
+    lightAccent: lightAccent,
+    inkOnAccent: inkOnAccent,
+    parseColor: parseColor,
+    toHex: toHex,
+    readTheme: readTheme,
+    setTheme: setTheme,
+    applyAccent: applyAccent,
     boot: boot
   };
   root.SubxMd = api;

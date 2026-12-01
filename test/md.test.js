@@ -97,7 +97,12 @@ function makeDoc() {
   function element(tag) {
     const el = {
       nodeType: 1, nodeName: String(tag).toUpperCase(), childNodes: [],
-      parentNode: null, _attr: {}, _hidden: false, style: {}, ownerDocument: null
+      parentNode: null, _attr: {}, _hidden: false, ownerDocument: null
+    };
+    const css = {};
+    el.style = {
+      setProperty: function (k, v) { css[String(k)] = String(v); },
+      getPropertyValue: function (k) { return Object.prototype.hasOwnProperty.call(css, String(k)) ? css[String(k)] : ''; }
     };
     el.classList = {
       add: function () { const set = classesOf(el); for (let i = 0; i < arguments.length; i++) set.add(arguments[i]); el._attr.class = Array.from(set).join(' '); },
@@ -166,7 +171,13 @@ function makeDoc() {
   document.appendChild(html);
   html.appendChild(head);
   html.appendChild(body);
-  const sandbox = { console, URL, document, window: null, location: { hostname: 'boozechat.com', search: '', pathname: '/' } };
+  const store = {};
+  const localStorage = {
+    getItem: function (k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem: function (k, v) { store[k] = String(v); },
+    removeItem: function (k) { delete store[k]; }
+  };
+  const sandbox = { console, URL, document, window: null, location: { hostname: 'boozechat.com', search: '', pathname: '/' }, localStorage };
   sandbox.window = sandbox;
   document.defaultView = sandbox;
   vm.createContext(sandbox);
@@ -310,11 +321,78 @@ function makeDoc() {
 
 {
   const { md } = makeDoc();
-  assert.equal(md.toneOf({ siteId: 'booze', theme: { bg: '#ffffff', 'nav-bg': '#0e0a08' } }), 'dark');
-  assert.equal(md.toneOf({ siteId: 'popechat', theme: { bg: '#f6f0e6', 'nav-bg': '#3b1848' } }), 'editorial');
-  assert.equal(md.toneOf({ siteId: 'recruitchat', theme: { bg: '#EBF2F6', 'nav-bg': '#EBF2F6' } }), 'editorial');
-  assert.equal(md.toneOf({ siteId: 'cobrachat', theme: { bg: '#12100e', 'nav-bg': '#0a0908' } }), 'dark');
-  ok('tone helper');
+  assert.equal(md.toneOf({ siteId: 'booze' }), 'light');
+  assert.equal(md.toneOf({ siteId: 'faachat' }), 'light');
+  ok('tone helper defaults to light');
+}
+
+{
+  const { md } = makeDoc();
+  const white = { r: 255, g: 255, b: 255 };
+  const faa = md.parseColor('#FFB000');
+  assert.ok(md.contrastRatio(faa, white) < 4.5);
+  const light = md.lightAccent('#FFB000');
+  const lightC = md.parseColor(light);
+  assert.ok(md.contrastRatio(lightC, white) >= 4.5, 'lightAccent #FFB000 is ' + light + ' ratio ' + md.contrastRatio(lightC, white));
+  assert.notEqual(light.toLowerCase(), '#ffb000');
+  ok('high-luminance #FFB000 darkens to AA on white');
+}
+
+{
+  const { md, document } = makeDoc();
+  const html = document.documentElement;
+  html.setAttribute('data-theme', 'dark');
+  const out = md.applyAccent({ theme: { accent: '#FFB000' } });
+  assert.equal(String(out.dark).toLowerCase(), '#ffb000');
+  assert.equal(String(html.style.getPropertyValue('--accent-dark')).toLowerCase(), '#ffb000');
+  const ink = html.style.getPropertyValue('--accent-ink');
+  assert.equal(String(ink).toLowerCase(), '#ffb000');
+  ok('dark mode keeps vibrant #FFB000 as accent ink');
+}
+
+{
+  const { md, document } = makeDoc();
+  const html = document.documentElement;
+  html.setAttribute('data-theme', 'light');
+  const out = md.applyAccent({ theme: { accent: '#FFB000' } });
+  const white = { r: 255, g: 255, b: 255 };
+  assert.ok(md.contrastRatio(md.parseColor(out.light), white) >= 4.5);
+  assert.equal(html.style.getPropertyValue('--accent-ink'), out.light);
+  assert.equal(md.inkOnAccent('#FFB000'), '#111111');
+  ok('light mode uses darkened #FFB000 ink and dark text on the pill');
+}
+
+{
+  const { md } = makeDoc();
+  const white = { r: 255, g: 255, b: 255 };
+  const booze = md.lightAccent('#c45c26');
+  assert.ok(md.contrastRatio(md.parseColor('#c45c26'), white) < 4.5);
+  assert.ok(md.contrastRatio(md.parseColor(booze), white) >= 4.5);
+  const already = md.lightAccent('#3146c8');
+  assert.ok(md.contrastRatio(md.parseColor(already), white) >= 4.5);
+  const pref = md.lightAccent('#FFB000', 4.5, '#9A6500');
+  assert.ok(md.contrastRatio(md.parseColor(pref), white) >= 4.5);
+  ok('booze, already-passing, and explicit accentLight tokens clear AA');
+}
+
+{
+  const { md, document, sandbox } = makeDoc();
+  const store = {};
+  sandbox.window = sandbox;
+  sandbox.localStorage = {
+    getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    setItem(k, v) { store[k] = String(v); },
+    removeItem(k) { delete store[k]; }
+  };
+  // Re-load would be heavy; exercise the public API.
+  assert.equal(md.readTheme(), 'light');
+  md.setTheme('dark');
+  assert.equal(store.subx_theme, 'dark');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
+  md.setTheme('light');
+  assert.equal(store.subx_theme, 'light');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
+  ok('theme persists on subx_theme and paints data-theme');
 }
 
 {

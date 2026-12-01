@@ -319,7 +319,10 @@ def body_html(fr):
       <li><a class="nav-social-link" href="%s#guidelines">Guidelines</a></li>
       <li><a class="nav-social-link" href="/">Hub</a></li>
     </ul>
-    <button type="button" class="hub-theme-toggle" id="hub-theme-toggle" aria-pressed="false">Lights out</button>
+    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
     <div class="nav-legal"><a href="/terms.html">Terms</a> <a href="/privacy.html">Privacy</a> <a href="/report.html">Report</a> <a href="/about.html">About</a></div>
   </nav>
 </aside>

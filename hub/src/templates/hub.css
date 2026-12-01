@@ -42,16 +42,7 @@
 }
 .nav-more > summary::-webkit-details-marker { display: none; }
 .nav-more > summary:hover { color: var(--nav-hover); background: var(--hover-surface); }
-.hub-theme-toggle {
-  display: inline-flex; align-items: center; justify-content: center;
-  margin: 0.45rem 1.15rem 0.15rem; padding: 0.4rem 0.95rem;
-  border-radius: 999px; border: 1px solid var(--silver);
-  background: var(--bg); color: var(--text);
-  font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
-}
-.hub-theme-toggle[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.hub-theme-toggle:hover { background: var(--hover-surface); }
-.hub-theme-toggle[aria-pressed="true"]:hover { background: var(--primary-hover); color: var(--primary-fg); }
+/* Segmented Light/Dark control styles live in styles.css (.hub-theme-toggle-group). */
 .nav-more[open] > summary { color: var(--text-strong); }
 .nav-more > ul { list-style: none; }
 .nav-more:has(.nav-badge.visible) > summary::after {
