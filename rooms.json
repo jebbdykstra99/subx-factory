@@ -24,6 +24,9 @@
       },
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -58,6 +61,9 @@
       "skin": {},
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
@@ -80,6 +86,9 @@
       "skin": {},
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
@@ -111,6 +120,9 @@
       },
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": true
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -149,6 +161,9 @@
       },
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
@@ -175,6 +190,9 @@
       "skin": {},
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -252,6 +270,9 @@
       "sitePatch": {
         "trustBlurb": "Public sources and FOIA. Speculation labeled. Not official CIA.",
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -288,6 +309,9 @@
       "sitePatch": {
         "minAge": 21,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -328,6 +352,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -361,6 +388,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -394,6 +424,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -427,6 +460,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -460,6 +496,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -497,6 +536,9 @@
         "exploreEmpty": "Nothing in the 415 matched that."
       },
       "sitePatch": {
+        "stories": {
+          "enabled": false
+        },
         "theme": {
           "accentLight": "#b2271f",
           "accentDark": "#f96b5c",
@@ -532,6 +574,9 @@
           "liveKeep": true,
           "productLocation": "LOX"
         },
+        "stories": {
+          "enabled": false
+        },
         "theme": {
           "accentLight": "#a24200",
           "accentDark": "#e67f43",
@@ -565,6 +610,9 @@
       "skin": {},
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
@@ -589,6 +637,9 @@
       "skin": {},
       "sitePatch": {
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
@@ -614,6 +665,9 @@
       "sitePatch": {
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ],
@@ -663,6 +717,9 @@
         "earlyWelcomeCopy": "You're early. This room is live but unfinished. Who do you sit with on the grid: driver, team, or both? Tell the room.",
         "pixel": false,
         "redditCrosspost": false,
+        "stories": {
+          "enabled": false
+        },
         "_dropKeys": [
           "redditSr"
         ]
