@@ -305,8 +305,52 @@
       "to": "assets/hero/popechat/pc03-peters-square-from-dome-600.webp"
     },
     {
-      "from": "hub/site/assets/feat/808chat/hi02-haleakala-dawn-1600.jpg",
-      "to": "assets/feat/808chat/hi02-haleakala-dawn-1600.jpg"
+      "from": "hub/site/assets/feat/27chat/27-01-record-player-33rpm-1200.jpg",
+      "to": "assets/feat/27chat/27-01-record-player-33rpm-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/311chat/311-01-boston-city-hall-1200.jpg",
+      "to": "assets/feat/311chat/311-01-boston-city-hall-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg",
+      "to": "assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg",
+      "to": "assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/bartchat/bart-01-embarcadero-platform-1200.jpg",
+      "to": "assets/feat/bartchat/bart-01-embarcadero-platform-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.jpg",
+      "to": "assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.jpg",
+      "to": "assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.jpg",
+      "to": "assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.jpg",
+      "to": "assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/gaichat/gai-01-data-center-roof-1200.jpg",
+      "to": "assets/feat/gaichat/gai-01-data-center-roof-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.jpg",
+      "to": "assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.jpg"
+    },
+    {
+      "from": "hub/site/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg",
+      "to": "assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg"
     }
   ],
   "data": [

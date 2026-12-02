@@ -216,13 +216,13 @@ ok('id="hub-feed"' in idx and 'id="hub-rooms"' in idx, 'home: highlights feed + 
 ok('href="%s"' % brand['topicPathPrefix'] in read(os.path.join(SITE, 'about.html')), 'about: links the topic index stub')
 credits = read(os.path.join(SITE, 'credits.html'))
 ok(('Cropped and resized by %s' % brand['legalEntity']) in credits
-   and 'Adaptation licensed' in credits
-   and 'https://creativecommons.org/licenses/by-sa/4.0/' in credits,
-   'credits.html includes Cropped and resized by the legal entity and Adaptation licensed CC BY-SA 4.0')
-ok('Haleakalā' in credits and 'id="hi02-haleakala-dawn"' in credits
-   and 'https://commons.wikimedia.org/wiki/File:Dawn_on_Haleakala_Volcano,_Hawaii.jpg' in credits
-   and 'https://creativecommons.org/licenses/by-sa/4.0/' in credits,
-   'credits.html names Haleakalā and links the Commons file and the license')
+   and credits.count('<article id=') == 12
+   and 'Adaptation licensed' not in credits and 'by-sa' not in credits,
+   'credits.html: 12 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation')
+ok('Haleakalā' in credits and 'id="808-01-haleakala-crater-nps"' in credits
+   and 'https://commons.wikimedia.org/wiki/File:Haleakala_crater_(NPS).jpg' in credits
+   and 'https://www.usa.gov/government-works' in credits and 'ImagePerson' not in credits,
+   'credits.html names Haleakalā and links the NPS public domain Commons file and the US Government works notice')
 ok('href="/credits.html"' in read(os.path.join(SITE, 'about.html')), 'about.html links the photo credits page')
 
 ok('id="hub-rooms"' in read(os.path.join(SITE, 'rooms.html')) and '/hub.js?v=' in read(os.path.join(SITE, 'rooms.html')), 'rooms.html: directory container + hub.js')

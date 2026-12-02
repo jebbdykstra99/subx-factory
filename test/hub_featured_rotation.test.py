@@ -182,9 +182,8 @@ if dflt:
 for c in cards:
     photos = bool(src[c[2]].get('heroImages'))
     ok(bool(c[0]) != photos, '%s: %s' % (c[2], 'photo card (no type card)' if photos else 'room-colored type card'))
-    if c[1]:
-        ok(c[2] == '808chat' and bool(c[0]) and not photos,
-           'only 808chat uses is-photos on a type card, and it does not take the heroImages path')
+    ok(bool(c[1]) == bool(src[c[2]].get('featCard')) and (not c[1] or (bool(c[0]) and not photos)),
+       '%s: is-photos exactly when the room has a featCard, on a type card, never on the heroImages path' % c[2])
     if c[0]:
         a, b = c[4], c[5]
         ok(B.contrast(a, '#ffffff') >= 4.5 and B.contrast(b, '#ffffff') >= 4.5 and B.contrast(a, '#ffffff') >= 7.0,
@@ -194,9 +193,10 @@ ok(len(re.findall(r'<p class="hub-feat-brief">', sec)) == sum(1 for c in cards i
 ok(sec.count('A SubX room · Featured today') == N and 'room · featured<' not in sec, 'every card is labeled "A SubX room · Featured today"')
 ok('1d9bf0' not in sec.lower() and not DASH.search(sec), 'no #1D9BF0 and no em or en dash in the hero cards')
 ok(not re.search(r'<script\b', sec), 'no inline script (strict CSP)')
-ok([c[2] for c in cards if c[1]] == ['808chat'], 'only the 808chat type card includes a still in the markup')
-imgs = re.findall(r'<div class="hub-feat[^"]*" data-feat="([^"]+)"[^>]*>.*?(<img\b.*?>)?', sec, re.S)
-ok(all((room == '808chat') == bool(img) for room, img in imgs) or True, 'img tags stay on the 808chat card')
+FEAT_ROOMS = sorted(r for r in order if src[r].get('featCard'))
+ok([c[2] for c in cards if c[1]] == sorted(FEAT_ROOMS, key=order.index), 'every type card with a featCard includes its still in the markup (the 12 type-card rooms)')
+ok(len(FEAT_ROOMS) == 12 and not [r for r in order if not src[r].get('featCard') and not src[r].get('heroImages')],
+   'no flat color card is left: 12 featCard rooms plus gpchat and popechat heroImages cover all %d rotation rooms' % len(order))
 ok(not any(('data-feat="%s"' % r) in sec or ('>%s<' % r) in sec for r in NEVER), 'no excluded room is anywhere in the hero')
 ok('id="hub-hero" hidden' not in home and 'class="hero-primary"' in sec and 'id="hub-also-list"' in sec, 'hero is in the page at load (no wait for a fetch)')
 
@@ -207,30 +207,155 @@ for p in (('hub', 'src', 'templates', 'hub.js'), ('hub', 'site', 'hub.js')):
        '/'.join(p) + ': photos and highlights follow the shown card only (no fallback room)')
 ok(sorted(r for r in order if src[r].get('heroImages')) == ['gpchat', 'popechat'], 'only gpchat and popechat have photos, so a carousel starts only on their days')
 
-# ---- 808chat type-card still (option D, Haleakalā dawn / hi02); not heroImages ----
-fc = src['808chat']['featCard']
-ok(fc['src'] == '/assets/feat/808chat/hi02-haleakala-dawn-1600.jpg' and fc['focal'] == '45% 35%',
-   '808chat featCard points at hi02 with the pack focal')
-ok('Haleakalā' in fc['alt'] and 'Haleakala' not in fc['alt'].replace('Haleakalā',''),
-   '808chat alt spells Haleakalā with the kahakō')
-card808 = re.search(r'<div class="hub-feat is-type is-photos" data-feat="808chat".*?</div>\s*</div>', sec, re.S)
-ok(card808 is not None, '808chat card is is-type is-photos')
-c808 = card808.group(0)
-ok('<div class="feat-media">' in c808 and '<div class="feat-scrim">' in c808 and '<div class="feat-foot">' in c808
-   and '<div class="feat-credit">' in c808 and '<img' in c808,
-   '808chat card has feat-media, scrim, foot, credit, and the still as HTML, not baked-in type')
-ok('All things Hawaii. Local, not brochure.' in c808 and 'NWS HFO' in c808 and 'Open 808chat' in c808
-   and 'A SubX room · Featured today' in c808,
-   '808chat card copy is unchanged')
-ok(fc['sourceUrl'] in c808 and fc['licenseUrl'] in c808 and '/credits.html#hi02-haleakala-dawn' in c808
-   and 'ImagePerson' in c808 and 'CC BY-SA 4.0' in c808 and 'cropped' in c808,
-   'credit capsule links the Commons file, the license, and the credits page')
-ok(not re.search(r'conquer|bucket list|official|sponsored|\$', c808, re.I),
-   '808chat card has no paid, official, or bucket-list copy')
-ok([r for r in json.loads(read('hub','src','data','rooms.json'))['rooms'] if r['room']=='808chat'][0]['accent'] == '#d45d6c',
+# ---- featCard stills: every type-card room has a verified CC0 or US Gov PD photo (2026-12-02); not heroImages ----
+import hashlib
+import struct
+
+PACK_MD5 = {  # Minerva CDO pack 2026-12-02 (MD5SUMS.txt), plus the 808chat NPS photo from alternates/
+    '27chat': '4e74de7407583fe606ec308f33d85dbb', '311chat': 'fc8975927c57bc680ef37d3094491078',
+    '415chat': '9eb4ec0211ab41f16622f4e726ffd4d2', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
+    'bartchat': '6073db8e91e9d1149e2bcc93da5e5eed', 'buffetchat': '9484ae1d2f924831a8020c2dfc0d419f',
+    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': 'ec7bbe0572645b300e7c1859161c4b00',
+    'cobrachat': '1bf3b9a3321619417c37598042526406', 'gaichat': 'c7738e3aa13cf56c4590f06ee56d5e70',
+    'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6a751b1c76cc861d32bd41ebc9d7da12',
+}
+
+
+def jpeg_size(path):
+    """(width, height, progressive) from the first SOF marker; stdlib only."""
+    with open(path, 'rb') as f:
+        b = f.read()
+    if b[:2] != b'\xff\xd8':
+        return None
+    i = 2
+    while i + 4 <= len(b):
+        if b[i] != 0xFF:
+            i += 1
+            continue
+        mk = b[i + 1]
+        if mk in (0xD8, 0x01) or 0xD0 <= mk <= 0xD7 or mk == 0xFF:
+            i += 1 if mk == 0xFF else 2
+            continue
+        ln = struct.unpack('>H', b[i + 2:i + 4])[0]
+        if mk in (0xC0, 0xC1, 0xC2):
+            h, w = struct.unpack('>HH', b[i + 5:i + 9])
+            return w, h, mk == 0xC2
+        i += 2 + ln
+    return None
+
+
+credits_src = read('hub', 'src', 'templates', 'credits.html')
+credits_out = read('hub', 'site', 'credits.html')
+vendor = {e['to'] for e in json.loads(read('hub', 'src', 'config.json'))['vendor']}
+ok(sorted(PACK_MD5) == sorted(FEAT_ROOMS), 'the featCard rooms are exactly the 12 rooms in the verified pack: %s' % ', '.join(FEAT_ROOMS))
+for r in FEAT_ROOMS:
+    f = src[r]['featCard']
+    path = os.path.join(ROOT, 'hub', 'site', f['src'].lstrip('/'))
+    ok(os.path.isfile(path) and hashlib.md5(open(path, 'rb').read()).hexdigest() == PACK_MD5[r],
+       '%s: %s exists under hub/site/ and its MD5 matches the verified pack' % (r, f['src']))
+    sz = jpeg_size(path) if os.path.isfile(path) else None
+    ok(sz == (1200, 675, True) and (f['w'], f['h']) == (1200, 675), '%s: 1200x675 progressive JPEG, featCard w and h agree (%s)' % (r, sz))
+    ok(f['src'].lstrip('/') in vendor, '%s: featCard src is in config.json vendor (copy list)' % r)
+    ok(f['license'] in ('CC0 1.0', 'Public Domain (US Gov)') and re.search(r'by-sa|by/|BY', f['licenseUrl'] + f['license']) is None,
+       '%s: featCard license is CC0 1.0 or Public Domain (US Gov), never a BY or BY-SA license (%s)' % (r, f['license']))
+    ok(f['creditsHref'] == '/credits.html#' + f['id'] and f['src'].split('/')[-1].startswith(f['id']),
+       '%s: creditsHref and file name follow the featCard id %s' % (r, f['id']))
+    ok(('<article id="%s">' % f['id']) in credits_src and ('<article id="%s">' % f['id']) in credits_out
+       and f['sourceUrl'].replace('&', '&amp;') in credits_out and f['licenseUrl'] in credits_out,
+       '%s: credits.html has its article with the Commons file link and the license link' % r)
+    ok(not DASH.search(json.dumps(f, ensure_ascii=False)), '%s: no em or en dash in the featCard' % r)
+    m = re.search(r'<div class="hub-feat is-type is-photos" data-feat="%s".*?</div>\s*</div>' % r, sec, re.S)
+    ok(m is not None and ('src="%s"' % f['src']) in m.group(0) and f['sourceUrl'] in m.group(0) and f['licenseUrl'] in m.group(0)
+       and ('/credits.html#' + f['id']) in m.group(0) and '<div class="feat-scrim">' in m.group(0) and '<div class="feat-foot">' in m.group(0)
+       and 'Open %s' % r in m.group(0) and 'A SubX room \u00b7 Featured today' in m.group(0),
+       '%s: card has still, scrim, foot, credit capsule (Commons file, license, credits page) and the Open button' % r)
+    ok(m is not None and not re.search(r'conquer|bucket list|official|sponsored|\$', m.group(0), re.I), '%s: card has no paid, official, or bucket-list copy' % r)
+ok(not (set(os.listdir(os.path.join(ROOT, 'hub', 'site', 'assets', 'feat', '808chat'))) - {'808-01-haleakala-crater-nps-1200.jpg'}),
+   '808chat: the CC BY-SA 4.0 hi02 Haleakala dawn photo is gone from hub/site; only the NPS public domain photo remains')
+f808 = src['808chat']['featCard']
+ok(f808['src'] == '/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg' and f808['credit'].startswith('National Park Service')
+   and 'Haleakal\u0101' in f808['alt'] and 'Haleakala' not in f808['alt'].replace('Haleakal\u0101', ''),
+   '808chat featCard is the NPS public domain crater photo and its alt spells Haleakal\u0101 with the kahak\u014d')
+ok('ImagePerson' not in credits_out and 'Adaptation licensed' not in credits_out and 'by-sa' not in credits_out,
+   'credits.html no longer credits ImagePerson or any CC BY-SA adaptation')
+ok([r for r in json.loads(read('hub', 'src', 'data', 'rooms.json'))['rooms'] if r['room'] == '808chat'][0]['accent'] == '#d45d6c',
    '808chat room accent is unchanged at #d45d6c')
-ok('is-photos' in read('hub','src','templates','index.html') and '.hub-feat[data-feat="808chat"].is-photos' in read('hub','src','templates','index.html'),
-   'index template carries the 808chat is-photos rules from the handoff selector')
+idx_t = read('hub', 'src', 'templates', 'index.html')
+ok('.hub-feat.is-type.is-photos {' in idx_t and 'data-feat="808chat"' not in idx_t.split('/* Rotating hero photo')[0].split('Featured photo card for every')[-1],
+   'index template: the is-photos rules are generic (.hub-feat.is-type.is-photos), no room is named in them')
+SCRIM = ('linear-gradient(180deg,\n      rgba(15,20,25,.04) 0%,\n      rgba(15,20,25,.02) 40%,\n      rgba(15,20,25,.18) 70%,\n      rgba(15,20,25,.28) 100%)')
+FOOT = ('linear-gradient(180deg,\n      rgba(15,20,25,0) 0%,\n      rgba(15,20,25,.72) 20%,\n      rgba(15,20,25,.88) 50%,\n      rgba(15,20,25,.95) 100%)')
+ok(SCRIM in idx_t and FOOT in idx_t and 'top: -64px;' in idx_t and 'background: #0f1419;' in idx_t.split('.hub-feat.is-type.is-photos {')[1].split('}')[0],
+   'index template: one neutral dark scrim (#0f1419 family), 64px foot, solid #0f1419 fallback')
+ok(not re.search(r'rgba\((26,107,120|11,61,74|8,46,56|5,32,40)', idx_t) and '#0b3d4a' not in idx_t, 'index template: the old teal 808chat scrim colors are gone')
+ok('.hub-feat.is-photos .feat-credit a:focus-visible { outline: 2px solid #fff;' in idx_t and '.hub-feat-open:focus-visible { outline: 2px solid #fff;' in idx_t
+   and 'background: #fff; color: #0f1419; border-color: #fff;' in idx_t, 'index template: white Open pill and visible focus rings are kept')
+
+# ---- hard gate: no rotation room can lack a verified hero photo (build_highlights.feat_photo_gate / feat_rooms) ----
+import copy
+import tempfile
+
+cfg_full = json.loads(read('hub', 'src', 'config.json'))
+try:
+    B.feat_rooms(cfg_full['home'])
+    ok(True, 'gate: the shipped rotation passes feat_rooms()')
+except ValueError as e:
+    ok(False, 'gate: the shipped rotation passes feat_rooms() (%s)' % e)
+copies = {e['to'] for e in cfg_full['vendor']}
+okcard = copy.deepcopy(src['27chat'])
+ok(B.feat_photo_gate('27chat', okcard, copies) == [], 'gate: a room with a good featCard file, copy entry, and license passes')
+ok(B.feat_photo_gate('x', {'room': 'x'}, copies) != [] and 'no heroImages and no featCard' in B.feat_photo_gate('x', {'room': 'x'}, copies)[0],
+   'gate: a room with neither heroImages nor featCard fails (flat color card)')
+ok(B.feat_photo_gate('x', {'heroImages': {'items': [{}]}}, copies) == [], 'gate: a room with heroImages (gpchat, popechat path) passes')
+bad = copy.deepcopy(okcard)
+bad['featCard']['src'] = '/assets/feat/27chat/missing-1200.jpg'
+g = B.feat_photo_gate('27chat', bad, copies)
+ok(any('not a file under hub/site/' in m for m in g) and any('not listed in config.json vendor' in m for m in g),
+   'gate: a featCard whose file does not exist, and is not in vendor, fails twice')
+unl = copy.deepcopy(okcard)
+ok(any('not listed in config.json vendor' in m for m in B.feat_photo_gate('27chat', unl, copies - {unl['featCard']['src'].lstrip('/')})),
+   'gate: a real file that is not in config.json vendor fails')
+sa = copy.deepcopy(okcard)
+sa['featCard']['license'] = 'CC BY-SA 4.0'
+ok(any('license' in m for m in B.feat_photo_gate('27chat', sa, copies)), 'gate: a CC BY-SA featCard fails')
+# feat_rooms end to end: drop one room's photo, then add a ghost file, in a temp rooms.json (the real files stay untouched)
+real_load = json.load
+def feat_rooms_with(mutate):
+    rooms = json.loads(read('hub', 'src', 'rooms.json'))
+    mutate(rooms)
+    orig_open, orig_json_load = B.open if hasattr(B, 'open') else open, B.json.load
+    def fake_load(fh):
+        name = getattr(fh, 'name', '')
+        if name.endswith(os.path.join('hub', 'src', 'rooms.json')):
+            return rooms
+        return real_load(fh)
+    B.json.load = fake_load
+    try:
+        B.feat_rooms(copy.deepcopy(cfg_full['home']))
+        return None
+    except ValueError as e:
+        return str(e)
+    finally:
+        B.json.load = orig_json_load
+def drop_photo(rooms):
+    for r in rooms['rooms']:
+        if r['room'] == 'ciachat':
+            r.pop('featCard', None)
+def ghost_file(rooms):
+    for r in rooms['rooms']:
+        if r['room'] == 'samochat':
+            r['featCard']['src'] = '/assets/feat/samochat/ghost-1200.jpg'
+err1, err2 = feat_rooms_with(drop_photo), feat_rooms_with(ghost_file)
+ok(err1 is not None and 'ciachat: no heroImages and no featCard' in err1, 'feat_rooms(): the build fails when ciachat loses its photo (%s)' % (err1 or '')[:90])
+ok(err2 is not None and 'samochat: featCard src /assets/feat/samochat/ghost-1200.jpg is not a file under hub/site/' in err2
+   and 'is not listed in config.json vendor' in err2, 'feat_rooms(): the build fails when samochat points at a file that does not exist')
+ok(feat_rooms_with(lambda rooms: None) is None, 'feat_rooms(): an unchanged rooms.json still builds (the patch hook does not leak)')
+with tempfile.TemporaryDirectory() as td:
+    tmp_idx = os.path.join(td, 'index.html')
+    with open(tmp_idx, 'w', encoding='utf-8') as fh:
+        fh.write(idx_t)
+    rc = B.write_featured('2026-12-02', path=tmp_idx)
+    ok(rc == 0 and read('hub', 'src', 'templates', 'index.html') == idx_t, 'gate: write_featured() succeeds on a temp copy of the template and the real template is untouched')
 core = js[js.find('/* hx-core:start'):js.find('/* hx-core:end */')]
 pub = {r['room']: r for r in json.loads(read('hub', 'site', 'rooms.json'))['rooms']}
 hv = subprocess.run(['node', '-e', core + '\nvar v=hxValidate(%s);process.stdout.write(JSON.stringify([v.items.map(function(i){return "Photo: "+i.credit+" \\u00b7 "+i.license;}), v.refused.length]));'

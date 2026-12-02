@@ -528,6 +528,38 @@ def _feat_card(raw):
     return out, None
 
 
+# Hard gate (2026-12-02): no room in featured_rotation.rooms may ship a flat color rectangle. Every rotation room needs
+# a verified photo: a heroImages set (gpchat, popechat) or a featCard still. A featCard still must be a file under
+# hub/site/, listed in config.json "vendor" (the file copy list, so a render ships it), and licensed CC0 1.0 or Public Domain (US Gov)
+# (Portia's Dec 2 bar for featCard stills). A missing photo, file or copy entry fails the build.
+FEAT_CARD_LICENSES = ('CC0 1.0', 'Public Domain (US Gov)')
+SITE = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'hub', 'site')
+
+
+def _copy_targets():
+    cfg = json.load(open(os.path.join(HERE, 'config.json'), encoding='utf-8'))
+    return {str(e.get('to', '')) for e in (cfg.get('vendor') or []) if isinstance(e, dict)}
+
+
+def feat_photo_gate(rid, s, copies, site=None):
+    """Return a list of problems that stop room `rid` (a rooms.json entry `s`) from having a verified hero photo."""
+    site = site or SITE
+    fc = s.get('featCard')
+    if not s.get('heroImages') and not fc:
+        return ['%s: no heroImages and no featCard (a flat color card is not allowed in the rotation)' % rid]
+    out = []
+    if isinstance(fc, dict):
+        src = fc.get('src') if isinstance(fc.get('src'), str) else ''
+        rel = src.lstrip('/')
+        if not src or not os.path.isfile(os.path.join(site, rel)):
+            out.append('%s: featCard src %s is not a file under hub/site/' % (rid, src or '(missing)'))
+        if not src or rel not in copies:
+            out.append('%s: featCard src %s is not listed in config.json vendor (the copy list)' % (rid, src or '(missing)'))
+        if fc.get('license') not in FEAT_CARD_LICENSES:
+            out.append('%s: featCard license %r is not one of %s' % (rid, fc.get('license'), ' or '.join(FEAT_CARD_LICENSES)))
+    return out
+
+
 def feat_rooms(cfg_home=None):
     """The effective rotation: allowlisted rooms that are live and listed, with their card data. Raises on a bad allowlist."""
     if cfg_home is None:
@@ -554,6 +586,7 @@ def feat_rooms(cfg_home=None):
     src = {r['room']: r for r in json.load(open(os.path.join(HERE, 'rooms.json'), encoding='utf-8'))['rooms']}
     data = {r['room']: r for r in json.load(open(os.path.join(DATA, 'rooms.json'), encoding='utf-8'))['rooms']}
     briefs = fr.get('briefs') or {}
+    copies = _copy_targets()
     out, skipped = [], []
     for rid in allow:
         s = src.get(rid)
@@ -561,6 +594,7 @@ def feat_rooms(cfg_home=None):
             errs.append('%s: bad room id' % rid); continue
         if not s or s.get('status') != 'live' or not s.get('highlights') or s.get('partner') or feat_excluded(rid, s.get('name')):
             errs.append('%s: not a live, public, unheld room in rooms.json' % rid); continue
+        errs.extend(feat_photo_gate(rid, s, copies))
         d = data.get(rid)
         if not d or not d.get('domain'):
             skipped.append(rid); continue  # not in the last data build (unreachable or switched off): left out, not guessed
