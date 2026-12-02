@@ -1,7 +1,7 @@
 {
   "version": "v1.2.12",
   "immutable": true,
-  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row; Wave 3 WCAG 2.2 AA: rem type scale with a 13px floor, AA muted, input border, avatar and focus tokens, rooms.json accent ink and fill, 24px targets, skip link). styles.css and factory-md.js were updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes.",
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row; Wave 3 WCAG 2.2 AA: rem type scale with a 13px floor, AA muted, input border, avatar and focus tokens, rooms.json accent ink and fill, 24px targets, skip link). styles.css and factory-md.js were updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes. Wave 4 PR B adds factory-dwell.js (first-party page measurement; off unless site.dwell is true) in place, same as Wave 3 did for styles.css.",
   "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
   "sourcePath": "factory/",
   "url": {
@@ -49,6 +49,11 @@
       "bytes": 46874,
       "sha256": "28d87f1c20f4d7e1c067b112c811344f247ca5a6c759603d5bf5da94ef28bd72",
       "integrity": "sha384-Jr4icOJoNJVA5aIH090dUDRJYxIgMWbLwye8Amk7d6WayjZF6oAHVLlZ2K4+Ij2g"
+    },
+    "factory-dwell.js": {
+      "bytes": 5129,
+      "sha256": "0073fce27976f98d618c0852b6f9c50b2774cdf56fbc6fdaac32a4cd273a9ec3",
+      "integrity": "sha384-ta5nJiLiqCKMMLtnD244U2slEFOzcz0KmMojXkHC+vWeO+yEiunVf2SLN0u7jPCd"
     }
   }
 }
