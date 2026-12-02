@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "subx-spinup-incoming/1",
+  "title": "SubX spin-up incoming domain list",
+  "description": "Shape of the owner's domain list as read by tools/spinup_ingest.py. A CSV with the same column names compiles to this shape (one entry per row, empty cell = key absent, booleans spelled true or false, theme colors as the four accent columns). No domain name is committed in this file. Held or legal-review names never go in the list; pass them off-repo with --exclusions. The validator in tools/spinup_ingest.py supports only the keywords used below (see test/spinup_ingest.test.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "entries"],
+  "properties": {
+    "version": {"type": "integer", "minimum": 1, "maximum": 1},
+    "note": {"type": "string", "maxLength": 400},
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "$defs": {
+    "hex": {"type": "string", "pattern": "#[0-9a-f]{6}"},
+    "theme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accentLight", "accentDark", "accentFill", "accentOn"],
+      "properties": {
+        "accentLight": {"$ref": "#/$defs/hex"},
+        "accentDark": {"$ref": "#/$defs/hex"},
+        "accentFill": {"$ref": "#/$defs/hex"},
+        "accentOn": {"$ref": "#/$defs/hex"}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["domain", "mode"],
+      "properties": {
+        "domain": {"type": "string", "minLength": 4, "maxLength": 253, "pattern": "[a-z0-9][a-z0-9.-]*[a-z0-9]"},
+        "mode": {"type": "string", "enum": ["room", "doorway", "parked"]},
+        "room": {"type": "string", "pattern": "[a-z0-9]{3,40}"},
+        "siteId": {"type": "string", "pattern": "[a-z0-9]{3,40}"},
+        "accountsOpen": {"type": "boolean"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 40},
+        "tagline": {"type": "string", "minLength": 1, "maxLength": 140},
+        "preview": {"type": "boolean"},
+        "minAge": {"type": "integer", "enum": [18, 21]},
+        "theme": {"$ref": "#/$defs/theme"},
+        "topic": {"type": "string", "minLength": 3, "maxLength": 48},
+        "cluster": {"type": "string", "pattern": "[A-Za-z0-9][A-Za-z0-9-]{0,15}"},
+        "order": {"type": "integer", "minimum": 1, "maximum": 100000},
+        "featCard": {"$ref": "#/$defs/featCard"}
+      }
+    },
+    "featCard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "src", "w", "h", "alt"],
+      "properties": {
+        "id": {"type": "string", "pattern": "[a-z0-9][a-z0-9-]{2,63}"},
+        "src": {"type": "string", "pattern": "/assets/feat/[a-z0-9]{3,40}/[a-z0-9][a-z0-9-]{2,80}\\.jpg"},
+        "w": {"type": "integer", "minimum": 600, "maximum": 4000},
+        "h": {"type": "integer", "minimum": 300, "maximum": 4000},
+        "focal": {"type": "string", "pattern": "[0-9]{1,3}% [0-9]{1,3}%"},
+        "alt": {"type": "string", "minLength": 10, "maxLength": 300}
+      }
+    }
+  }
+}

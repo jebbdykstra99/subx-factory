@@ -55,3 +55,10 @@ Released doorways (Juno, 2026-11-03): six names came back from the PR #37 hold a
 carnival-celebrations and crunk-music rows carry `approvalPrereq: "trademark-check"`. While that field is present,
 `tools/topic_status.approved()` returns false, so the topic can reach eligible but never active, until a one-line
 Trademark Agent check clears it and the field is removed in a reviewed commit.
+
+## Spin-up tooling for the ~150-domain rollout
+
+`tools/spinup_ingest.py` (validate an incoming list and print a plan), `tools/scaffold_room.py` (build and check room checkouts from
+a plan, dry run by default) and `tools/spinup_checklist.py` (print the per-room go-live checklist) are documented in
+`spinup/ROOM_SPINUP.md`. The list shape is `spinup/incoming.schema.json`. They read local files only and write nothing unless asked,
+and no domain names are committed with them. Tests: `test/spinup_ingest.test.py` and `test/scaffold_room.test.py`.
