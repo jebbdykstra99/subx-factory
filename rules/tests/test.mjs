@@ -2,6 +2,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import fs from 'fs';
+import { seedAllowed } from './seed_allowed.mjs';
 const FV = firebase.firestore.FieldValue, TS = firebase.firestore.Timestamp;
 const ADMIN = 'o774wL9hUVSi19EkDCgLqQomP8i2';
 const env = await initializeTestEnvironment({ projectId: 'demo-subx-guard',
@@ -16,7 +17,9 @@ async function guardedPost(d, uid, data, prev) {
   b.set(ref, data);
   const today = utcDay();
   const sameDay = prev && prev.day && prev.day.isEqual(today);
-  b.set(d.collection('rateLimits').doc(uid), { lastPostAt: FV.serverTimestamp(), day: today, dayCount: sameDay ? FV.increment(1) : 1 }, { merge: true });
+  // burstStart/burstCount: the v2 burst cap (rateLimits burstOk) needs them on every post; a fresh window here.
+  b.set(d.collection('rateLimits').doc(uid), { lastPostAt: FV.serverTimestamp(), day: today, dayCount: sameDay ? FV.increment(1) : 1,
+    burstStart: FV.serverTimestamp(), burstCount: 1 }, { merge: true });
   await b.commit(); return ref;
 }
 const results = []; let failN = 0;
@@ -27,6 +30,7 @@ async function t(name, p) { try { await p; results.push('PASS ' + name); } catch
 const seed = async (fn) => env.withSecurityRulesDisabled(async (c) => fn(c.firestore()));
 
 await env.clearFirestore();
+await seedAllowed(env); // room allowlist: config/allowedSites/sites/{siteId} (rules fail closed without it)
 await seed(async (s) => { await s.doc('posts/p1').set({ siteId: 'gpchat', authorUid: 'u9', text: 'parent', replyCount: 0, likes: {}, createdAt: TS.now() });
   await s.doc('posts/p27').set({ siteId: '27chat', authorUid: 'u9', text: 'other room', replyCount: 0, likes: {}, createdAt: TS.now() }); });
 

@@ -6,6 +6,7 @@ import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebas
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import fs from 'fs';
+import { seedAllowed } from './seed_allowed.mjs';
 const FV = firebase.firestore.FieldValue, TS = firebase.firestore.Timestamp;
 const env = await initializeTestEnvironment({ projectId: 'demo-subx-hub',
   firestore: { rules: fs.readFileSync(process.env.RULES, 'utf8'), host: '127.0.0.1', port: 8080 } });
@@ -20,6 +21,7 @@ async function t(name, p) { try { await p; results.push('PASS ' + name); } catch
 const hub = (p) => (HUB ? assertSucceeds(p) : assertFails(p));
 const hubDm = (p) => (HUB && DM_ON ? assertSucceeds(p) : assertFails(p));
 await env.clearFirestore();
+await seedAllowed(env); // room allowlist; the hub id 'subx' is never in it (hubSite() covers the hub)
 await env.withSecurityRulesDisabled(async (c) => { const s = c.firestore();
   await s.doc('posts/p1').set({ siteId: 'gpchat', authorUid: 'u9', text: 'parent', replyCount: 0, likes: {}, createdAt: TS.now() });
   await s.doc('posts/upsetH').set({ siteId: 'upsetchat', authorUid: 'u9', text: 'Truman 303', likes: {}, createdAt: TS.now() });
