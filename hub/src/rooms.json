@@ -10,7 +10,21 @@
    "tagline": "The work didn’t stop.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "27-01-record-player-33rpm",
+    "src": "/assets/feat/27chat/27-01-record-player-33rpm-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 45%",
+    "alt": "A black vinyl record spinning on a turntable, with the tonearm and stylus resting on the grooves and a red label at the center.",
+    "credit": "The People's Internet via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Record_Player_33RPM.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#27-01-record-player-33rpm"
+   }
   },
   {
    "room": "311chat",
@@ -20,7 +34,21 @@
    "tagline": "Non-emergency city help. Find your 311.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "311-01-boston-city-hall",
+    "src": "/assets/feat/311chat/311-01-boston-city-hall-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "55% 45%",
+    "alt": "Black and white view of Boston City Hall, a tiered concrete civic building with a brick plaza and a few trees at street level.",
+    "credit": "William Lebovich, Historic American Buildings Survey, National Park Service, via Library of Congress",
+    "license": "Public Domain (US Gov)",
+    "licenseUrl": "https://www.usa.gov/government-works",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1981_BostonCityHall_byLebovich8_HABS_MA1176.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#311-01-boston-city-hall"
+   }
   },
   {
    "room": "415chat",
@@ -30,7 +58,21 @@
    "tagline": "San Francisco, talking.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "415-01-golden-gate-from-marin-headlands",
+    "src": "/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 45%",
+    "alt": "The Golden Gate Bridge and the San Francisco skyline in the distance, seen across the bay from the green Marin Headlands.",
+    "credit": "National Park Service Digital Image Archives, Golden Gate National Recreation Area, via Wikimedia Commons",
+    "license": "Public Domain (US Gov)",
+    "licenseUrl": "https://www.usa.gov/government-works",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golden_Gate_National_Recreation_Area_GOGA1725.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#415-01-golden-gate-from-marin-headlands"
+   }
   },
   {
    "room": "808chat",
@@ -42,18 +84,18 @@
    "highlights": true,
    "suggest": true,
    "featCard": {
-    "id": "hi02-haleakala-dawn",
-    "src": "/assets/feat/808chat/hi02-haleakala-dawn-1600.jpg",
-    "w": 1600,
-    "h": 1064,
-    "focal": "45% 35%",
-    "alt": "Early morning light across the crater of Haleakalā on Maui, with red cinder slopes in the foreground and clouds on the horizon.",
-    "credit": "ImagePerson",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dawn_on_Haleakala_Volcano,_Hawaii.jpg",
+    "id": "808-01-haleakala-crater-nps",
+    "src": "/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 40%",
+    "alt": "View across Haleakalā Crater on Maui from the rim, with a wide dark lava field below, rust-colored cinder cones and ridges beyond, and shrubs and lava rock in the foreground.",
+    "credit": "National Park Service via Wikimedia Commons",
+    "license": "Public Domain (US Gov)",
+    "licenseUrl": "https://www.usa.gov/government-works",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Haleakala_crater_(NPS).jpg",
     "modified": "cropped",
-    "creditsHref": "/credits.html#hi02-haleakala-dawn"
+    "creditsHref": "/credits.html#808-01-haleakala-crater-nps"
    }
   },
   {
@@ -97,7 +139,21 @@
    "tagline": "Nothing but BART.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "bart-01-embarcadero-platform",
+    "src": "/assets/feat/bartchat/bart-01-embarcadero-platform-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 55%",
+    "alt": "An empty subway platform at Embarcadero station with a stone floor, yellow edge strips and a bench at the center under low ceilings.",
+    "credit": "Kace Rodriguez via Unsplash and Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BART_platform_at_Embarcadero_station,_April_2016.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#bart-01-embarcadero-platform"
+   }
   },
   {
    "room": "behindtheblackwall",
@@ -139,7 +195,21 @@
    "tagline": "The plate never ends.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "buffet-01-salad-bar-cibus",
+    "src": "/assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 50%",
+    "alt": "A glass-fronted salad bar packed with colorful trays of vegetables, beans, pickles and salads, each with a small yellow label.",
+    "credit": "Andy Li via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Salad_bar_at_Cibus,_London_2026-09-22.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#buffet-01-salad-bar-cibus"
+   }
   },
   {
    "room": "buffettchat",
@@ -149,7 +219,21 @@
    "tagline": "The Oracle still talks.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "buffett-01-joslyn-art-museum",
+    "src": "/assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 50%",
+    "alt": "The pale stone entrance and glass pavilion of the Joslyn Art Museum in Omaha, with a green lawn and winding path under a blue sky.",
+    "credit": "Bubudu57 via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Joslyn_Art_Museum_2024.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#buffett-01-joslyn-art-museum"
+   }
   },
   {
    "room": "ciachat",
@@ -159,7 +243,21 @@
    "tagline": "FOIA, not fanfic.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "cia-01-original-headquarters-dusk",
+    "src": "/assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 50%",
+    "alt": "The Original Headquarters Building of the Central Intelligence Agency at dusk, its lit entrance canopy glowing under a deep blue sky.",
+    "credit": "Central Intelligence Agency via Wikimedia Commons",
+    "license": "Public Domain (US Gov)",
+    "licenseUrl": "https://www.usa.gov/government-works",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Original_Headquarters_Building_(OHB)_-_Flickr_-_The_Central_Intelligence_Agency_(1).jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#cia-01-original-headquarters-dusk"
+   }
   },
   {
    "room": "cobrachat",
@@ -169,7 +267,21 @@
    "tagline": "Hoods up.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "cobra-01-egyptian-cobra-hood",
+    "src": "/assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "55% 50%",
+    "alt": "An Egyptian cobra rearing up with its hood spread above its coiled body on a paved surface.",
+    "credit": "safaritravelplus via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Egyptian_Cobra_Snake.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#cobra-01-egyptian-cobra-hood"
+   }
   },
   {
    "room": "gaichat",
@@ -179,7 +291,21 @@
    "tagline": "Tools, not oracles.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "gai-01-data-center-roof",
+    "src": "/assets/feat/gaichat/gai-01-data-center-roof-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 50%",
+    "alt": "An aerial view of a data center roof with long rows of cooling units and equipment lit by small floodlights.",
+    "credit": "Rsparks3 via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Data_center_roof.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#gai-01-data-center-roof"
+   }
   },
   {
    "room": "gpchat",
@@ -389,7 +515,21 @@
    "tagline": "The room, not the funnel.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "recruit-01-jefferson-building-sunset",
+    "src": "/assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 62%",
+    "alt": "The dome and roofline of the Library of Congress Jefferson Building in silhouette beneath pink and purple sunset clouds.",
+    "credit": "Shawn Miller, Library of Congress",
+    "license": "Public Domain (US Gov)",
+    "licenseUrl": "https://www.usa.gov/government-works",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Jefferson_Building_at_sunset,_July_18,_2024.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#recruit-01-jefferson-building-sunset"
+   }
   },
   {
    "room": "samochat",
@@ -399,7 +539,21 @@
    "tagline": "Santa Monica, talking.",
    "status": "live",
    "highlights": true,
-   "suggest": true
+   "suggest": true,
+   "featCard": {
+    "id": "samo-01-bay-and-mountains-palisades-park",
+    "src": "/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg",
+    "w": 1200,
+    "h": 675,
+    "focal": "50% 45%",
+    "alt": "Santa Monica beach and the bay seen from Palisades Park, with palm trees, ocean-side greenery and the Santa Monica Mountains under a bright sky.",
+    "credit": "Z3lvs via Wikimedia Commons",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Santa_Monica_Bay_and_the_Santa_Monica_Mountains_from_Palisades_Park,_California.jpg",
+    "modified": "cropped",
+    "creditsHref": "/credits.html#samo-01-bay-and-mountains-palisades-park"
+   }
   }
  ],
  "featuredRooms": [
