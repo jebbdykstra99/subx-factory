@@ -52,6 +52,8 @@ jobs:
         run: python3 test/byline_allow.test.py
       - name: Topics layer (seed + schema, slug rules, activity rule, hybrid domain config; dry run only)
         run: python3 tools/topics_seed.py --check && python3 tools/topic_domains.py --check && python3 test/topics.test.py
+      - name: Spin-up room tooling (ingest, scaffold, checklist; synthetic .example names and temp dirs only, no repo writes)
+        run: python3 test/spinup_ingest.test.py && python3 test/scaffold_room.test.py
       - name: Spin-up dry run (site.json for the candidate domains; temp dir only, drift --strict + domain validator)
         run: python3 tools/spinup_render.py --check && python3 test/spinup.test.py
       - name: Room allowlist seed (dry run by default, 26 siteIds, never subx, --apply guards, no hardcoded rules list)
