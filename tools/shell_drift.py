@@ -88,7 +88,7 @@ PRE_RE = re.compile(r'^https://cdn\.jsdelivr\.net/gh/jebbdykstra99/subx-factory@
 FIREBASE_RE = re.compile(r'^https://www\.gstatic\.com/firebasejs/10\.12\.2/firebase-[a-z-]+-compat\.js$')
 EMOJI_RE = re.compile(r'^https://cdn\.jsdelivr\.net/npm/emoji-picker-element@([^/]+)/index\.js$')
 EXACT_VER = re.compile(r'^\d+\.\d+\.\d+$')
-SHELL_FILES = ('factory.js', 'factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-md.js', 'factory-more.js', 'factory-signin.js')
+SHELL_FILES = ('factory.js', 'factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-md.js', 'factory-more.js', 'factory-dwell.js', 'factory-signin.js')
 DATA_TYPES = ('application/ld+json', 'application/json', 'text/template', 'text/x-template')
 JS_TYPES = ('', 'text/javascript', 'application/javascript', 'module', 'text/ecmascript', 'application/ecmascript')
 # a <script> inside these never runs as a page script (template/noscript content, raw text, foreign content)

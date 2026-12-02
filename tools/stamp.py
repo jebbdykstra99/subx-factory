@@ -14,6 +14,8 @@ Writes (inside --repo-dir, never pushes, never touches git history):
                           (opt-in files load before factory.js; index.html gets/loses their <script> tags to match)
   factory-md.js         = factory/factory-md.js, always, immediately after factory.js
   factory-more.js       = factory/factory-more.js, always, after factory-md.js (Show more on every feed)
+  factory-dwell.js      = factory/factory-dwell.js, always, after factory-more.js. Does nothing unless site.json sets dwell: true
+                          (default off) and never runs under Global Privacy Control. First-party page measurement, one beacon.
   factory-shell.css     = factory/styles.css, always, linked after styles.css
   index.html            = factory.js?v=N+1, and site.json?v=M+1 (preload + every data-site) when site.json changes
   site.json             = deep-merge of rooms.json features / skin / sitePatch (room copy moves out of JS),
@@ -44,7 +46,7 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 def rd(p): return open(p, 'rb').read()
 def fns(src): return [k for k, _ in split(src) if not k.startswith('#')]
 OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-featured.js', 'factory-hero.js')
-ALWAYS_JS = ('factory-md.js', 'factory-more.js')  # after factory.js; every Shared Shell room
+ALWAYS_JS = ('factory-md.js', 'factory-more.js', 'factory-dwell.js')  # after factory.js; every Shared Shell room
 KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS
 GP_FEATURES = ('watchlist', 'topicFollow', 'sessionSeeds')
 
@@ -75,8 +77,8 @@ def wire_optins(idx, need, fv):
     return idx[:m.start()] + tags + idx[m.start():]
 
 def wire_always(idx, fv):
-    """factory-md.js then factory-more.js immediately after the factory.js <script> (same indent, same ?v=)."""
-    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more)\.js[^"]*"[^>]*></script>\n', '', idx)
+    """factory-md.js, factory-more.js, then factory-dwell.js immediately after the factory.js <script> (same indent, same ?v=)."""
+    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more|dwell)\.js[^"]*"[^>]*></script>\n', '', idx)
     m = re.search(r'^([ \t]*<script src="factory\.js\?v=[^"]*"[^>]*></script>\n)', idx, re.M)
     if not m or fv is None: return idx
     indent = re.match(r'[ \t]*', m.group(1)).group(0)
