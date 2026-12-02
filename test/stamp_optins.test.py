@@ -42,4 +42,84 @@ addon_rooms = {'311chat','27chat','415chat','808chat','bartchat','boozechat','bo
 missing = [e['room'] for e in rooms['rooms'] if e['room'] in addon_rooms and 'addon' not in (e.get('allowLoss') or [])]
 ok(not missing, 'v1.2.11 addon rooms list addon in allowLoss' + ((' missing: ' + ', '.join(missing)) if missing else ''))
 
+# ---- Wave 4 PR A: factory-discover.js (right rail), rooms-directory.json, sticky rail, Stories flags ----
+import hashlib, re, subprocess, shutil
+def rd(*p): return open(os.path.join(ROOT, *p), 'rb').read()
+alw3 = S.wire_always('  <script src="factory.js?v=60" data-site="site.json?v=2"></script>\n  <script src="factory-discover.js?v=1"></script>\n', 61)
+ok(alw3.index('factory-md.js') < alw3.index('factory-more.js') < alw3.index('factory-discover.js'), 'wire_always order: md, more, discover')
+ok(alw3.count('factory-discover.js') == 1 and 'factory-discover.js?v=1' not in alw3 and 'factory-discover.js?v=61' in alw3, 'a leftover factory-discover.js tag is replaced, not duplicated')
+ok('factory-discover.js' in S.ALWAYS_JS and 'factory-discover.js' in S.KNOWN_JS, 'factory-discover.js is an always-on file and not an unlisted extra')
+ok(S.DATA_FILES == ('rooms-directory.json',), 'rooms-directory.json is the one stamped data file')
+ok(S.load_release(ROOT, 'v1.2.12')['data']['rooms-directory.json'] == rd('factory', 'rooms-directory.json'), 'load_release carries rooms-directory.json')
+sd = open(os.path.join(ROOT, 'tools', 'shell_drift.py')).read()
+ok("'factory-discover.js'" in re.search(r'^SHELL_FILES = .*$', sd, re.M).group(0), 'shell_drift SHELL_FILES lists factory-discover.js')
+
+core = rd('factory', 'factory.js')
+ok(len(core) == 254995 and hashlib.sha256(core).hexdigest() == '92f1f39d16a17beb25e189e277fd66c118cbb9959db6de430db98d974e0e9915', 'factory.js is untouched (254995 B, sha256 92f1f39d)')
+ok(core == rd('shell', 'v1.2.12', 'factory.js'), 'shell/v1.2.12/factory.js is byte-identical to factory/factory.js')
+ok(rd('factory', 'factory-rail.js') == rd('shell', 'v1.2.12', 'factory-rail.js') and hashlib.sha256(rd('factory', 'factory-rail.js')).hexdigest() == '6bc26e77f6f616db1aed6ce8b64d5b59f54f90ab48531ac0464e804f5cbd64f0', 'factory-rail.js is untouched')
+ok(rd('factory', 'styles.css') == rd('shell', 'v1.2.12', 'styles.css'), 'shell/v1.2.12/styles.css is byte-identical to factory/styles.css')
+disc = rd('factory', 'factory-discover.js').decode('utf-8')
+ok(disc.encode('utf-8') == rd('shell', 'v1.2.12', 'factory-discover.js'), 'shell/v1.2.12/factory-discover.js is byte-identical to factory/factory-discover.js')
+ok(all(w not in disc for w in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'sendBeacon', 'AIza')), 'factory-discover.js: no markup parsing, no storage, no beacon, no key')
+ok('http://' not in disc and re.findall(r'https://[a-z0-9.]+', disc) == ['https://subx.it'] * 1 + [], 'factory-discover.js: https://subx.it/rooms.html is the only absolute URL (first party)')
+for name in ('factory/factory-discover.js', 'factory/styles.css', 'factory/rooms-directory.json', 'hub/src/data/rooms-directory.json', 'EXCEPTIONS.md'):
+    t = open(os.path.join(ROOT, name), encoding='utf-8').read()
+    ok('\u2014' not in t and '\u2013' not in t, name + ': no em or en dash')
+ok(rd('factory', 'rooms-directory.json') == rd('hub', 'src', 'data', 'rooms-directory.json') == rd('hub', 'site', 'rooms-directory.json'), 'rooms-directory.json is the same bytes in factory/, hub/src/data and hub/site')
+
+dirdoc = json.loads(rd('factory', 'rooms-directory.json'))
+ids = [r['id'] for r in dirdoc['rooms']]
+HOST = re.compile(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
+ok(len(ids) == len(set(ids)) and all(HOST.match(r['domain']) and r['tagline'] and r['topics'] for r in dirdoc['rooms']), 'rooms-directory.json: unique ids, valid hosts, taglines and topics on every row')
+hubrooms = {r['room'] for r in json.load(open(os.path.join(ROOT, 'hub', 'src', 'data', 'rooms.json')))['rooms']}
+ok(set(ids) == hubrooms, 'rooms-directory.json lists exactly the rooms the hub publishes')
+ok(len(rd('factory', 'rooms-directory.json')) < 300 * 160, 'rooms-directory.json stays under 300 B per row at 160 rows')
+
+css = rd('factory', 'styles.css').decode('utf-8')
+ok(re.search(r'html\[data-subx-shell\] \.right-panel \{\s*position: sticky;\s*top: min\(var\(--subx-rail-base, 0px\), var\(--subx-rail-fit, 100vh\)\);\s*bottom: auto !important;\s*align-self: flex-start;\s*height: auto;', css), 'right rail: bottom-anchored sticky (top = min(base, fit), natural height)')
+ok(not re.search(r'\.right-panel\s*\{[^}]*height: 100vh', css), 'no right rail rule pins height: 100vh any more')
+m = re.search(r'@media \(min-width: 1101px\) and \(max-width: 1439\.98px\) \{(.*?)\n\}\n', css, re.S)
+ok(m and 'box-sizing: border-box' in m.group(1) and re.search(r'\.sidebar \{[^}]*padding-left: max\(0\.5rem', m.group(1)) and re.search(r'\.sidebar-brand \{[^}]*padding-left: 1\.125rem', m.group(1)), '1101-1439.98px: left rail is border-box with an explicit left inset')
+ok('.subx-disc-link:focus-visible' in css and 'min-height: 44px' in css and 'var(--hover-surface)' in css, 'rail cards: focus ring, 44px rows, whisper hover')
+
+rooms_cfg = json.load(open(os.path.join(ROOT, 'rooms.json')))['rooms']
+flags = {e['room']: (e['sitePatch'].get('stories') or {}).get('enabled') for e in rooms_cfg}
+ok(all(isinstance(v, bool) for v in flags.values()), 'every room sets stories.enabled explicitly (a missing flag means on)')
+ok([k for k, v in flags.items() if v] == ['cobrachat'], 'only cobrachat has Stories on (declared experiment E26)')
+ok('| E26 | cobrachat |' in open(os.path.join(ROOT, 'EXCEPTIONS.md'), encoding='utf-8').read(), 'EXCEPTIONS.md E26 declares the cobrachat Stories experiment')
+
+shell_meta = json.load(open(os.path.join(ROOT, 'shell', 'v1.2.12', 'SHELL.json')))['files']
+ok(shell_meta['factory-discover.js']['sha256'] == hashlib.sha256(disc.encode('utf-8')).hexdigest() and shell_meta['styles.css']['sha256'] == hashlib.sha256(css.encode('utf-8')).hexdigest(), 'SHELL.json hashes match factory-discover.js and styles.css')
+rel_meta = json.load(open(os.path.join(ROOT, 'FACTORY_RELEASE.json')))['optIn']
+ok(rel_meta['factory-discover.js']['sha256'] == shell_meta['factory-discover.js']['sha256'] and rel_meta['rooms-directory.json']['bytes'] == len(rd('factory', 'rooms-directory.json')), 'FACTORY_RELEASE.json lists factory-discover.js and rooms-directory.json')
+
+# factory-discover.js behavior without a browser: ranking over a 150-row directory, and the row validator
+node = shutil.which('node')
+if node:
+    probe = r"""
+const fs = require('fs'), vm = require('vm');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const sb = { window: {location: {hostname: 'buffetchat.com', pathname: '/', search: ''}}, document: {readyState: 'loading', addEventListener() {}} };
+sb.window.window = sb.window; vm.createContext(sb); vm.runInContext(src, sb);
+const D = sb.window.SubxDiscover;
+const rows = [];
+for (let i = 0; i < 150; i++) rows.push({id: 'r' + i, name: 'Room ' + i, domain: 'r' + i + '.example.com', path: '/', tagline: 'Tagline ' + i, topics: i % 7 === 0 ? ['food', 'travel'] : ['other' + (i % 5)], featured: i % 11 === 0});
+rows.push({id: 'buffetchat', name: 'buffetchat', domain: 'buffetchat.com', path: '/', tagline: 'x', topics: ['food', 'travel', 'las-vegas'], featured: false});
+const clean = rows.map(D.validRoom).filter(Boolean);
+const a = D.pickRooms(clean, 'buffetchat.com', 5), b = D.pickRooms(clean, 'buffetchat.com', 5);
+const out = {n: a.length, same: JSON.stringify(a) === JSON.stringify(b), noSelf: a.every(r => r.id !== 'buffetchat'),
+  topicFirst: a.every(r => r.topics.includes('food')), total: clean.length,
+  bad: [D.validRoom({id: 'x', name: 'x', domain: 'evil.com/x', path: '/'}), D.validRoom({id: 'x', name: 'x', domain: 'a.com', path: '//evil.com'}),
+        D.validRoom({id: 'x', name: 'x', domain: 'javascript:alert(1)', path: '/'}), D.validRoom({id: '', name: 'x', domain: 'a.com'}), D.validRoom(null)].every(v => v === null),
+  topicRoom: D.validRoom({id: 't', name: 'T', domain: 'subx.it', path: '/t/soccer/', topics: ['soccer', 'BAD TOPIC']}).topics.join(',')};
+console.log(JSON.stringify(out));
+"""
+    r = subprocess.run([node, '-e', probe, os.path.join(ROOT, 'factory', 'factory-discover.js')], capture_output=True, text=True)
+    res = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    ok(res.get('n') == 5 and res.get('same') and res.get('noSelf') and res.get('topicFirst') and res.get('total') == 151, 'pickRooms: 5 rows from 151, stable, skips the current room, topic matches first (%s)' % (res or r.stderr[-200:]))
+    ok(res.get('bad') is True and res.get('topicRoom') == 'soccer', 'validRoom rejects bad hosts, paths and ids; keeps /t/ rooms under subx.it; drops bad topic slugs')
+else:
+    print('skip factory-discover.js behavior check (no node)')
+
 sys.exit(0 if fails == 0 else 1)

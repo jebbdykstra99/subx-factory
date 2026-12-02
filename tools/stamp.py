@@ -14,6 +14,9 @@ Writes (inside --repo-dir, never pushes, never touches git history):
                           (opt-in files load before factory.js; index.html gets/loses their <script> tags to match)
   factory-md.js         = factory/factory-md.js, always, immediately after factory.js
   factory-more.js       = factory/factory-more.js, always, after factory-md.js (Show more on every feed)
+  factory-discover.js   = factory/factory-discover.js, always, after factory-more.js (right rail: More SubX rooms, Active in
+                          this room, legal footer; bottom-anchored sticky rail)
+  rooms-directory.json  = factory/rooms-directory.json, always, same folder as factory-discover.js (first-party data it reads)
   factory-shell.css     = factory/styles.css, always, linked after styles.css
   index.html            = factory.js?v=N+1, and site.json?v=M+1 (preload + every data-site) when site.json changes
   site.json             = deep-merge of rooms.json features / skin / sitePatch (room copy moves out of JS),
@@ -44,7 +47,8 @@ def sha(b): return hashlib.sha256(b).hexdigest()
 def rd(p): return open(p, 'rb').read()
 def fns(src): return [k for k, _ in split(src) if not k.startswith('#')]
 OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-featured.js', 'factory-hero.js')
-ALWAYS_JS = ('factory-md.js', 'factory-more.js')  # after factory.js; every Shared Shell room
+ALWAYS_JS = ('factory-md.js', 'factory-more.js', 'factory-discover.js')  # after factory.js; every Shared Shell room
+DATA_FILES = ('rooms-directory.json',)  # first-party data an always-on file reads; copied next to it, never a script tag
 KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS
 GP_FEATURES = ('watchlist', 'topicFollow', 'sessionSeeds')
 
@@ -63,6 +67,7 @@ def needed_optins(site):
 def load_release(root, version):
     rel = {'factory': rd(os.path.join(root, 'factory', 'factory.js')), 'version': version, 'optin': {}}
     for f in OPTIN + ALWAYS_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
+    rel['data'] = {f: rd(os.path.join(root, 'factory', f)) for f in DATA_FILES}
     rel['shell_css'] = rd(os.path.join(root, 'factory', 'styles.css'))
     return rel
 
@@ -75,8 +80,8 @@ def wire_optins(idx, need, fv):
     return idx[:m.start()] + tags + idx[m.start():]
 
 def wire_always(idx, fv):
-    """factory-md.js then factory-more.js immediately after the factory.js <script> (same indent, same ?v=)."""
-    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more)\.js[^"]*"[^>]*></script>\n', '', idx)
+    """factory-md.js, factory-more.js, then factory-discover.js immediately after the factory.js <script> (same indent, same ?v=)."""
+    idx = re.sub(r'[ \t]*<script src="factory-(?:md|more|discover)\.js[^"]*"[^>]*></script>\n', '', idx)
     m = re.search(r'^([ \t]*<script src="factory\.js\?v=[^"]*"[^>]*></script>\n)', idx, re.M)
     if not m or fv is None: return idx
     indent = re.match(r'[ \t]*', m.group(1)).group(0)
@@ -175,6 +180,8 @@ def stamp(entry, release, repo, dry):
     if acc and site.get('accounts') == 'closed':
         rep['blockers'].append("site.json accounts:'closed' contradicts rooms.json accountsOpen true (drop the key or set accountsOpen false)")
     deep_merge(new_site, patch)
+    if (site.get('stories') or {}).get('enabled') != (new_site.get('stories') or {}).get('enabled'):
+        rep['changes'].append('stories.enabled %r -> %r (rooms.json sitePatch.stories; EXCEPTIONS.md E26 for the cobrachat experiment)' % ((site.get('stories') or {}).get('enabled'), (new_site.get('stories') or {}).get('enabled')))
     if site.get('accountsOpen') is not acc: rep['changes'].append('accountsOpen %r -> %r (sign-ups %s)' % (site.get('accountsOpen'), acc, 'open' if acc else 'CLOSED'))
     if new_site.get('minAge') != site.get('minAge'): rep['risks'].append('minAge %s -> %s' % (site.get('minAge'), new_site.get('minAge')))
     if ('redditSr' in site) != ('redditSr' in new_site) or site.get('redditCrosspost') != new_site.get('redditCrosspost'): rep['changes'].append('Reddit flags: redditCrosspost:false, redditSr dropped (README lock R8)')
@@ -209,7 +216,7 @@ def stamp(entry, release, repo, dry):
         if needed not in idx: rep['blockers'].append('index.html lacks %s script' % needed)
     styles = rd(os.path.join(repo, 'styles.css')) if os.path.exists(os.path.join(repo, 'styles.css')) else b''
     lock = {'factory': 'jebbdykstra99/subx-factory', 'version': release['version'], 'room': entry['room'], 'siteId': entry['siteId'],
-            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
+            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
                           + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])),
             'keepFiles': entry.get('keepFiles', []), 'exceptions': 'see subx-factory EXCEPTIONS.md',
             'stampedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
@@ -222,6 +229,8 @@ def stamp(entry, release, repo, dry):
             elif os.path.exists(fp): os.remove(fp)
         for f in ALWAYS_JS:
             open(os.path.join(repo, f), 'wb').write(release['optin'][f])
+        for f in DATA_FILES:
+            open(os.path.join(repo, f), 'wb').write(release['data'][f])
         open(os.path.join(repo, 'factory-shell.css'), 'wb').write(release['shell_css'])
         wd = os.path.join(repo, 'assets', 'whomark')
         if wm:

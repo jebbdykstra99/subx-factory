@@ -1,0 +1,22 @@
+{
+  "_doc": "First-party room directory for the More rooms card (factory-discover.js). One row per public room. Fields: id, name, domain (host only), optional path (starts with a slash, for a Topic-Driven Room that lives on the hub domain), tagline, topics (lowercase slugs, matched against the room being viewed), featured. Rooms are ranked by topic overlap, then featured, then a stable daily rotation; the card shows 5. Built to stay under about 300 bytes per row, so 100+ rows are a file the size of a small image. Held, parked-for-privacy and preview-locked rooms are not listed. The See all rooms link falls back to the hub rooms page built into factory-discover.js; an optional hub field (https URL on the hub domain) overrides it.",
+  "version": 1,
+  "updated": "2026-12-02",
+  "rooms": [
+    {"id": "gpchat", "name": "gpchat", "domain": "gpchat.com", "tagline": "Nothing but Grand Prix.", "topics": ["motorsport", "formula-1", "sports"], "featured": true},
+    {"id": "popechat", "name": "popechat", "domain": "popechat.com", "tagline": "Pray. Sing. Meditate.", "topics": ["religion", "catholic", "news"], "featured": true},
+    {"id": "gaichat", "name": "gaichat", "domain": "gaichat.com", "tagline": "Tools, not oracles.", "topics": ["ai", "technology", "tools"], "featured": true},
+    {"id": "27chat", "name": "27chat", "domain": "27chat.com", "tagline": "The work didn’t stop.", "topics": ["music", "history", "culture"], "featured": true},
+    {"id": "415chat", "name": "415chat", "domain": "415chat.com", "tagline": "San Francisco, talking.", "topics": ["san-francisco", "bay-area", "local"], "featured": false},
+    {"id": "samochat", "name": "samochat", "domain": "samochat.com", "tagline": "Santa Monica, talking.", "topics": ["santa-monica", "los-angeles", "local"], "featured": false},
+    {"id": "808chat", "name": "808chat", "domain": "808chat.com", "tagline": "All things Hawaii. Local, not brochure.", "topics": ["hawaii", "travel", "local"], "featured": false},
+    {"id": "bartchat", "name": "bartchat", "domain": "bartchat.com", "tagline": "Nothing but BART.", "topics": ["bay-area", "transit", "local"], "featured": false},
+    {"id": "buffettchat", "name": "buffettchat", "domain": "buffettchat.com", "tagline": "The Oracle still talks.", "topics": ["investing", "finance", "business"], "featured": false},
+    {"id": "recruitchat", "name": "recruitchat", "domain": "recruitchat.com", "tagline": "The room, not the funnel.", "topics": ["jobs", "careers", "work"], "featured": false},
+    {"id": "311chat", "name": "311chat", "domain": "311chat.com", "tagline": "Non-emergency city help. Find your 311.", "topics": ["city-services", "civic", "local"], "featured": false},
+    {"id": "boyfriendchat", "name": "boyfriendchat", "domain": "boyfriendchat.com", "tagline": "His stories. Your table.", "topics": ["relationships", "dating", "lifestyle"], "featured": false},
+    {"id": "buffetchat", "name": "buffetchat", "domain": "buffetchat.com", "tagline": "The plate never ends.", "topics": ["food", "travel", "las-vegas"], "featured": false},
+    {"id": "ciachat", "name": "ciachat", "domain": "ciachat.com", "tagline": "FOIA, not fanfic.", "topics": ["government", "intelligence", "history"], "featured": false},
+    {"id": "cobrachat", "name": "cobrachat", "domain": "cobrachat.com", "tagline": "Hoods up.", "topics": ["animals", "reptiles", "nature"], "featured": false}
+  ]
+}

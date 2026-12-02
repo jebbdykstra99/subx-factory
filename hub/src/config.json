@@ -312,6 +312,7 @@
   "data": [
     "highlights.json",
     "rooms.json",
+    "rooms-directory.json",
     "stories.json"
   ],
   "pages": {

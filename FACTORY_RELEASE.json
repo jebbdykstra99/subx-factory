@@ -10,7 +10,7 @@
     "gpchat_pr31": "jebbdykstra99/gpchat@43a1936 (PR #31 hardened)",
     "split": "build/split.mjs (opt-in files out of the folded single-file build: gp, rail, reports)"
   },
-  "built": "2026-12-01 (MT) cursor/shared-shell-wave3-wcag-typography-2026-12-01 (stacked on Wave 2): WCAG 2.2 AA and x.com-scale type in styles.css (rem tokens: body 1rem / 1.5, nav 1.1875rem, rail and controls 0.9375rem, meta 0.875rem, 0.8125rem floor; Lights Out muted #8b98a5; input borders, avatar pair and focus ring tokens; 24px targets and 44px on coarse pointers; layout guard for the 240px rail), rooms.json accentLight / accentDark / accentFill / accentOn for the 16 non-held rooms, factory-md.js landmarks and ARIA (skip link, main#main, header and level 1 room title, input names, aria-selected / aria-disabled tabs, aria-hidden icons, keyboard profile names, photo alt from the file title), and the subx.it hub (same tokens, skip link, AA status and link ink). Light stays the default everywhere. Core factory.js is unchanged (254995 B, 5 B headroom). Wave 2: Wave 2 design audit fixes in styles.css (WCAG AA accent split, Explore overlap, laptop full width, room title on its own row), rooms.json accent tokens and the boozechat porch prompt, subx.it hub 240/720/320 geometry plus static topic-page legal footer, and a factory-more.js Show more fix so decorate() still finds the post after factory-md.js replaces <p class=\"post-text\"> with <div class=\"post-text\" data-md=\"1\">. Core factory.js is unchanged (254995 B, 5 B headroom). v1.2.12 styles.css and factory-more.js are updated in place; SHELL.json sourceCommit stays 09ab8b46365151c290fd335702dee5578b00ddae until merge restamp.",
+  "built": "2026-12-02 (MT) cursor/shared-shell-wave4-rail-stories-clip-2026-12-02 (PR A, stacked on Wave 3): bottom-anchored sticky right rail in styles.css (inset: auto had reset the rail top, so it scrolled away and left the column blank), factory-discover.js (More SubX rooms from rooms-directory.json, Active in this room, compact legal footer), left rail border-box plus explicit left inset at 1101-1439px, rooms.json sitePatch.stories.enabled false on every room except cobrachat (declared uptake experiment, EXCEPTIONS.md E26). Core factory.js is unchanged (254995 B, 5 B headroom). 2026-12-01 (MT) cursor/shared-shell-wave3-wcag-typography-2026-12-01 (stacked on Wave 2): WCAG 2.2 AA and x.com-scale type in styles.css (rem tokens: body 1rem / 1.5, nav 1.1875rem, rail and controls 0.9375rem, meta 0.875rem, 0.8125rem floor; Lights Out muted #8b98a5; input borders, avatar pair and focus ring tokens; 24px targets and 44px on coarse pointers; layout guard for the 240px rail), rooms.json accentLight / accentDark / accentFill / accentOn for the 16 non-held rooms, factory-md.js landmarks and ARIA (skip link, main#main, header and level 1 room title, input names, aria-selected / aria-disabled tabs, aria-hidden icons, keyboard profile names, photo alt from the file title), and the subx.it hub (same tokens, skip link, AA status and link ink). Light stays the default everywhere. Core factory.js is unchanged (254995 B, 5 B headroom). Wave 2: Wave 2 design audit fixes in styles.css (WCAG AA accent split, Explore overlap, laptop full width, room title on its own row), rooms.json accent tokens and the boozechat porch prompt, subx.it hub 240/720/320 geometry plus static topic-page legal footer, and a factory-more.js Show more fix so decorate() still finds the post after factory-md.js replaces <p class=\"post-text\"> with <div class=\"post-text\" data-md=\"1\">. Core factory.js is unchanged (254995 B, 5 B headroom). v1.2.12 styles.css and factory-more.js are updated in place; SHELL.json sourceCommit stays 09ab8b46365151c290fd335702dee5578b00ddae until merge restamp.",
   "optIn": {
     "factory-gp.js": {
       "sha256": "644698d6945aae4843f658b871997e14e1815791a9d687cfc74d92e8f16b8431",
@@ -53,9 +53,19 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip."
     },
     "styles.css": {
-      "sha256": "28d87f1c20f4d7e1c067b112c811344f247ca5a6c759603d5bf5da94ef28bd72",
-      "bytes": 46874,
+      "sha256": "197d0a264d55d54a963007f32bd3ed16b5ba48bc7908ecfbd9c2025f4f6e1707",
+      "bytes": 51973,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css."
+    },
+    "factory-discover.js": {
+      "sha256": "13f27ef9a785fa4c18a2e87478bcae698e479d7139282ab691362dd898918820",
+      "bytes": 11518,
+      "loadWhen": "Always, after factory.js, factory-md.js and factory-more.js. Fills the right rail: More SubX rooms (reads rooms-directory.json from the same origin), Active in this room, compact legal footer; sets --subx-rail-fit so the rail is bottom-anchored sticky. First party only, no storage, no markup parsing."
+    },
+    "rooms-directory.json": {
+      "sha256": "b9c0499d320d8e3798c6c01b4daef3655eddebdd313306d8b4f418fe0f04dd69",
+      "bytes": 3409,
+      "loadWhen": "Always, copied by tools/stamp.py next to factory-discover.js. First-party data, not a script. Topic-tagged rows for the live SubX rooms; built for 100+ rows."
     }
   },
   "coreBudgetBytes": 255000
