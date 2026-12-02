@@ -2,17 +2,18 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
     // siteIds = each room's site.json "siteId" (the factory.js upload path is posts/<siteId>/<uid>/...).
-    // 2026-10-09 draft: + 311chat and the four wave-four rooms (airlineschat, amachat, atmchat,
-    // behindtheblackwall), which were missing, so image/story uploads there were denied.
     // Same size/type limits as every other room (posts: image/*, < 5 MB; stories: image/* or mp4/webm, < 8 MB).
+    // ALLOWED SITES (2026-12-02): the room list is the Firestore doc config/allowedSites/sites/{siteId}
+    // (seeded by tools/seed_allowed_sites.py; see rules/ALLOWED_SITES.md). Storage takes canonical room ids only
+    // (canonical == siteId), so the short Firestore aliases (airlines, ama, atm, btbw) stay denied here, as before.
+    // Fail closed: a missing doc, allowed != true, or an alias doc denies.
     function factorySiteId(siteId) {
-      return siteId in [
-        'samochat', 'bartchat', '415chat', 'gpchat', '27chat', '808chat',
-        'buffettchat', 'gaichat', 'popechat', 'recruitchat',
-        'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
-        '311chat', 'airlineschat', 'amachat', 'atmchat', 'behindtheblackwall',
-        'faachat', 'upsetchat'
-      ];
+      return siteId is string
+        && siteId.size() > 0
+        && siteId.size() <= 64
+        && firestore.exists(/databases/(default)/documents/config/allowedSites/sites/$(siteId))
+        && firestore.get(/databases/(default)/documents/config/allowedSites/sites/$(siteId)).data.get('allowed', false) == true
+        && firestore.get(/databases/(default)/documents/config/allowedSites/sites/$(siteId)).data.get('canonical', '') == siteId;
     }
     // 2026-10-12 (approved): rooms with uploads OFF. gpchat: no member photo/story uploads
     // (site.json imageUploads false, stories off). Read and own-file delete still work.

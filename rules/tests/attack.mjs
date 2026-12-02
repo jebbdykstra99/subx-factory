@@ -1,7 +1,9 @@
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app'; import 'firebase/compat/firestore'; import fs from 'fs';
+import { seedAllowed } from './seed_allowed.mjs';
 const FV = firebase.firestore.FieldValue, TS = firebase.firestore.Timestamp;
 const env = await initializeTestEnvironment({ projectId: 'demo-subx-atk', firestore: { rules: fs.readFileSync(process.env.RULES, 'utf8'), host: '127.0.0.1', port: 8080 } });
+await seedAllowed(env); // room allowlist, so each attack is judged by its own guard, not by a missing allowlist
 const d = env.authenticatedContext('spammer', { email_verified: true }).firestore();
 const base = (x = {}) => Object.assign({ siteId: 'gpchat', parentId: null, authorUid: 'spammer', authorName: 'Fan', authorHandle: 'fan', text: 'spam', likes: {}, likeCount: 0, replyCount: 0, nestSlug: '', createdAt: FV.serverTimestamp() }, x);
 const out = [];

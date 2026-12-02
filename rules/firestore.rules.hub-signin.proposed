@@ -19,6 +19,8 @@ rules_version = '2';
 // HUB DM TOGGLE (2026-11-04): hubDmOn() is a single-line switch: false (OFF) in firestore.rules.hub-signin.proposed,
 // true (ON) in firestore.rules.hub-signin.proposed.dm-on. It only gates conversations/messages docs with siteId 'subx'.
 // Room DMs (siteId in factorySite()) are allowed by factorySite() alone in both files, so they do not change.
+// ALLOWED SITES (2026-12-02, draft, NOT published): factorySite() reads config/allowedSites/sites/{siteId}.
+// Seed every live siteId and alias with tools/seed_allowed_sites.py --apply BEFORE publishing, or every room fails closed.
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
@@ -37,16 +39,20 @@ service cloud.firestore {
         || d.authorType == 'human'
         || (isAdmin() && d.authorType == 'steward');
     }
-    // Short + long siteId forms used across live skins / posts
+    // ALLOWED SITES (2026-12-02): the room allowlist lives in Firestore, one doc per accepted siteId string
+    // (canonical ids and the short aliases used on live posts): config/allowedSites/sites/{siteId} with allowed == true.
+    // Seeded by tools/seed_allowed_sites.py (Admin SDK only; see rules/ALLOWED_SITES.md). Clients can never read or
+    // write it (match /config/allowedSites below). Fail closed: a missing doc, or allowed != true, denies.
+    // One cached document read per evaluation (same path for exists and get). Never seed the hub id 'subx'.
+    function allowedSiteId(sid) {
+      return sid is string
+        && sid.size() > 0
+        && sid.size() <= 64
+        && exists(/databases/$(database)/documents/config/allowedSites/sites/$(sid))
+        && get(/databases/$(database)/documents/config/allowedSites/sites/$(sid)).data.get('allowed', false) == true;
+    }
     function factorySite(data) {
-      return data.siteId in [
-        'samochat', 'bartchat', '415chat', 'gpchat', '27chat', '808chat',
-        'buffettchat', 'gaichat', 'popechat', 'recruitchat', '311chat',
-        'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
-        'airlines', 'airlineschat', 'ama', 'amachat', 'atm', 'atmchat',
-        'behindtheblackwall', 'btbw',
-        'faachat', 'upsetchat'
-      ];
+      return allowedSiteId(data.siteId);
     }
     // HUB SIGN-IN: the subx.it hub. Accounts and follows; DMs only behind hubDmOn(); never posts or stories.
     function hubSite(data) {
@@ -312,6 +318,14 @@ service cloud.firestore {
     }
     // ===== END PREVIEW-LIFT GUARD helpers =====
 
+    // ALLOWED SITES (2026-12-02): Admin SDK only. No client read, write or delete, admin session included.
+    match /config/allowedSites {
+      allow read, write: if false;
+      match /sites/{siteId} {
+        allow read, write: if false;
+      }
+    }
+
     match /posts/{postId} {
       // AUTOHIDE-ON-REPORT (2026-10-22): list stays open so room feed queries never fail whole-query;
       // single-doc get is denied to non-admin once hides/{siteId}_{postId} exists.
@@ -448,7 +462,7 @@ service cloud.firestore {
     }
 
     // ===== AUTOHIDE-ON-REPORT (2026-10-22) =====
-    // Public hide marker { siteId, postId, reportId, reporterUid, createdAt } — carries NO post text,
+    // Public hide marker { siteId, postId, reportId, reporterUid, createdAt }: carries NO post text,
     // NO media URL, NO reason string. Every client subscribes to hides for its room and strips hidden
     // postIds / parentIds / storyIds before any text or image renders.
     // Created either by admin (CLI / console / mass-hide) or by a verified member in the SAME atomic
@@ -644,7 +658,7 @@ service cloud.firestore {
         || (signedIn() && resource.data.authorUid == request.auth.uid);
     }
 
-    // Factory-wide DMs (was gpchat-only in subx-og) — block-aware
+    // Factory-wide DMs (was gpchat-only in subx-og), block-aware
     match /conversations/{convId} {
       allow read: if signedIn()
         && (!exists(/databases/$(database)/documents/conversations/$(convId))
