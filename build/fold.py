@@ -858,7 +858,10 @@ for css_fn in ['ensureRailCss', 'ensurePreviewLiftCss', 'ensureDmCss', 'ensureEa
     src = src.replace(blk, blk2, 1)
 for ind_fn in ['wireEvents', 'wireComposeToolbar', 'sendDm', 'ensureShareSheet', 'ensureStoriesComposer', 'paintStoryViewer',
                # v1.2.7: pays for the Stories module bytes (whitespace only)
-               'submitStory', 'maybePost', 'applyRoute', 'syncChatChrome', 'renderFeed', 'renderTrends', 'renderFollowingFeed', 'nestRailCards']:
+               'submitStory', 'maybePost', 'applyRoute', 'syncChatChrome', 'renderFeed', 'renderTrends', 'renderFollowingFeed', 'nestRailCards',
+               # 2026-12-03 hybrid badge: pays for the Hybrid pill bytes (whitespace only)
+               'showRailOverlay', 'pickReportReason', 'primeStoryTrayThumbs', 'wirePreviewLift', 'runNestScan', 'initStories',
+               'renderStoriesTray', 'applyNestChrome', 'listenNestPosts']:
     m = re.search(r'  (?:async )?function ' + ind_fn + r'\([^)]*\) \{[\s\S]*?\n  \}\n', src)
     assert m, ind_fn
     blk = m.group(0)
@@ -873,6 +876,13 @@ _sp_new = "    if (post && (post.steward || post.isAdminAuthor)) {\n"
 _sp_drop = "    if (post && post.isAdminAuthor) return '<span class=\"post-steward-pill\">Steward</span>';\n"
 assert src.count(_sp_old) == 1 and src.count(_sp_drop) == 1, 'stewardPillHtml fallback sweep'
 src = src.replace(_sp_old, _sp_new, 1).replace(_sp_drop, '', 1)
+# Hybrid badge (2026-12-03, Jebb t2333u): a post whose stored steward is "hybrid", hybrid is true, or whomark reads
+# "Human + AI" gets its own pill instead of "AI steward \u00b7 SubX". mapLive derives post.hybrid once (steward:'hybrid'
+# is not === true, so those posts rendered no steward pill at all unless the admin wrote them); stewardPillHtml reads it.
+src = ed(src, "      steward: d.steward === true || d.adminSeed === true,\n",
+  "      steward: d.steward === true || d.adminSeed === true,\n      hybrid: d.steward === 'hybrid' || d.hybrid === true || /human\\s*\\+\\s*ai/i.test(d.whomark || ''),\n")
+src = ed(src, "    if (post && (post.steward || post.isAdminAuthor)) {\n",
+  "    if (post && post.hybrid) return '<span class=\"post-steward-pill post-hybrid-pill\" role=\"img\" aria-label=\"WHOMARK Human + AI: human-directed, AI-assisted\" title=\"WHOMARK Human + AI: human-directed, AI-assisted\">Hybrid \u00b7 Human + AI</span>';\n    if (post && (post.steward || post.isAdminAuthor)) {\n")
 # Copy sweep (FACT bar 2026-10-24): no em/en dashes in visible strings. These three come from
 # merge hunks or gpchat functions, so they are swept here instead of in the template.
 for _a, _b in [("<strong>Following \u2014 Soon.</strong>", "<strong>Following: Soon.</strong>"),
