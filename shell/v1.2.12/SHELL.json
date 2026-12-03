@@ -51,9 +51,9 @@
       "integrity": "sha384-LkounIvRQuKTa9kqPgZKY1D5pZlpWbBq6w+zb+CSumw6kL/vgH18iro24M95qykr"
     },
     "styles.css": {
-      "bytes": 51973,
-      "sha256": "197d0a264d55d54a963007f32bd3ed16b5ba48bc7908ecfbd9c2025f4f6e1707",
-      "integrity": "sha384-Eia1s31r5h64LpyqVHWI2OyZP66dlFcNuBTkdhDcm+HYHaYr8I89PR1gs5HF6mwu"
+      "bytes": 54635,
+      "sha256": "9a402439b2985fea087893b35975e3072eea5e30dc994c8a445cb4d10e45e794",
+      "integrity": "sha384-ooGR/pcSIM3B5IcQq1PZFD5Tmy5b6WxYNTkY6dzNelgDqFqg7mlTTtPgMVLo7Hjq"
     }
   }
 }

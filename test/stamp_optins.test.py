@@ -83,6 +83,14 @@ m = re.search(r'@media \(min-width: 1101px\) and \(max-width: 1439\.98px\) \{(.*
 ok(m and 'box-sizing: border-box' in m.group(1) and re.search(r'\.sidebar \{[^}]*padding-left: max\(0\.5rem', m.group(1)) and re.search(r'\.sidebar-brand \{[^}]*padding-left: 1\.125rem', m.group(1)), '1101-1439.98px: left rail is border-box with an explicit left inset')
 ok('.subx-disc-link:focus-visible' in css and 'min-height: 44px' in css and 'var(--hover-surface)' in css, 'rail cards: focus ring, 44px rows, whisper hover')
 
+# Room Brief intro card (rail.overlay) must stay in flow above the discover cards at the sticky widths
+m = re.search(r'/\* A2\. Room Brief intro card.*?\*/\n@media \(min-width: 1101px\) \{(.*?)\n\}\n', css, re.S)
+blk = m.group(1) if m else ''
+ro = re.search(r'\.right-panel > \.rail-overlay \{([^}]*)\}', blk)
+ok(ro and 'position: static' in ro.group(1) and 'order: -1' in ro.group(1) and 'background: transparent !important' in ro.group(1), 'Room Brief intro: in-flow, first in the rail, no scrim at 1101px and up')
+ok('position: absolute' not in blk and 'inset: 0' not in blk and 'rgba(' not in blk, 'Room Brief intro rules add no absolute box, inset: 0 or rgba scrim')
+ok(re.search(r'\.rail-overlay-card \{[^}]*background: var\(--card\);[^}]*color: var\(--text\)', blk), 'Room Brief intro card uses the --card and --text tokens (Light white, Lights Out black)')
+
 rooms_cfg = json.load(open(os.path.join(ROOT, 'rooms.json')))['rooms']
 flags = {e['room']: (e['sitePatch'].get('stories') or {}).get('enabled') for e in rooms_cfg}
 ok(all(isinstance(v, bool) for v in flags.values()), 'every room sets stories.enabled explicitly (a missing flag means on)')
