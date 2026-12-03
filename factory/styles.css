@@ -1526,6 +1526,80 @@ html[data-subx-shell]:has(.preview-banner:not([hidden])) {
   }
 }
 
+/* A2. Room Brief intro card (factory.js appends #rail-overlay to .right-panel for ~7s on the first
+   view of a session, rooms with rail.overlay.enabled: 311chat, 415chat, 808chat, samochat and
+   others). Room styles.css paints it as an absolute inset:0 scrim over the panel, which only
+   worked while the panel was a viewport-high fixed box. The rail is now a sticky box as tall as
+   its content, so the scrim covered More SubX rooms, Active in this room and the legal footer,
+   and the centered card landed on top of them. At the sticky widths the intro card is a plain
+   in-flow card at the top of the rail instead: no scrim, no overlap, same dismiss behavior. */
+@media (min-width: 1101px) {
+  html[data-subx-shell] .right-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    order: -1;
+    flex: 0 0 auto;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px 12px 0;
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none;
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay:focus,
+  html[data-subx-shell] .right-panel > .rail-overlay:focus-visible {
+    outline: none !important;
+  }
+  /* The card uses the same surface tokens as the discover cards, so Light is white and Lights Out
+     is black, and the kicker (accent ink, checked against these surfaces) is readable. Rooms whose
+     styles.css has no overlay rules (808chat) get the same card. */
+  html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-card {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 12px 16px 14px;
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-kicker {
+    margin: 0 0 4px;
+    font-size: 0.8125rem;
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-headline {
+    margin: 0 0 12px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-cta {
+    display: block;
+    box-sizing: border-box;
+    min-height: 32px;
+    text-align: center;
+    text-decoration: none;
+    font-size: 0.8125rem;
+    font-weight: 650;
+    border-radius: 999px;
+    padding: 6px 14px;
+  }
+}
+
 /* B. Rail cards from factory-discover.js: More SubX rooms, Active in this room, legal footer.
    Same tokens as the Room Brief cards, so Light and Lights Out both come from the shell. */
 html[data-subx-shell] .subx-disc {
