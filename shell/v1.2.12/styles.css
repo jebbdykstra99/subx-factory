@@ -566,6 +566,19 @@ html[data-subx-shell] .post-featured-pill {
   flex-shrink: 0;
 }
 
+/* Hybrid (WHOMARK Human + AI) pill, 2026-12-03. Same geometry as the AI steward pill; amber tint so the two read apart.
+   Light: #6b3a00 on #fff4d6 8.59:1, border #a86200 on #fff 4.76:1. Dark: #ffcf66 on #2a1b00 11.45:1, border #b27d1c on #000 5.84:1. */
+html[data-subx-shell] .post-steward-pill.post-hybrid-pill {
+  color: #6b3a00;
+  background: #fff4d6;
+  border: 1px solid #a86200;
+}
+html[data-subx-shell][data-theme="dark"] .post-steward-pill.post-hybrid-pill {
+  color: #ffcf66;
+  background: #2a1b00;
+  border-color: #b27d1c;
+}
+
 /* Steward / WHOMARK stay visible while the body is collapsed */
 .subx-more-collapsed .post-meta,
 .subx-more-collapsed .post-steward-pill,

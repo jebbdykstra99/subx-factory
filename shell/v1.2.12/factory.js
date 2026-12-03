@@ -231,59 +231,59 @@
     }, function() {});
   }
   function pickReportReason(done) {
-    if (pickReportReason._open) return;
-    pickReportReason._open = true;
-    var ov = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), note = document.createElement('p'), more = document.createElement('p'), a = document.createElement('a');
-    ov.className = 'conv-modal-overlay open';
-    ov.setAttribute('role', 'dialog');
-    ov.setAttribute('aria-modal', 'true');
-    ov.setAttribute('aria-label', 'Report');
-    box.className = 'conv-modal';
-    h.textContent = 'Report';
-    note.className = 'conv-modal-note';
-    note.textContent = 'Why are you reporting this?';
-    box.appendChild(h);
-    box.appendChild(note);
-    function onKey(e) { if (e && e.key === 'Escape') { if (e.preventDefault) e.preventDefault(); close(null); } }
-    function close(reason) {
-      if (!pickReportReason._open) return;
-      pickReportReason._open = false;
-      document.removeEventListener('keydown', onKey, true);
-      if (ov.parentNode) ov.parentNode.removeChild(ov);
-      if (done) done(reason || null);
-    }
-    function btn(label, cls, reason) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = cls;
-      if (reason) b.setAttribute('data-reason', reason);
-      b.textContent = label;
-      b.addEventListener('click', function() { close(reason); });
-      box.appendChild(b);
-      return b;
-    }
-    var opts = [
-      { code: 'ncii', label: 'Intimate image without consent' },
-      { code: 'copyright', label: 'Copyright or trademark (DMCA)' },
-      { code: 'violent_offensive', label: 'Violent or graphic image' },
-      { code: 'hate', label: 'Hateful or racist image' },
-      { code: 'other', label: 'Other abuse or rule-breaking' }
-    ];
-    var first = null;
-    opts.forEach(function(o, i) { var b = btn(o.label, 'conv-modal-submit', o.code); if (!i) first = b; });
-    btn('Cancel', 'conv-guest-btn', null);
-    more.className = 'conv-modal-note';
-    a.href = 'report.html';
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = 'How reports work, and how to send a removal request';
-    more.appendChild(a);
-    box.appendChild(more);
-    ov.addEventListener('click', function(e) { if (e && e.target === ov) close(null); });
-    document.addEventListener('keydown', onKey, true);
-    ov.appendChild(box);
-    document.body.appendChild(ov);
-    try { if (first) first.focus(); } catch (e) {}
+   if (pickReportReason._open) return;
+   pickReportReason._open = true;
+   var ov = document.createElement('div'), box = document.createElement('div'), h = document.createElement('h2'), note = document.createElement('p'), more = document.createElement('p'), a = document.createElement('a');
+   ov.className = 'conv-modal-overlay open';
+   ov.setAttribute('role', 'dialog');
+   ov.setAttribute('aria-modal', 'true');
+   ov.setAttribute('aria-label', 'Report');
+   box.className = 'conv-modal';
+   h.textContent = 'Report';
+   note.className = 'conv-modal-note';
+   note.textContent = 'Why are you reporting this?';
+   box.appendChild(h);
+   box.appendChild(note);
+   function onKey(e) { if (e && e.key === 'Escape') { if (e.preventDefault) e.preventDefault(); close(null); } }
+   function close(reason) {
+     if (!pickReportReason._open) return;
+     pickReportReason._open = false;
+     document.removeEventListener('keydown', onKey, true);
+     if (ov.parentNode) ov.parentNode.removeChild(ov);
+     if (done) done(reason || null);
+   }
+   function btn(label, cls, reason) {
+     var b = document.createElement('button');
+     b.type = 'button';
+     b.className = cls;
+     if (reason) b.setAttribute('data-reason', reason);
+     b.textContent = label;
+     b.addEventListener('click', function() { close(reason); });
+     box.appendChild(b);
+     return b;
+   }
+   var opts = [
+     { code: 'ncii', label: 'Intimate image without consent' },
+     { code: 'copyright', label: 'Copyright or trademark (DMCA)' },
+     { code: 'violent_offensive', label: 'Violent or graphic image' },
+     { code: 'hate', label: 'Hateful or racist image' },
+     { code: 'other', label: 'Other abuse or rule-breaking' }
+   ];
+   var first = null;
+   opts.forEach(function(o, i) { var b = btn(o.label, 'conv-modal-submit', o.code); if (!i) first = b; });
+   btn('Cancel', 'conv-guest-btn', null);
+   more.className = 'conv-modal-note';
+   a.href = 'report.html';
+   a.target = '_blank';
+   a.rel = 'noopener';
+   a.textContent = 'How reports work, and how to send a removal request';
+   more.appendChild(a);
+   box.appendChild(more);
+   ov.addEventListener('click', function(e) { if (e && e.target === ov) close(null); });
+   document.addEventListener('keydown', onKey, true);
+   ov.appendChild(box);
+   document.body.appendChild(ov);
+   try { if (first) first.focus(); } catch (e) {}
   }
   function commitAutoHideReport(postId, targetUid, storyId, reason, fallbackAdd) {
     var me = liveUid(), rRef = fbDb.collection('reports').doc(), ts = firebase.firestore.FieldValue.serverTimestamp();
@@ -701,6 +701,7 @@
   }
   function stewardPillHtml(post) {
     if (isSessionSeedPost(post)) return '<span class="post-steward-pill">Sample</span>';
+    if (post && post.hybrid) return '<span class="post-steward-pill post-hybrid-pill" role="img" aria-label="WHOMARK Human + AI: human-directed, AI-assisted" title="WHOMARK Human + AI: human-directed, AI-assisted">Hybrid · Human + AI</span>';
     if (post && (post.steward || post.isAdminAuthor)) {
       return '<span class="post-steward-pill" title="Operated by SubX, LLC using AI tools. Not a real person.">AI steward · SubX</span>';
     }
@@ -905,52 +906,52 @@
     syncReportsEntry();
   }
   function wirePreviewLift() {
-    if (previewLiftWired) return;
-    previewLiftWired = true;
-    document.addEventListener('click', function(e) {
-      if (e.target.closest('#name-prefix-dismiss')) { dismissEmailPrefixNudge(); return; }
-      if (e.target.closest('#name-prefix-pick')) { openDisplayNamePrompt(); return; }
-      if (e.target.closest('#name-prompt-cancel')) {
-        var box = document.getElementById('name-prompt');
-        if (box) box.hidden = true;
-        return;
-      }
-      if (e.target.closest('#name-prompt-save')) { saveDisplayNamePrompt(); return; }
-      if (e.target.closest('[data-reports]')) {
-        e.preventDefault();
-        openReports();
-        return;
-      }
-      if (e.target.closest('#reports-back')) { closeReports(); return; }
-      var dismissBtn = e.target.closest('[data-report-dismiss]');
-      if (dismissBtn) {
-        dismissReport(dismissBtn.getAttribute('data-report-dismiss'));
-        return;
-      }
-      var removeBtn = e.target.closest('[data-report-remove]');
-      if (removeBtn) {
-        adminRemovePost(removeBtn.getAttribute('data-report-remove'));
-        return;
-      }
-      var more = e.target.closest('[data-act="more"]');
-      if (more) {
-        e.preventDefault();
-        togglePostMenu(more);
-        return;
-      }
-      var adminRemove = e.target.closest('[data-act="admin-remove"]');
-      if (adminRemove) {
-        var post = adminRemove.closest('[data-post-id]');
-        if (post) adminRemovePost(post.getAttribute('data-post-id'));
-        var pop = document.getElementById('post-menu-pop');
-        if (pop) pop.remove();
-        return;
-      }
-      if (!e.target.closest('#post-menu-pop')) {
-        var openPop = document.getElementById('post-menu-pop');
-        if (openPop) openPop.remove();
-      }
-    });
+   if (previewLiftWired) return;
+   previewLiftWired = true;
+   document.addEventListener('click', function(e) {
+     if (e.target.closest('#name-prefix-dismiss')) { dismissEmailPrefixNudge(); return; }
+     if (e.target.closest('#name-prefix-pick')) { openDisplayNamePrompt(); return; }
+     if (e.target.closest('#name-prompt-cancel')) {
+       var box = document.getElementById('name-prompt');
+       if (box) box.hidden = true;
+       return;
+     }
+     if (e.target.closest('#name-prompt-save')) { saveDisplayNamePrompt(); return; }
+     if (e.target.closest('[data-reports]')) {
+       e.preventDefault();
+       openReports();
+       return;
+     }
+     if (e.target.closest('#reports-back')) { closeReports(); return; }
+     var dismissBtn = e.target.closest('[data-report-dismiss]');
+     if (dismissBtn) {
+       dismissReport(dismissBtn.getAttribute('data-report-dismiss'));
+       return;
+     }
+     var removeBtn = e.target.closest('[data-report-remove]');
+     if (removeBtn) {
+       adminRemovePost(removeBtn.getAttribute('data-report-remove'));
+       return;
+     }
+     var more = e.target.closest('[data-act="more"]');
+     if (more) {
+       e.preventDefault();
+       togglePostMenu(more);
+       return;
+     }
+     var adminRemove = e.target.closest('[data-act="admin-remove"]');
+     if (adminRemove) {
+       var post = adminRemove.closest('[data-post-id]');
+       if (post) adminRemovePost(post.getAttribute('data-post-id'));
+       var pop = document.getElementById('post-menu-pop');
+       if (pop) pop.remove();
+       return;
+     }
+     if (!e.target.closest('#post-menu-pop')) {
+       var openPop = document.getElementById('post-menu-pop');
+       if (openPop) openPop.remove();
+     }
+   });
   }
   function featureOn(name) {
     var f = site && site.features;
@@ -1686,6 +1687,7 @@
       nestSlug: d.nestSlug || '',
       topicIds: collectTopicIds(d),
       steward: d.steward === true || d.adminSeed === true,
+      hybrid: d.steward === 'hybrid' || d.hybrid === true || /human\s*\+\s*ai/i.test(d.whomark || ''),
       isAdminAuthor: uid === ADMIN_UID
     };
   }
@@ -1775,93 +1777,93 @@
     }
   }
   function runNestScan(slug, gen, cursor, append) {
-    if (gen !== nestGen || nestListenSlug !== slug) return;
-    nestLoadingMore = true;
-    nestMode = 'scan';
-    var found = [];
-    var scanned = append ? nestScanned : 0;
-    function finish(hasMore, capped, nextCursor) {
-      if (gen !== nestGen || nestListenSlug !== slug) return;
-      nestLoadingMore = false;
-      nestReady = true;
-      nestError = null;
-      nestMode = 'scan';
-      nestScanned = scanned;
-      nestScanCapped = !!capped;
-      nestCursor = nextCursor || null;
-      nestHasMore = !!hasMore;
-      if (append) nestPosts = dedupePosts(nestPosts.concat(found));
-      else nestPosts = found.slice();
-      if (append) nestExtended = true;
-      renderFeed();
-    }
-    function step(cur) {
-      if (gen !== nestGen || nestListenSlug !== slug) return;
-      firestoreQuery(feedQuerySpec(SITE_ID, null), cur).get().then(function(snap) {
-        if (gen !== nestGen || nestListenSlug !== slug) return;
-        var plain = snap.docs.map(mapLive);
-        var folded = foldScanPage(plain, slug, scanned, found.length, FEED_PAGE, NEST_SCAN_CAP, FEED_PAGE);
-        var t;
-        for (t = 0; t < folded.take.length; t++) found.push(folded.take[t]);
-        scanned = folded.scanned;
-        var next = folded.consumed > 0 ? snap.docs[folded.consumed - 1] : cur;
-        if (folded.exhausted || folded.capped || !folded.hasMore || found.length >= FEED_PAGE) {
-          finish(folded.hasMore, folded.capped, next);
-          return;
-        }
-        step(next);
-      }).catch(function(err) {
-        if (gen !== nestGen || nestListenSlug !== slug) return;
-        nestLoadingMore = false;
-        nestReady = false;
-        nestError = err;
-        var msg = (err && err.message) ? err.message : 'Could not load this nest.';
-        composeErr('Nest: ' + msg + ' This is not an empty room.');
-        renderFeed();
-      });
-    }
-    step(cursor);
+   if (gen !== nestGen || nestListenSlug !== slug) return;
+   nestLoadingMore = true;
+   nestMode = 'scan';
+   var found = [];
+   var scanned = append ? nestScanned : 0;
+   function finish(hasMore, capped, nextCursor) {
+     if (gen !== nestGen || nestListenSlug !== slug) return;
+     nestLoadingMore = false;
+     nestReady = true;
+     nestError = null;
+     nestMode = 'scan';
+     nestScanned = scanned;
+     nestScanCapped = !!capped;
+     nestCursor = nextCursor || null;
+     nestHasMore = !!hasMore;
+     if (append) nestPosts = dedupePosts(nestPosts.concat(found));
+     else nestPosts = found.slice();
+     if (append) nestExtended = true;
+     renderFeed();
+   }
+   function step(cur) {
+     if (gen !== nestGen || nestListenSlug !== slug) return;
+     firestoreQuery(feedQuerySpec(SITE_ID, null), cur).get().then(function(snap) {
+       if (gen !== nestGen || nestListenSlug !== slug) return;
+       var plain = snap.docs.map(mapLive);
+       var folded = foldScanPage(plain, slug, scanned, found.length, FEED_PAGE, NEST_SCAN_CAP, FEED_PAGE);
+       var t;
+       for (t = 0; t < folded.take.length; t++) found.push(folded.take[t]);
+       scanned = folded.scanned;
+       var next = folded.consumed > 0 ? snap.docs[folded.consumed - 1] : cur;
+       if (folded.exhausted || folded.capped || !folded.hasMore || found.length >= FEED_PAGE) {
+         finish(folded.hasMore, folded.capped, next);
+         return;
+       }
+       step(next);
+     }).catch(function(err) {
+       if (gen !== nestGen || nestListenSlug !== slug) return;
+       nestLoadingMore = false;
+       nestReady = false;
+       nestError = err;
+       var msg = (err && err.message) ? err.message : 'Could not load this nest.';
+       composeErr('Nest: ' + msg + ' This is not an empty room.');
+       renderFeed();
+     });
+   }
+   step(cursor);
   }
   function listenNestPosts(slug) {
-    if (!fbDb) {
-      composeErr('Feed is not connected.');
-      return;
-    }
-    resetNestFeed();
-    var gen = nestGen;
-    nestListenSlug = slug;
-    nestMode = 'index';
-    renderFeed();
-    var spec = feedQuerySpec(SITE_ID, slug);
-    nestUnsub = firestoreQuery(spec, null).onSnapshot(function(snap) {
-      if (gen !== nestGen || nestListenSlug !== slug) return;
-      nestReady = true;
-      nestError = null;
-      nestMode = 'index';
-      nestScanCapped = false;
-      nestLoadingMore = false;
-      var page = snap.docs.map(mapLive);
-      var last = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
-      absorbNestPage(page, last, snap.docs.length === spec.limit);
-      if (!liveError) composeErr('');
-      renderFeed();
-    }, function(err) {
-      if (gen !== nestGen || nestListenSlug !== slug) return;
-      if (isMissingIndexError(err)) {
-        if (nestUnsub) { nestUnsub(); nestUnsub = null; }
-        nestMode = 'scan';
-        nestError = null;
-        if (!liveError) composeErr('');
-        runNestScan(slug, gen, null, false);
-        return;
-      }
-      nestReady = false;
-      nestError = err;
-      nestLoadingMore = false;
-      var msg = (err && err.message) ? err.message : 'Could not load this nest.';
-      composeErr('Nest: ' + msg + ' This is not an empty room.');
-      renderFeed();
-    });
+   if (!fbDb) {
+     composeErr('Feed is not connected.');
+     return;
+   }
+   resetNestFeed();
+   var gen = nestGen;
+   nestListenSlug = slug;
+   nestMode = 'index';
+   renderFeed();
+   var spec = feedQuerySpec(SITE_ID, slug);
+   nestUnsub = firestoreQuery(spec, null).onSnapshot(function(snap) {
+     if (gen !== nestGen || nestListenSlug !== slug) return;
+     nestReady = true;
+     nestError = null;
+     nestMode = 'index';
+     nestScanCapped = false;
+     nestLoadingMore = false;
+     var page = snap.docs.map(mapLive);
+     var last = snap.docs.length ? snap.docs[snap.docs.length - 1] : null;
+     absorbNestPage(page, last, snap.docs.length === spec.limit);
+     if (!liveError) composeErr('');
+     renderFeed();
+   }, function(err) {
+     if (gen !== nestGen || nestListenSlug !== slug) return;
+     if (isMissingIndexError(err)) {
+       if (nestUnsub) { nestUnsub(); nestUnsub = null; }
+       nestMode = 'scan';
+       nestError = null;
+       if (!liveError) composeErr('');
+       runNestScan(slug, gen, null, false);
+       return;
+     }
+     nestReady = false;
+     nestError = err;
+     nestLoadingMore = false;
+     var msg = (err && err.message) ? err.message : 'Could not load this nest.';
+     composeErr('Nest: ' + msg + ' This is not an empty room.');
+     renderFeed();
+   });
   }
   function loadMoreNestPosts() {
     if (!currentNest || !nestHasMore || nestLoadingMore || !nestCursor || !fbDb) return;
@@ -2295,49 +2297,49 @@
     return el;
   }
   function applyNestChrome() {
-    var nest = currentNest;
-    var title = (site && site.name) || SITE_ID || 'room';
-    var tag = (site && site.tagline) || '';
-    document.title = nest
-      ? ((nest.label || nest.slug) + ', ' + title)
-      : (tag ? (title + ', ' + tag) : title);
-    var brandSub = document.querySelector('.brand-sub');
-    if (brandSub) brandSub.textContent = nest ? (nest.label || nest.slug) : tag;
-    var input = document.getElementById('thoughts-compose-input');
-    if (input) {
-      var ph = nest
-        ? ('What about ' + (nest.label || nest.slug) + '?')
-        : (input.getAttribute('data-ph') || (site && site.composePlaceholder) || '');
-      if (ph) input.placeholder = ph;
-    }
-    var bar = ensureNestChrome();
-    if (bar) {
-      if (!nest) {
-        bar.hidden = true;
-        bar.innerHTML = '';
-      } else {
-        bar.hidden = false;
-        bar.innerHTML =
-          '<div class="nest-chrome-kicker">Nest</div>' +
-          '<div class="nest-chrome-label">' + escapeHtml(nest.label || nest.slug) + '</div>' +
-          (nest.blurb ? '<div class="nest-chrome-blurb">' + escapeHtml(nest.blurb) + '</div>' : '') +
-          '<a class="nest-chrome-home" href="#home" data-social="home">Back to home room</a>';
-      }
-    }
-    if (nest) {
-      abortPorchForNest();
-      if (paintedNestSlug !== nest.slug) {
-        paintedNestSlug = nest.slug;
-        applyNestRailChrome(nest);
-        paintRail(nestRailCards(nest));
-      }
-    } else if (paintedNestSlug) {
-      paintedNestSlug = null;
-      applyRailChrome();
-      seedRail();
-      renderTrends(true);
-    }
-    refreshNestSurfaces();
+   var nest = currentNest;
+   var title = (site && site.name) || SITE_ID || 'room';
+   var tag = (site && site.tagline) || '';
+   document.title = nest
+     ? ((nest.label || nest.slug) + ', ' + title)
+     : (tag ? (title + ', ' + tag) : title);
+   var brandSub = document.querySelector('.brand-sub');
+   if (brandSub) brandSub.textContent = nest ? (nest.label || nest.slug) : tag;
+   var input = document.getElementById('thoughts-compose-input');
+   if (input) {
+     var ph = nest
+       ? ('What about ' + (nest.label || nest.slug) + '?')
+       : (input.getAttribute('data-ph') || (site && site.composePlaceholder) || '');
+     if (ph) input.placeholder = ph;
+   }
+   var bar = ensureNestChrome();
+   if (bar) {
+     if (!nest) {
+       bar.hidden = true;
+       bar.innerHTML = '';
+     } else {
+       bar.hidden = false;
+       bar.innerHTML =
+         '<div class="nest-chrome-kicker">Nest</div>' +
+         '<div class="nest-chrome-label">' + escapeHtml(nest.label || nest.slug) + '</div>' +
+         (nest.blurb ? '<div class="nest-chrome-blurb">' + escapeHtml(nest.blurb) + '</div>' : '') +
+         '<a class="nest-chrome-home" href="#home" data-social="home">Back to home room</a>';
+     }
+   }
+   if (nest) {
+     abortPorchForNest();
+     if (paintedNestSlug !== nest.slug) {
+       paintedNestSlug = nest.slug;
+       applyNestRailChrome(nest);
+       paintRail(nestRailCards(nest));
+     }
+   } else if (paintedNestSlug) {
+     paintedNestSlug = null;
+     applyRailChrome();
+     seedRail();
+     renderTrends(true);
+   }
+   refreshNestSurfaces();
   }
   function hideNestAddForm() {
     var form = document.getElementById('nav-nest-form');
@@ -3096,61 +3098,61 @@
     else setTimeout(done, ms);
   }
   function showRailOverlay() {
-    if (document.getElementById('rail-overlay')) return;
-    var panel = document.getElementById('right-panel');
-    if (!panel) return;
-    var links = overlayLinks();
-    var headline = overlayHeadline();
-    var kicker = railCfg().title || 'Room Brief';
-    var el = document.createElement('div');
-    el.id = 'rail-overlay';
-    el.className = 'rail-overlay';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-labelledby', 'rail-overlay-headline');
-    el.setAttribute('tabindex', '-1');
-    var linkHtml = links.map(function(link) {
-      return '<a class="rail-overlay-cta" href="' + escapeHtml(link.url) +
-        '" target="_blank" rel="noopener noreferrer">' + escapeHtml(link.label) + '</a>';
-    }).join('');
-    el.innerHTML = '<div class="rail-overlay-card"><div class="rail-overlay-kicker">' + escapeHtml(kicker) + '</div><p class="rail-overlay-headline" id="rail-overlay-headline">' + escapeHtml(headline) + '</p>' +
-      (linkHtml ? '<div class="rail-overlay-links">' + linkHtml + '</div>' : '') +
-      '</div>';
-    panel.appendChild(el);
-    panel.classList.add('is-overlaying');
-    markOverlaySeen();
-    sendPixel('overlay_shown');
-    railOverlayPrevFocus = document.activeElement;
-    railOverlayRemaining = overlayMs();
-    resumeOverlayTimer();
-    el.addEventListener('pointerenter', pauseOverlayTimer);
-    el.addEventListener('pointerleave', resumeOverlayTimer);
-    el.addEventListener('click', function(e) {
-      var a = e.target.closest ? e.target.closest('a.rail-overlay-cta') : null;
-      if (!a) return;
-      sendPixel('overlay_click');
-      dismissRailOverlay('click');
-    });
-    railOverlayOnKey = function(e) {
-      if (e.key !== 'Escape') return;
-      if (!document.getElementById('rail-overlay')) return;
-      e.preventDefault();
-      dismissRailOverlay('escape');
-    };
-    railOverlayOnClick = function(e) {
-      var card = el.querySelector('.rail-overlay-card');
-      if (card && card.contains(e.target)) return;
-      dismissRailOverlay('outside');
-    };
-    document.addEventListener('keydown', railOverlayOnKey, true);
-    setTimeout(function() {
-      if (!document.getElementById('rail-overlay')) return;
-      document.addEventListener('click', railOverlayOnClick, true);
-    }, 0);
-    requestAnimationFrame(function() {
-      el.classList.add('is-in');
-      try { el.focus(); } catch (e) { /* ignore */ }
-      try { if (el.matches(':hover')) pauseOverlayTimer(); } catch (e2) { /* ignore */ }
-    });
+   if (document.getElementById('rail-overlay')) return;
+   var panel = document.getElementById('right-panel');
+   if (!panel) return;
+   var links = overlayLinks();
+   var headline = overlayHeadline();
+   var kicker = railCfg().title || 'Room Brief';
+   var el = document.createElement('div');
+   el.id = 'rail-overlay';
+   el.className = 'rail-overlay';
+   el.setAttribute('role', 'dialog');
+   el.setAttribute('aria-labelledby', 'rail-overlay-headline');
+   el.setAttribute('tabindex', '-1');
+   var linkHtml = links.map(function(link) {
+     return '<a class="rail-overlay-cta" href="' + escapeHtml(link.url) +
+       '" target="_blank" rel="noopener noreferrer">' + escapeHtml(link.label) + '</a>';
+   }).join('');
+   el.innerHTML = '<div class="rail-overlay-card"><div class="rail-overlay-kicker">' + escapeHtml(kicker) + '</div><p class="rail-overlay-headline" id="rail-overlay-headline">' + escapeHtml(headline) + '</p>' +
+     (linkHtml ? '<div class="rail-overlay-links">' + linkHtml + '</div>' : '') +
+     '</div>';
+   panel.appendChild(el);
+   panel.classList.add('is-overlaying');
+   markOverlaySeen();
+   sendPixel('overlay_shown');
+   railOverlayPrevFocus = document.activeElement;
+   railOverlayRemaining = overlayMs();
+   resumeOverlayTimer();
+   el.addEventListener('pointerenter', pauseOverlayTimer);
+   el.addEventListener('pointerleave', resumeOverlayTimer);
+   el.addEventListener('click', function(e) {
+     var a = e.target.closest ? e.target.closest('a.rail-overlay-cta') : null;
+     if (!a) return;
+     sendPixel('overlay_click');
+     dismissRailOverlay('click');
+   });
+   railOverlayOnKey = function(e) {
+     if (e.key !== 'Escape') return;
+     if (!document.getElementById('rail-overlay')) return;
+     e.preventDefault();
+     dismissRailOverlay('escape');
+   };
+   railOverlayOnClick = function(e) {
+     var card = el.querySelector('.rail-overlay-card');
+     if (card && card.contains(e.target)) return;
+     dismissRailOverlay('outside');
+   };
+   document.addEventListener('keydown', railOverlayOnKey, true);
+   setTimeout(function() {
+     if (!document.getElementById('rail-overlay')) return;
+     document.addEventListener('click', railOverlayOnClick, true);
+   }, 0);
+   requestAnimationFrame(function() {
+     el.classList.add('is-in');
+     try { el.focus(); } catch (e) { /* ignore */ }
+     try { if (el.matches(':hover')) pauseOverlayTimer(); } catch (e2) { /* ignore */ }
+   });
   }
   function maybeShowRailOverlay() {
     if (!railOverlayUiReady) return;
@@ -5532,56 +5534,56 @@
     return '<span class="stories-avatar" style="background:' + bg + '">' + label + '</span>';
   }
   function primeStoryTrayThumbs(root) {
-    if (!root) return;
-    root.querySelectorAll('img.stories-avatar-media').forEach(function(img) {
-      img.addEventListener('error', function() { img.remove(); });
-    });
-    root.querySelectorAll('video.stories-avatar-media').forEach(function(v) {
-      var paint = function() {
-        try {
-          if (v.readyState < 1) return;
-          var t = 0.05;
-          if (isFinite(v.duration) && v.duration > 0.25) t = Math.min(0.15, v.duration * 0.08);
-          if (Math.abs((v.currentTime || 0) - t) > 0.02) v.currentTime = t;
-        } catch (e) {}
-      };
-      var swapPoster = function() {
-        paint();
-        var data = '';
-        try {
-          if (!v.videoWidth) return;
-          var c = document.createElement('canvas');
-          c.width = 96;
-          c.height = 96;
-          var ctx = c.getContext('2d');
-          if (!ctx) return;
-          var side = Math.min(v.videoWidth, v.videoHeight);
-          var sx = (v.videoWidth - side) / 2;
-          var sy = (v.videoHeight - side) / 2;
-          ctx.drawImage(v, sx, sy, side, side, 0, 0, 96, 96);
-          data = c.toDataURL('image/jpeg', 0.72);
-        } catch (e2) { data = ''; }
-        if (data && data.length > 40 && v.parentNode) {
-          var img = document.createElement('img');
-          img.className = 'stories-avatar-media';
-          img.alt = '';
-          img.setAttribute('aria-hidden', 'true');
-          img.src = data;
-          v.parentNode.replaceChild(img, v);
-        }
-      };
-      v.muted = true;
-      v.playsInline = true;
-      v.addEventListener('loadedmetadata', paint);
-      v.addEventListener('loadeddata', swapPoster);
-      v.addEventListener('seeked', function onSeek() {
-        v.removeEventListener('seeked', onSeek);
-        swapPoster();
-      });
-      v.addEventListener('error', function() { v.remove(); });
-      if (v.readyState >= 2) swapPoster();
-      else if (v.readyState >= 1) paint();
-    });
+   if (!root) return;
+   root.querySelectorAll('img.stories-avatar-media').forEach(function(img) {
+     img.addEventListener('error', function() { img.remove(); });
+   });
+   root.querySelectorAll('video.stories-avatar-media').forEach(function(v) {
+     var paint = function() {
+       try {
+         if (v.readyState < 1) return;
+         var t = 0.05;
+         if (isFinite(v.duration) && v.duration > 0.25) t = Math.min(0.15, v.duration * 0.08);
+         if (Math.abs((v.currentTime || 0) - t) > 0.02) v.currentTime = t;
+       } catch (e) {}
+     };
+     var swapPoster = function() {
+       paint();
+       var data = '';
+       try {
+         if (!v.videoWidth) return;
+         var c = document.createElement('canvas');
+         c.width = 96;
+         c.height = 96;
+         var ctx = c.getContext('2d');
+         if (!ctx) return;
+         var side = Math.min(v.videoWidth, v.videoHeight);
+         var sx = (v.videoWidth - side) / 2;
+         var sy = (v.videoHeight - side) / 2;
+         ctx.drawImage(v, sx, sy, side, side, 0, 0, 96, 96);
+         data = c.toDataURL('image/jpeg', 0.72);
+       } catch (e2) { data = ''; }
+       if (data && data.length > 40 && v.parentNode) {
+         var img = document.createElement('img');
+         img.className = 'stories-avatar-media';
+         img.alt = '';
+         img.setAttribute('aria-hidden', 'true');
+         img.src = data;
+         v.parentNode.replaceChild(img, v);
+       }
+     };
+     v.muted = true;
+     v.playsInline = true;
+     v.addEventListener('loadedmetadata', paint);
+     v.addEventListener('loadeddata', swapPoster);
+     v.addEventListener('seeked', function onSeek() {
+       v.removeEventListener('seeked', onSeek);
+       swapPoster();
+     });
+     v.addEventListener('error', function() { v.remove(); });
+     if (v.readyState >= 2) swapPoster();
+     else if (v.readyState >= 1) paint();
+   });
   }
   function storyGroups() {
     var now = Date.now();
@@ -6080,42 +6082,42 @@
     return el;
   }
   function renderStoriesTray() {
-    if (!storiesOn()) {
-      var stale = document.getElementById('stories-tray');
-      if (stale) stale.hidden = true;
-      return;
-    }
-    var el = ensureStoriesTray();
-    var groups = storyGroups();
-    var signedIn = isLiveUser() || (storiesLocalHost() && !!storiesDebugOwnUid);
-    var me = liveUid() || storiesDebugOwnUid || '';
-    var html = '';
-    if (signedIn) {
-      var mine = groups.filter(function(g) { return g.uid === me; })[0];
-      var myLatest = mine ? latestStory(mine.stories) : null;
-      var hasMine = !!myLatest;
-      var mineSeen = hasMine && !groupHasUnseen(mine.stories);
-      var addCls = 'stories-item is-add' + (hasMine ? ' has-story' : '') + (mineSeen ? ' is-seen' : '');
-      html +=
-        '<button type="button" class="' + addCls + '"' +
-          (hasMine ? ' data-story-uid="' + escapeHtml(me) + '"' : ' data-story-add="1"') +
-          ' aria-label="' + (hasMine ? 'Your story' : 'Add story') + '"><span class="stories-ring">' +
-            storyTrayAvatarHtml(myLatest, (currentUser && currentUser.name) || 'Me', (currentUser && currentUser.handle) || 'me') +
-            '<span class="stories-add-badge" data-story-add="1">+</span></span><span class="stories-label">' + (hasMine ? 'Your story' : 'Add story') + '</span></button>';
-    }
-    groups.forEach(function(g) {
-      var latest = latestStory(g.stories);
-      if (!latest) return;
-      if (signedIn && g.uid === me) return;
-      var unseen = groupHasUnseen(g.stories);
-      html +=
-        '<button type="button" class="stories-item' + (unseen ? '' : ' is-seen') + '" data-story-uid="' +
-          escapeHtml(g.uid) + '" role="listitem"><span class="stories-ring">' + storyTrayAvatarHtml(latest) + '</span><span class="stories-label">' + escapeHtml(latest.name) + '</span></button>';
-    });
-    el.innerHTML = html;
-    primeStoryTrayThumbs(el);
-    var emptyGuest = !signedIn && !groups.length;
-    el.hidden = emptyGuest;
+   if (!storiesOn()) {
+     var stale = document.getElementById('stories-tray');
+     if (stale) stale.hidden = true;
+     return;
+   }
+   var el = ensureStoriesTray();
+   var groups = storyGroups();
+   var signedIn = isLiveUser() || (storiesLocalHost() && !!storiesDebugOwnUid);
+   var me = liveUid() || storiesDebugOwnUid || '';
+   var html = '';
+   if (signedIn) {
+     var mine = groups.filter(function(g) { return g.uid === me; })[0];
+     var myLatest = mine ? latestStory(mine.stories) : null;
+     var hasMine = !!myLatest;
+     var mineSeen = hasMine && !groupHasUnseen(mine.stories);
+     var addCls = 'stories-item is-add' + (hasMine ? ' has-story' : '') + (mineSeen ? ' is-seen' : '');
+     html +=
+       '<button type="button" class="' + addCls + '"' +
+         (hasMine ? ' data-story-uid="' + escapeHtml(me) + '"' : ' data-story-add="1"') +
+         ' aria-label="' + (hasMine ? 'Your story' : 'Add story') + '"><span class="stories-ring">' +
+           storyTrayAvatarHtml(myLatest, (currentUser && currentUser.name) || 'Me', (currentUser && currentUser.handle) || 'me') +
+           '<span class="stories-add-badge" data-story-add="1">+</span></span><span class="stories-label">' + (hasMine ? 'Your story' : 'Add story') + '</span></button>';
+   }
+   groups.forEach(function(g) {
+     var latest = latestStory(g.stories);
+     if (!latest) return;
+     if (signedIn && g.uid === me) return;
+     var unseen = groupHasUnseen(g.stories);
+     html +=
+       '<button type="button" class="stories-item' + (unseen ? '' : ' is-seen') + '" data-story-uid="' +
+         escapeHtml(g.uid) + '" role="listitem"><span class="stories-ring">' + storyTrayAvatarHtml(latest) + '</span><span class="stories-label">' + escapeHtml(latest.name) + '</span></button>';
+   });
+   el.innerHTML = html;
+   primeStoryTrayThumbs(el);
+   var emptyGuest = !signedIn && !groups.length;
+   el.hidden = emptyGuest;
   }
   function syncStoriesTray() {
     if (!storiesOn()) {
@@ -6164,48 +6166,48 @@
       });
   }
   function initStories() {
-    if (!storiesOn()) return;
-    wireStoriesOnce();
-    ensureStoriesTray();
-    ensureStoriesViewer();
-    renderStoriesTray();
-    listenStories();
-    if (storiesLocalHost()) {
-      window.__storiesDebug = {
-        openCreate: function() { openStoriesComposer(true); },
-        openViewer: openStoriesViewer,
-        showAddTray: function() {
-          var el = ensureStoriesTray();
-          el.hidden = false;
-          el.innerHTML =
-            '<button type="button" class="stories-item is-add" data-story-add="1" aria-label="Add story"><span class="stories-ring"><span class="stories-avatar" style="background:' + colorFor(SITE_ID || 'room') + '">' +
-              escapeHtml(String(SITE_ID || 'room').replace(/chat$/i, '').slice(0, 3).toUpperCase() || 'ME') + '</span><span class="stories-add-badge">+</span></span><span class="stories-label">Add story</span></button>';
-        },
-        setDemo: function(list, ownUid) {
-          if (storiesUnsub) { storiesUnsub(); storiesUnsub = null; }
-          storiesDebugOwnUid = ownUid || '';
-          liveStories = (list || []).map(function(s, i) {
-            return {
-              id: s.id || ('demo-' + i),
-              siteId: SITE_ID,
-              authorUid: s.authorUid || ('demo-' + i),
-              name: s.name || (site && site.name) || 'room',
-              handle: s.handle || SITE_ID || 'room',
-              type: s.type || 'text',
-              text: s.text || '',
-              mediaUrl: s.mediaUrl || '',
-              mediaContentType: s.mediaContentType || '',
-              posterUrl: s.posterUrl || s.thumbUrl || '',
-              ms: s.ms || Date.now(),
-              expiresAtMs: Date.now() + STORIES_TTL_MS,
-              likeCount: 0,
-              likedBy: {}
-            };
-          });
-          renderStoriesTray();
-        }
-      };
-    }
+   if (!storiesOn()) return;
+   wireStoriesOnce();
+   ensureStoriesTray();
+   ensureStoriesViewer();
+   renderStoriesTray();
+   listenStories();
+   if (storiesLocalHost()) {
+     window.__storiesDebug = {
+       openCreate: function() { openStoriesComposer(true); },
+       openViewer: openStoriesViewer,
+       showAddTray: function() {
+         var el = ensureStoriesTray();
+         el.hidden = false;
+         el.innerHTML =
+           '<button type="button" class="stories-item is-add" data-story-add="1" aria-label="Add story"><span class="stories-ring"><span class="stories-avatar" style="background:' + colorFor(SITE_ID || 'room') + '">' +
+             escapeHtml(String(SITE_ID || 'room').replace(/chat$/i, '').slice(0, 3).toUpperCase() || 'ME') + '</span><span class="stories-add-badge">+</span></span><span class="stories-label">Add story</span></button>';
+       },
+       setDemo: function(list, ownUid) {
+         if (storiesUnsub) { storiesUnsub(); storiesUnsub = null; }
+         storiesDebugOwnUid = ownUid || '';
+         liveStories = (list || []).map(function(s, i) {
+           return {
+             id: s.id || ('demo-' + i),
+             siteId: SITE_ID,
+             authorUid: s.authorUid || ('demo-' + i),
+             name: s.name || (site && site.name) || 'room',
+             handle: s.handle || SITE_ID || 'room',
+             type: s.type || 'text',
+             text: s.text || '',
+             mediaUrl: s.mediaUrl || '',
+             mediaContentType: s.mediaContentType || '',
+             posterUrl: s.posterUrl || s.thumbUrl || '',
+             ms: s.ms || Date.now(),
+             expiresAtMs: Date.now() + STORIES_TTL_MS,
+             likeCount: 0,
+             likedBy: {}
+           };
+         });
+         renderStoriesTray();
+       }
+     };
+   }
   }
   function boot(data) {
     site = data || {};

@@ -50,7 +50,8 @@ css = rd('factory', 'styles.css')
 md = rd('factory', 'factory-md.js')
 ok(css == rd('shell', 'v1.2.12', 'styles.css'), 'shell/v1.2.12/styles.css is byte-identical to factory/styles.css')
 ok(md == rd('shell', 'v1.2.12', 'factory-md.js'), 'shell/v1.2.12/factory-md.js is byte-identical to factory/factory-md.js')
-ok(os.path.getsize(os.path.join(ROOT, 'factory', 'factory.js')) == 254995, 'factory/factory.js untouched at 254,995 B')
+ok(rd('factory', 'factory.js') == rd('shell', 'v1.2.12', 'factory.js') and os.path.getsize(os.path.join(ROOT, 'factory', 'factory.js')) <= 255000,
+   'factory/factory.js is byte-identical to shell/v1.2.12 and within the 255,000 B core cap (254,932 B after the 2026-12-03 Hybrid pill; was 254,995 B)')
 
 i = css.find('/* Wave 3 WCAG 2.2 AA')
 ok(i > 0, 'factory/styles.css has the Wave 3 block')
