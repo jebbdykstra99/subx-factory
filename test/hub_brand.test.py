@@ -86,6 +86,9 @@ topic_index = brand['topicPathPrefix'].strip('/') + '/index.html'
 SEED = json.load(open(os.path.join(ROOT, 'topics', 'seed_wave1.json')))
 _extra_rows = []
 for _rel in cfg['topics'].get('extraSeeds') or []:
+    if isinstance(_rel, dict):  # {"seed": path, "only": [slugs]}: just those rows of an earlier seed
+        _extra_rows.extend(t for t in json.load(open(os.path.join(ROOT, _rel['seed']), encoding='utf-8'))['topics'] if t['slug'] in _rel['only'])
+        continue
     _extra_rows.extend(json.load(open(os.path.join(ROOT, _rel), encoding='utf-8'))['topics'])
 LIVE_TOPICS = [t for t in SEED['topics'] + _extra_rows if t['status'] != 'hold']
 WAVE3_SLUGS = ['international-writers', 'watches', 'pets', 'camping', 'volleyball']
@@ -377,12 +380,26 @@ ok(used == tiers, 'legend uses only real whomark tiers (%s of %s)' % (sorted(use
 # topics held for the topic-layer PR
 tdir_ = os.path.join(SITE, brand['topicPathPrefix'].strip('/'))
 ok(files(tdir_) == sorted(['index.html'] + [t['slug'] + '/index.html' for t in LIVE_TOPICS]), 'topic folder = index + one page per non-HOLD seed topic')
-ok(cfg['topics'].get('extraSeeds') == ['topics/seed_wave3_wed.json'] and cfg['topics'].get('open') is False,
-   'config: topics.extraSeeds is the wave-3 seed and topics.open stays false')
-ok(len(SEED['topics']) == 52 and len(_extra_rows) == 5 and len(LIVE_TOPICS) == 56
+TIER1_RELEASED = ['carnival-celebrations', 'prayer']  # Tier 1 doorways (owner go 2026-12-04) onto wave-2 released topics
+ok(cfg['topics'].get('extraSeeds') == ['topics/seed_wave3_wed.json', 'topics/seed_wave4_tier1.json',
+                                       {'seed': 'topics/seed_wave2_released.json', 'only': TIER1_RELEASED}]
+   and cfg['topics'].get('open') is False,
+   'config: topics.extraSeeds is the wave-3 seed, the wave-4 Tier 1 seed and the two Tier 1 released topics; topics.open stays false')
+_w4 = json.load(open(os.path.join(ROOT, 'topics', 'seed_wave4_tier1.json'), encoding='utf-8'))['topics']
+ok(len(SEED['topics']) == 52 and len(_extra_rows) == 5 + 20 + 2 and len(LIVE_TOPICS) == 78
    and [t['slug'] for t in SEED['topics'] + _extra_rows if t['status'] == 'hold'] == ['grief'],
-   'wave 1 plus wave-3 extraSeeds: 56 rendered, grief is the only HOLD')
-ok([t['slug'] for t in _extra_rows] == WAVE3_SLUGS, 'wave-3 extraSeeds are international-writers, watches, pets, camping, volleyball')
+   'wave 1 plus extraSeeds (wave 3, wave-4 Tier 1, two released): 78 rendered, grief is the only HOLD')
+ok([t['slug'] for t in _extra_rows[:5]] == WAVE3_SLUGS, 'wave-3 extraSeeds are international-writers, watches, pets, camping, volleyball')
+ok([t['slug'] for t in _extra_rows[5:25]] == [t['slug'] for t in _w4] and sorted(t['slug'] for t in _extra_rows[25:]) == TIER1_RELEASED,
+   'then the 20 wave-4 Tier 1 topics, then only carnival-celebrations and prayer from the released seed')
+for _bad in ([{'seed': 'topics/seed_wave2_released.json'}], [{'seed': 'topics/seed_wave2_released.json', 'only': []}],
+             [{'seed': 'topics/seed_wave2_released.json', 'only': ['no-such-topic']}], [{'seed': 'topics/seed_wave2_released.json', 'only': ['prayer'], 'x': 1}]):
+    _R = BR.Renderer.__new__(BR.Renderer)
+    _R.cfg = {'topics': dict(cfg['topics'], extraSeeds=_bad)}; _R.ctx = {'brand': brand}
+    try:
+        _R.topics(); ok(False, 'extraSeeds entry refused: %r' % _bad)
+    except BR.RenderError:
+        ok(True, 'extraSeeds entry refused: %r' % _bad)
 ok(not os.path.exists(os.path.join(tdir_, 'grief')), 'HOLD topic grief is not rendered')
 ok(all(t['status'] == 'hidden' for t in LIVE_TOPICS), 'every rendered topic is hidden at go-live')
 ok(cfg['topics']['hubNoindex'] is False, 'config.json topics.hubNoindex is false (hub-wide noindex lifted)')

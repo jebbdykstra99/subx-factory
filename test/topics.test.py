@@ -360,11 +360,50 @@ ok(topics_seed.check_forks(bf), 'forks check refuses files other than none')
 bf = json.loads(json.dumps(forks)); bf['forks'][0]['topic'] = 'dogs'
 ok(topics_seed.check_forks(bf), 'forks check refuses an alias of /t/dogs/')
 
+# ---- wave 4 (Tier 1, owner go 2026-12-04 6:53 AM MT): 20 hidden topics + 4 doorways onto earlier topics ----
+w4 = json.load(open(topics_seed.WAVE4_SEED))
+dseed = topics_seed.doorway_seed()
+ok(not topics_seed.check_wave4(w4), 'wave-4 seed passes its check: %s' % topics_seed.check_wave4(w4)[:2])
+ok(w4.get('collection') == 'topics' and w4.get('wave') == 4 and w4.get('source', {}).get('rows') == 20 == len(w4['topics']), 'wave-4 seed: collection topics, wave 4, 20 rows')
+ok(all(t['status'] == 'hidden' and t['stewardOnly'] is False and t['legalProfile'] == 'standard-18' and len(t['doorwayDomains']) == 1
+       and t['createdAt'] == topics_seed.WAVE4_CREATED and t['activatedAt'] is None and t['lastCountedPostAt'] is None
+       and t['posts14d'] == t['distinctPosters14d'] == t['posts30d'] == 0 and not any(k in t for k in TS.APPROVAL_FIELDS)
+       and 'govNonAffiliation' not in t and 'approvalPrereq' not in t for t in w4['topics']),
+   'wave-4 rows: hidden, standard-18, one doorway, zero stats, no approval, no gov flag or prereq')
+ok(w4['existingTopicDoorways'] == [{'domain': '310chat.com', 'topic': 'los-angeles'}, {'domain': '408chat.com', 'topic': 'silicon-valley'},
+                                   {'domain': 'carnavalchat.com', 'topic': 'carnival-celebrations'}, {'domain': 'praychat.com', 'topic': 'prayer'}],
+   'wave 4 adds 310chat and 408chat to wave-1 topics and points at the released carnival and prayer rows')
+_by1 = {t['slug']: t for t in seed['topics']}
+ok(_by1['los-angeles']['doorwayDomains'] == ['213chat.com'] and _by1['silicon-valley']['doorwayDomains'] == ['650chat.com'],
+   'seed_wave1.json itself is unchanged (still matches its CSV)')
+_alls = {t['slug']: t for t in topics_seed.all_topics_seed()['topics']}
+ok(_alls['los-angeles']['doorwayDomains'] == ['213chat.com', '310chat.com'] and _alls['silicon-valley']['doorwayDomains'] == ['650chat.com', '408chat.com'],
+   'all_topics_seed appends the Tier 1 doorways to the wave-1 rows')
+ok(_alls['carnival-celebrations'].get('approvalPrereq') == 'trademark-check', 'carnival-celebrations keeps its trademark-check gate')
+ok(sorted(t['slug'] for t in dseed['topics'] if t['slug'] not in w1slugs and t['slug'] not in {x['slug'] for x in w4['topics']}) == ['carnival-celebrations', 'prayer'],
+   'doorway_seed adds only the two released topics wave 4 points at')
+ok(not ({t['slug'] for t in w4['topics']} & (w1slugs | w2slugs | set(w3slugs))), 'wave-4 slugs are unique against waves 1 to 3')
+ok('denver' not in {t['slug'] for t in w4['topics']} and 'colorado' in {t['slug'] for t in w4['topics']}, '303chat reaches colorado (the hub never prints the registered-agent city)')
+ok(not re.search(r'jebb|den' + r'ver|\b310[-. ]|peekai|vokadots|dmca-1|[\u2013\u2014]', json.dumps(w4, ensure_ascii=False).lower()), 'wave-4 seed: no private names, contacts or dashes')
+ok(json.load(open(topics_seed.PROFILES4)).get('legalProfile') == {t['slug']: 'standard-18' for t in w4['topics']}, 'wave4_profiles.json: the 20 slugs, standard-18')
+for why, mut in (('a wave-1 slug', lambda b: b['topics'][0].update(slug='books')), ('a released slug', lambda b: b['topics'][0].update(slug='prayer')),
+                 ('two doorways', lambda b: b['topics'][0].update(doorwayDomains=['202chat.com', 'x2chat.com'])),
+                 ('a doorway already taken', lambda b: b['topics'][0].update(doorwayDomains=['213chat.com'])),
+                 ('an approval record', lambda b: b['topics'][0].update(APPR)), ('a dash', lambda b: b['topics'][0].update(title='A \u2014 B')),
+                 ('a sensitive profile', lambda b: b['topics'][0].update(legalProfile='sensitive-18')),
+                 ('a doorway onto a wave-3 topic', lambda b: b['existingTopicDoorways'].append({'domain': 'watcheschat.com', 'topic': 'watches'})),
+                 ('a doorway onto HOLD grief', lambda b: b['existingTopicDoorways'].append({'domain': 'mourn2chat.com', 'topic': 'grief'})),
+                 ('a released topic with another doorway', lambda b: b['existingTopicDoorways'].append({'domain': 'pray2chat.com', 'topic': 'prayer'})),
+                 ('an existing doorway re-added', lambda b: b['existingTopicDoorways'].append({'domain': '213chat.com', 'topic': 'los-angeles'}))):
+    b = json.loads(json.dumps(w4)); mut(b)
+    ok(topics_seed.check_wave4(b), 'wave-4 check refuses %s' % why)
+
 def run(args, env=None):
     e = dict(os.environ); e.pop(topics_seed.APPLY_ENV, None); e.update(env or {})
     return subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'topics_seed.py')] + args, capture_output=True, text=True, env=e)
 r = run(['--check'])
-ok(r.returncode == 0 and 'wave-3 seed OK' in r.stdout and 'forks manifest OK' in r.stdout, 'topics_seed.py --check validates the wave-3 seed and forks manifest')
+ok(r.returncode == 0 and 'wave-3 seed OK' in r.stdout and 'wave-4 Tier 1 seed OK' in r.stdout and 'forks manifest OK' in r.stdout,
+   'topics_seed.py --check validates the wave-3 and wave-4 seeds and the forks manifest')
 r = run([])
 ok(r.returncode == 0 and 'DRY RUN' in r.stdout and 'nothing written' in r.stdout, 'topics_seed.py defaults to a dry run')
 r = run(['--apply'])
@@ -376,16 +415,22 @@ ok(not re.search(r'firebase_admin|google\.cloud|firestore\.client|requests\.|url
 
 # ---- hybrid domain config ----
 cfg = json.load(open(os.path.join(ROOT, 'topics', 'domains.json')))
-ok(not topic_domains.check(cfg, seed), 'domains.json valid against seed, rooms and schema (%s)' % topic_domains.check(cfg, seed)[:2])
+dseed = topics_seed.doorway_seed()
+ok(not topic_domains.check(cfg, dseed), 'domains.json valid against doorway_seed, rooms and schema (%s)' % topic_domains.check(cfg, dseed)[:2])
+ok(topic_domains.check(cfg, seed), 'domains.json is wider than wave 1 alone (the wave-4 Tier 1 doorways need doorway_seed)')
 modes = {x['domain']: x['mode'] for x in cfg['domains']}
 rooms = topic_domains.room_domains()
 ok(all(modes[d] == 'room' for d in modes if d in rooms), 'every domain a live room serves stays mode room')
 ok(modes['mournchat.com'] == 'parked', 'the HOLD topic doorway (mournchat.com) is parked')
-ok(sum(1 for m in modes.values() if m == 'doorway') == 27 and sum(1 for m in modes.values() if m == 'room') == 18, '27 doorways, 18 rooms, 1 parked')
-lines = topic_domains.redirects(NOW, cfg, seed)
+ok(sum(1 for m in modes.values() if m == 'doorway') == 51 and sum(1 for m in modes.values() if m == 'room') == 18
+   and sum(1 for m in modes.values() if m == 'parked') == 1, '51 doorways (27 wave 1 + 24 Tier 1), 18 rooms, 1 parked')
+lines = topic_domains.redirects(NOW, cfg, dseed)
+ok('https://310chat.com/*  https://subx.it/t/los-angeles/?via=310chat.com  302' in lines
+   and 'https://303chat.com/*  https://subx.it/t/colorado/?via=303chat.com  302' in lines
+   and 'https://praychat.com/*  https://subx.it/t/prayer/?via=praychat.com  302' in lines, 'redirect plan covers the Tier 1 doorways (302 while hidden)')
 ok('https://213chat.com/*  https://subx.it/t/los-angeles/?via=213chat.com  302' in lines and not any(l.endswith(' 301') for l in lines), 'redirect plan: 302 for every doorway tonight')
 bad = json.loads(json.dumps(cfg)); [x.update(mode='doorway') for x in bad['domains'] if x['domain'] == 'gpchat.com']
-ok(any('live room' in e for e in topic_domains.check(bad, seed)), 'turning a live room into a doorway is refused')
+ok(any('live room' in e for e in topic_domains.check(bad, dseed)), 'turning a live room into a doorway is refused')
 ok(topic_domains.validate_fields({'mode': 'doorway'}, 'x') and topic_domains.validate_fields({'mode': 'banana'}, 'x')
    and topic_domains.validate_fields({'mode': 'doorway', 'topic': 'dogs', 'doorway': {'status': 301}}, 'x')
    and not topic_domains.validate_fields({'name': 'Room', 'shell': {}}, 'x'), 'site.json hybrid fields: optional, validated, status never stored')

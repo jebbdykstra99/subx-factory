@@ -11,10 +11,12 @@ generated from data by `tools/brand_render.py`. Everything here is a preview: th
 | `wave1_profiles.json` | legal profile per topic and the HOLD list (grief) |
 | `seed_wave3_wed.json` | wave-3 seed (Wednesday 2026-11-18): five hidden topics, empty doorway domains, rendered via `topics.extraSeeds` |
 | `wave3_profiles.json` | legal profile per wave-3 topic (all standard-18; no HOLD) |
+| `seed_wave4_tier1.json` | wave-4 Tier 1 seed (owner go 2026-12-04): 20 hidden topics, one doorway each, plus `existingTopicDoorways` for 4 Tier 1 doorways onto earlier topics; rendered via `topics.extraSeeds` |
+| `wave4_profiles.json` | legal profile per wave-4 topic (all standard-18; no HOLD) |
 | `forks-manifest.json` | declared forks only: the international-writers project-swap fork (opt-in, files none, no swap UI) |
 | `reserved.json` | system paths and legal words a slug may never take (brand words are added from `brand/brand.json`) |
 | `site_mode.schema.json` | the optional hybrid fields in a room's `site.json`: `mode`, `topic`, `brand`, `doorway` |
-| `domains.json` | config only: each wave-1 doorway domain as room, doorway or parked (`tools/topic_domains.py --build`) |
+| `domains.json` | config only: each doorway domain of `topics_seed.doorway_seed()` (wave 1, wave-4 Tier 1, and the two released topics wave 4 points at) as room, doorway or parked (`tools/topic_domains.py --build`) |
 
 ## URL scheme and slugs
 
@@ -40,6 +42,17 @@ volleyball). Each is `hidden`, `legalProfile` `standard-18` (`wave3_profiles.jso
 and carries no approval record. `hub/src/config.json` `topics.extraSeeds` lists that file in addition to `topics.seed`,
 so `tools/brand_render.py` renders the five pages. `topics.open` stays false, so the pages show "Not live yet." Grief
 stays the only HOLD and is still not rendered. Pets is its own topic. It does not alias `/t/dogs/` or `/t/cute-animals/`.
+
+Wave 4, Tier 1 (owner go 2026-12-04 6:53 AM MT, the 37 TIER 1 rows of the 2026-12-03 128-domain tally): every one of
+the 37 domains is a doorway into a hub topic. 13 already reached wave-1 topics. `seed_wave4_tier1.json` adds 20 hidden
+topics (one doorway each, standard-18, zero stats, no approval record) and lists 4 more doorways in
+`existingTopicDoorways`: 310chat.com (los-angeles) and 408chat.com (silicon-valley) are appended to those wave-1 rows in
+memory by `topics_seed.all_topics_seed()` / `doorway_seed()` (`seed_wave1.json` is not edited, so it still matches its
+CSV), and carnavalchat.com and praychat.com point at their wave-2 released rows (carnival keeps its trademark-check
+gate). `hub/src/config.json` `topics.extraSeeds` renders the wave-4 file and, through an entry
+`{"seed": "topics/seed_wave2_released.json", "only": ["carnival-celebrations", "prayer"]}`, just those two released
+topics. 303chat.com reaches `colorado`: the hub never prints the registered-agent city. Everything stays hidden and
+noindex ("Not live yet."); nothing here changes DNS or a registrar.
 
 `forks-manifest.json` is the only declaration of the international-writers project-swap fork. The fork is opt-in,
 `files` is `none` (no files are part of the swap), owner Vesta, Jebb go 2026-11-17. There is no swap UI and no extra route.
