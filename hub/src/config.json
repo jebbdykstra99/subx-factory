@@ -411,7 +411,7 @@
   },
   "topics": {
     "seed": "topics/seed_wave1.json",
-    "extraSeeds": ["topics/seed_wave3_wed.json"],
+    "extraSeeds": ["topics/seed_wave3_wed.json", "topics/seed_wave4_tier1.json", {"seed": "topics/seed_wave2_released.json", "only": ["carnival-celebrations", "prayer"]}],
     "open": false,
     "showDoorways": false,
     "hubNoindex": false,

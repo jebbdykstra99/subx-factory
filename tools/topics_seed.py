@@ -32,6 +32,15 @@ topics.extraSeeds names the file, in addition to topics.seed. Not folded into al
 spin-up domain plan is unchanged). Pets does not alias /t/dogs/ or /t/cute-animals/. The international-writers
 project-swap fork is declared only in topics/forks-manifest.json: opt-in, files none, owner Vesta, Jebb go 2026-11-17,
 no swap UI.
+
+Wave-4 Tier 1 seed (topics/seed_wave4_tier1.json, owner go 2026-12-04 6:53 AM MT): the 37 TIER 1 domains of the
+2026-12-03 tally become doorways into subx.it topics. 20 of them needed a new hidden topic (one doorway each,
+standard-18 from topics/wave4_profiles.json, zero stats, no approval record). Its "existingTopicDoorways" adds four
+doorways to topics seeded earlier: 310chat.com (los-angeles) and 408chat.com (silicon-valley) are appended to those
+wave-1 rows by all_topics_seed() and doorway_seed() (seed_wave1.json itself is not edited, so it still matches its
+CSV); carnavalchat.com and praychat.com are already listed on their wave-2 released rows. The other 13 Tier 1 doorways
+were seeded in wave 1. doorway_seed() (wave 1 plus wave 4 plus the released rows those four point at) is what
+tools/topic_domains.py builds topics/domains.json from.
 """
 import argparse, csv, hashlib, json, os, re, sys
 
@@ -53,6 +62,9 @@ PROFILES3 = os.path.join(ROOT, 'topics', 'wave3_profiles.json')
 FORKS = os.path.join(ROOT, 'topics', 'forks-manifest.json')
 WAVE3_SLUGS = ('international-writers', 'watches', 'pets', 'camping', 'volleyball')
 WAVE3_CREATED = '2026-11-18T07:00:00Z'  # 2026-11-18 00:00 MT: fixed so the wave-3 seed is reproducible
+WAVE4_SEED = os.path.join(ROOT, 'topics', 'seed_wave4_tier1.json')
+PROFILES4 = os.path.join(ROOT, 'topics', 'wave4_profiles.json')
+WAVE4_CREATED = '2026-12-04T07:00:00Z'  # 2026-12-04 00:00 MT: fixed so the wave-4 seed is reproducible
 CREATED_AT = '2026-11-03T07:00:00Z'  # 2026-11-03 00:00 MT: fixed so the seed is reproducible
 APPLY_ENV = 'SUBX_TOPICS_APPLY_GO'
 
@@ -280,6 +292,94 @@ def check_wave3(seed, seed1=None, seed_agency=None, seed_released=None, brand=No
     return e
 
 
+def wave4_profile(slug):
+    """Legal profile for a wave-4 topic: topics/wave4_profiles.json, else standard-18."""
+    prof = load(PROFILES4)['legalProfile'] if os.path.exists(PROFILES4) else {}
+    return prof.get(slug, 'standard-18')
+
+
+def check_wave4(seed, seed1=None, seed_agency=None, seed_released=None, seed_w3=None, brand=None):
+    """Wave-4 Tier 1 seed: same row rules as wave 3 (schema, hidden, zero stats, no approval, no gov flag or prereq),
+    profiles from wave4_profiles.json, exactly one doorway per row, no slug or doorway shared with waves 1-3, and
+    existingTopicDoorways that point at a wave-1 topic (domain not yet listed anywhere) or at a wave-2 released topic
+    that already lists that domain."""
+    if not os.path.exists(PROFILES4):
+        return ['topics/wave4_profiles.json is missing']
+    seed1 = seed1 if seed1 is not None else load(SEED)
+    seed_agency = seed_agency if seed_agency is not None else (load(AGENCY_SEED) if os.path.exists(AGENCY_SEED) else {'topics': []})
+    seed_released = seed_released if seed_released is not None else (load(RELEASED_SEED) if os.path.exists(RELEASED_SEED) else {'topics': []})
+    seed_w3 = seed_w3 if seed_w3 is not None else (load(WAVE3_SEED) if os.path.exists(WAVE3_SEED) else {'topics': []})
+    sch = load(SCHEMA)
+    words = topic_slug.reserved(brand)
+    e = []
+    if seed.get('collection') != 'topics' or seed.get('wave') != 4:
+        e.append('wave-4 seed must be collection "topics", wave 4')
+    prev = (list(seed1.get('topics', [])) + list(seed_agency.get('topics', [])) + list(seed_released.get('topics', []))
+            + list(seed_w3.get('topics', [])))
+    s0 = {t['slug'] for t in prev}
+    d0 = {d for t in prev for d in t['doorwayDomains']}
+    seen, doors = set(), set()
+    for t in seed.get('topics', []):
+        w = 'wave-4 topic %s' % t.get('slug')
+        e += ['%s: %s' % (w, x) for x in topic_schema.validate(t, sch)]
+        e += ['%s: %s' % (w, x) for x in topic_slug.errors(t.get('slug'), words=words)]
+        if t.get('slug') in seen or t.get('slug') in s0:
+            e.append('%s: duplicate slug (or already seeded in waves 1 to 3)' % w)
+        seen.add(t.get('slug'))
+        if len(t.get('doorwayDomains') or []) != 1:
+            e.append('%s: a wave-4 topic is reached by exactly one doorway' % w)
+        for d in t.get('doorwayDomains') or []:
+            if d in doors or d in d0:
+                e.append('%s: doorway %s already belongs to another topic' % (w, d))
+            doors.add(d)
+        if t.get('status') != 'hidden' or t.get('stewardOnly') is not False:
+            e.append('%s: a wave-4 seed row starts hidden with stewardOnly false' % w)
+        if any(t.get(k) for k in ('posts14d', 'distinctPosters14d', 'posts30d')) or t.get('activatedAt') or t.get('lastCountedPostAt'):
+            e.append('%s: a seed row must start with zero stats' % w)
+        if any(t.get(k) is not None for k in ('approvedWave', 'approvedBy', 'approvedAt')):
+            e.append('%s: a seed row must not carry an approval record' % w)
+        if 'govNonAffiliation' in t:
+            e.append('%s: a wave-4 topic is not an agency topic (no govNonAffiliation)' % w)
+        if 'approvalPrereq' in t:
+            e.append('%s: a wave-4 topic carries no approvalPrereq' % w)
+        if t.get('legalProfile') != wave4_profile(t.get('slug')):
+            e.append('%s: legalProfile must be %s (topics/wave4_profiles.json)' % (w, wave4_profile(t.get('slug'))))
+        if t.get('createdAt') != WAVE4_CREATED:
+            e.append('%s: createdAt must be %s' % (w, WAVE4_CREATED))
+        if re.search('[\u2013\u2014]', (t.get('title') or '') + (t.get('description') or '')):
+            e.append('%s: no dashes in title or description' % w)
+    if seed.get('source', {}).get('rows') != len(seed.get('topics', [])):
+        e.append('wave-4 seed row count does not match source rows')
+    listed = load(PROFILES4).get('legalProfile')
+    if set(listed or {}) != seen:
+        e.append('wave4_profiles.json must list exactly the wave-4 slugs')
+    if load(PROFILES4).get('hold'):
+        e.append('wave 4 has no HOLD list (grief stays the only HOLD, in wave 1)')
+    w1 = {t['slug']: t for t in seed1.get('topics', [])}
+    rel = {t['slug']: t for t in seed_released.get('topics', [])}
+    for x in seed.get('existingTopicDoorways', []):
+        d, slug = x.get('domain'), x.get('topic')
+        w = 'wave-4 existingTopicDoorways %s' % d
+        if set(x) != {'domain', 'topic'}:
+            e.append('%s: fields are domain and topic only' % w)
+        if not isinstance(d, str) or not re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', d):
+            e.append('%s: not a lowercase domain' % w)
+        if d in doors:
+            e.append('%s: listed twice' % w)
+        doors.add(d)
+        if slug in w1:
+            if w1[slug].get('status') == 'hold':
+                e.append('%s: topic %s is on HOLD' % (w, slug))
+            if d in d0:
+                e.append('%s: already a doorway of a seeded topic' % w)
+        elif slug in rel:
+            if rel[slug].get('doorwayDomains') != [d]:
+                e.append('%s: released topic %s must already list exactly this doorway' % (w, slug))
+        else:
+            e.append('%s: topic %s is not a wave-1 or wave-2 released topic' % (w, slug))
+    return e
+
+
 def check_forks(manifest=None):
     """topics/forks-manifest.json: the international-writers project-swap fork only.
     Opt-in, files none, owner Vesta, Jebb go 2026-11-17, no swap UI."""
@@ -317,14 +417,43 @@ def check_forks(manifest=None):
     return e
 
 
+def _wave1_with_tier1_doorways(seed1=None, seed4=None):
+    """Wave-1 rows with the wave-4 existingTopicDoorways appended to their doorwayDomains (copies; files untouched)."""
+    seed1 = seed1 if seed1 is not None else load(SEED)
+    seed4 = seed4 if seed4 is not None else (load(WAVE4_SEED) if os.path.exists(WAVE4_SEED) else {})
+    add = {}
+    for x in seed4.get('existingTopicDoorways', []):
+        add.setdefault(x['topic'], []).append(x['domain'])
+    rows = []
+    for t in seed1['topics']:
+        if t['slug'] in add:
+            t = dict(t, doorwayDomains=list(t['doorwayDomains']) + [d for d in add[t['slug']] if d not in t['doorwayDomains']])
+        rows.append(t)
+    return dict(seed1, topics=rows)
+
+
 def all_topics_seed():
-    """Wave 1 plus the wave-2 agency and released rows (if the files exist), as one seed dict for lookups.
-    Wave 3 is not included: it has no doorways and is not part of the spin-up domain plan."""
-    s = load(SEED)
-    for p in (AGENCY_SEED, RELEASED_SEED):
+    """Wave 1 (with the wave-4 doorways added to its rows) plus the wave-2 agency and released rows and the wave-4 rows
+    (if the files exist), as one seed dict for lookups. Wave 3 is not included: it has no doorways and is not part of
+    the spin-up domain plan."""
+    s = _wave1_with_tier1_doorways()
+    for p in (AGENCY_SEED, RELEASED_SEED, WAVE4_SEED):
         if os.path.exists(p):
             s = dict(s, topics=s['topics'] + load(p)['topics'])
     return s
+
+
+def doorway_seed():
+    """The rows tools/topic_domains.py builds topics/domains.json from: wave 1 (with the wave-4 doorways added), the
+    wave-4 rows, and the wave-2 released rows that wave 4 names in existingTopicDoorways (only those)."""
+    s = _wave1_with_tier1_doorways()
+    if not os.path.exists(WAVE4_SEED):
+        return s
+    s4 = load(WAVE4_SEED)
+    w1 = {t['slug'] for t in s['topics']}
+    want = {x['topic'] for x in s4.get('existingTopicDoorways', []) if x['topic'] not in w1}
+    rel = [t for t in (load(RELEASED_SEED)['topics'] if os.path.exists(RELEASED_SEED) else []) if t['slug'] in want]
+    return dict(s, topics=s['topics'] + s4['topics'] + rel)
 
 
 def dump(seed):
@@ -436,6 +565,13 @@ def main(argv=None):
             print('wave-3 seed OK: %d topics %s' % (len(s4['topics']), summary(s4)))
     else:
         errs.append('wave-3 seed is missing: topics/seed_wave3_wed.json')
+    if os.path.exists(WAVE4_SEED):
+        s5 = load(WAVE4_SEED)
+        r6 = check_wave4(s5)
+        errs += r6
+        if not r6:
+            print('wave-4 Tier 1 seed OK: %d topics %s, %d doorways onto earlier topics'
+                  % (len(s5['topics']), summary(s5), len(s5.get('existingTopicDoorways', []))))
     r5 = check_forks()
     errs += r5
     if not r5:

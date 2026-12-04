@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Hybrid domain config: which legacy domain is a room, a doorway into a hub topic, or parked. CONFIG ONLY.
 
-topics/domains.json holds one entry per wave-1 doorway domain with the optional site.json fields described by
+topics/domains.json holds one entry per doorway domain of topics_seed.doorway_seed() (wave 1, the wave-4 Tier 1 rows
+and the wave-2 released rows wave 4 points at; owner go 2026-12-04) with the optional site.json fields described by
 topics/site_mode.schema.json (mode room|doorway|parked, topic, brand). Nothing here writes a room repo, serves a
 redirect or touches DNS; --redirects and --site-json only PRINT what a later, reviewed change would ship.
 
   python3 tools/topic_domains.py --check                     validate topics/domains.json against the seed, rooms and schema
-  python3 tools/topic_domains.py --build [--write]           rebuild domains.json from the seed + hub/src/rooms.json
+  python3 tools/topic_domains.py --build [--write]           rebuild domains.json from doorway_seed() + hub/src/rooms.json
   python3 tools/topic_domains.py --redirects [--now ISO]     print the planned edge rules (302 / 301) to stdout
   python3 tools/topic_domains.py --site-json DOMAIN          print the site.json fragment for one domain to stdout
   python3 tools/topic_domains.py --validate-site FILE ...    check the optional hybrid fields in site.json files
@@ -20,7 +21,7 @@ import argparse, json, os, sys
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import topic_schema, topic_status  # noqa: E402
+import topic_schema, topic_status, topics_seed  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOMAINS = os.path.join(ROOT, 'topics', 'domains.json')
@@ -40,7 +41,7 @@ def room_domains():
 
 
 def build(seed=None):
-    seed = seed or load(SEED)
+    seed = seed or topics_seed.doorway_seed()
     rooms = room_domains()
     out = []
     for t in seed['topics']:
@@ -78,7 +79,7 @@ def validate_fields(obj, where):
 
 def check(cfg=None, seed=None):
     cfg = cfg or load(DOMAINS)
-    seed = seed or load(SEED)
+    seed = seed or topics_seed.doorway_seed()
     topics = {t['slug']: t for t in seed['topics']}
     rooms = room_domains()
     e, seen = [], set()
@@ -111,7 +112,7 @@ def check(cfg=None, seed=None):
 
 def redirects(now, cfg=None, seed=None):
     cfg = cfg or load(DOMAINS)
-    seed = seed or load(SEED)
+    seed = seed or topics_seed.doorway_seed()
     brand = load(BRANDS['default'])
     topics = {t['slug']: t for t in seed['topics']}
     lines = []

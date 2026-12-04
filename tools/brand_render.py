@@ -25,7 +25,8 @@ strings for the brand.json values, so with today's brand the copies stay byte-id
 
 The template "topics.html" renders to <topicPathPrefix>index.html, so the topic index follows a path rename.
 Topic pages: every non-HOLD row of the seed named by config.json "topics.seed" (topics/seed_wave1.json), and of each
-file in "topics.extraSeeds" (topics/seed_wave3_wed.json), renders hub/src/topic-template.html to
+file in "topics.extraSeeds" (topics/seed_wave3_wed.json, topics/seed_wave4_tier1.json; an entry
+{"seed": path, "only": [slugs]} renders just those rows, used for the two Tier 1 topics in topics/seed_wave2_released.json), renders hub/src/topic-template.html to
 <topicPathPrefix><slug>/index.html (listed in shell.noShell). <!--if:NAME--> blocks in
 that template are kept or dropped per topic (status, profile, optional copy) and the markers never reach the output.
 A topic row with govNonAffiliation true (topics/seed_wave2_agency.json) shows brand.nonAffiliationGov under the title
@@ -696,14 +697,28 @@ class Renderer:
         if tc.get('seed'):
             rels.append(tc['seed'])
         extra = tc.get('extraSeeds') or []
-        if not isinstance(extra, list) or any(not isinstance(x, str) or not x.strip() for x in extra):
+        if not isinstance(extra, list):
             raise RenderError('topics.extraSeeds must be a list of seed paths')
-        rels.extend(extra)
+        only = {}
+        for x in extra:
+            # a seed path, or {"seed": path, "only": [slug, ...]} to render just those rows of an earlier seed
+            if isinstance(x, dict):
+                pick = x.get('only')
+                if (set(x) != {'seed', 'only'} or not isinstance(x.get('seed'), str) or not x['seed'].strip()
+                        or not isinstance(pick, list) or not pick or any(not isinstance(v, str) for v in pick)
+                        or len(set(pick)) != len(pick)):
+                    raise RenderError('topics.extraSeeds entry must be a seed path or {"seed": path, "only": [slugs]}')
+                rels.append(x['seed'])
+                only[len(rels) - 1] = set(pick)
+            elif isinstance(x, str) and x.strip():
+                rels.append(x)
+            else:
+                raise RenderError('topics.extraSeeds must be a list of seed paths')
         if not rels:
             return []
         words = topic_slug.reserved(self.ctx['brand'])
         out, seen = [], set()
-        for rel in rels:
+        for i, rel in enumerate(rels):
             path = os.path.join(ROOT, rel)
             try:
                 seed = json.load(open(path, encoding='utf-8'))
@@ -712,6 +727,11 @@ class Renderer:
             rows = seed.get('topics')
             if not isinstance(rows, list):
                 raise RenderError('topics seed %s has no topics list' % rel)
+            if i in only:
+                have = {t.get('slug') for t in rows if isinstance(t, dict)}
+                if not only[i] <= have:
+                    raise RenderError('topics seed %s has no row for %s' % (rel, ', '.join(sorted(only[i] - have))))
+                rows = [t for t in rows if t.get('slug') in only[i]]
             for t in rows:
                 slug = t.get('slug') if isinstance(t, dict) else None
                 e = topic_slug.errors(slug, words=words)

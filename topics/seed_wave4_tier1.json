@@ -1,0 +1,369 @@
+{
+  "collection": "topics",
+  "wave": 4,
+  "source": {
+    "decision": "Tier 1 doorway rooms for Saturday 2026-12-05: the 37 TIER 1 rows of the 2026-12-03 128-domain tally (md5 99f04056bc9b16d8dd7ba47a0cbc1c28), owner go 2026-12-04 6:53 AM MT",
+    "rows": 20
+  },
+  "notes": "Hidden, noindex rows for the 20 Tier 1 doorways whose topic was not seeded yet. legalProfile from topics/wave4_profiles.json. One doorway each. Zero stats. No approval record. existingTopicDoorways adds the other 4 Tier 1 doorways to topics seeded earlier (wave 1: added to that row by tools/topics_seed.py all_topics_seed and doorway_seed; wave-2 released: already listed there). The other 13 Tier 1 doorways were seeded in wave 1. 303chat.com points at colorado (the tally named the capital-city slug): the hub never prints the registered-agent city (test/hub_brand.test.py hard rule).",
+  "existingTopicDoorways": [
+    {
+      "domain": "310chat.com",
+      "topic": "los-angeles"
+    },
+    {
+      "domain": "408chat.com",
+      "topic": "silicon-valley"
+    },
+    {
+      "domain": "carnavalchat.com",
+      "topic": "carnival-celebrations"
+    },
+    {
+      "domain": "praychat.com",
+      "topic": "prayer"
+    }
+  ],
+  "topics": [
+    {
+      "slug": "washington-dc",
+      "title": "Washington DC",
+      "description": "City talk for Washington DC: neighborhoods, Metro, museums, food, and local life beyond the headlines.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "202chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "dallas",
+      "title": "Dallas",
+      "description": "Dallas talk: neighborhoods, traffic, food, sports, and what is on this weekend.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "214chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "philadelphia",
+      "title": "Philadelphia",
+      "description": "Philadelphia talk: neighborhoods, SEPTA, history, food, and the local scene.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "215chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "colorado",
+      "title": "Colorado",
+      "description": "Colorado talk: Front Range towns, mountains, weather, food, and weekend trips.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "303chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "miami",
+      "title": "Miami",
+      "description": "Miami talk: neighborhoods, beaches, food, weather, and the local scene.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "305chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "phoenix",
+      "title": "Phoenix and Arizona",
+      "description": "Phoenix and Arizona talk: neighborhoods, desert heat, day trips, food, and local life.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "602chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "minneapolis",
+      "title": "Minneapolis and Minnesota",
+      "description": "Minneapolis, St. Paul and Minnesota talk: neighborhoods, lakes, winters, food, and local life.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "612chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "las-vegas",
+      "title": "Las Vegas",
+      "description": "Las Vegas for locals and visitors: neighborhoods, shows, food, desert trips, and life off the Strip.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "702chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "houston",
+      "title": "Houston",
+      "description": "Houston talk: neighborhoods, traffic, food, weather, and the local scene.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "713chat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "quiet-exits",
+      "title": "The Quiet Exit",
+      "description": "Leaving early, slipping out, and polite ways to step away from parties, plans, and commitments: stories and etiquette.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "awolchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "two-cambridges",
+      "title": "The Two Cambridges",
+      "description": "Cambridge, Massachusetts and Cambridge, England: local life, history, walks, food, and the view from each side.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "cambridgechat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "cancel-subscriptions",
+      "title": "Cancel My Subscription",
+      "description": "How to cancel subscriptions and memberships: steps that worked, refund questions, and renewal reminders. Facts only.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "cancelchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "home-tours",
+      "title": "Home Tours",
+      "description": "Remarkable homes and architecture: design, build stories, and photos you have the right to share. Never a private address.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "cribschat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "birthdays",
+      "title": "Born Today",
+      "description": "Born on this day in history: notable people of the past and their work. Public historical dates only, never a member or private person.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "dobchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "fragrance",
+      "title": "Fragrance and Scent",
+      "description": "Perfume, scent, and smell: notes, making, memories, and the smells people love.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "essencechat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "restaurant-work",
+      "title": "Restaurant Work",
+      "description": "Front of house life: hosting, serving, bartending, shifts, guests, and the craft of hospitality.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "fohchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "wins",
+      "title": "Small Wins",
+      "description": "Small wins worth sharing: the good thing that happened today, big or tiny.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "ftwchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "summaries",
+      "title": "Too Long, Didn't Read",
+      "description": "Short, fair summaries of long reads, reports, and threads, each with a link to its source.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "tldrchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "chinese-storytelling",
+      "title": "Chinese Storytelling",
+      "description": "Storytelling and creative writing in Chinese (zh-Hans): short fiction, memoir, and poetry.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "xiechat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    },
+    {
+      "slug": "weekends",
+      "title": "Friday and Weekend Plans",
+      "description": "Friday wins and weekend plans: what people are doing, cooking, watching, and visiting.",
+      "status": "hidden",
+      "createdAt": "2026-12-04T07:00:00Z",
+      "activatedAt": null,
+      "posts14d": 0,
+      "distinctPosters14d": 0,
+      "posts30d": 0,
+      "lastCountedPostAt": null,
+      "doorwayDomains": [
+        "tgifchat.com"
+      ],
+      "stewardOnly": false,
+      "legalProfile": "standard-18"
+    }
+  ]
+}

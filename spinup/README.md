@@ -56,6 +56,12 @@ carnival-celebrations and crunk-music rows carry `approvalPrereq: "trademark-che
 `tools/topic_status.approved()` returns false, so the topic can reach eligible but never active, until a one-line
 Trademark Agent check clears it and the field is removed in a reviewed commit.
 
+Tier 1 doorways (owner go, 2026-12-04 6:53 AM MT): the 37 TIER 1 domains of the 2026-12-03 tally are doorways in
+candidates.json. 408chat.com now reaches silicon-valley (with 650chat.com), cancelchat.com reaches cancel-subscriptions,
+awolchat.com reaches quiet-exits (still not military-life), 303chat.com reaches colorado, and three names held off-repo
+(two third-party-mark, one personal-name) were released into the list, so it is 104 candidates and 45 exclusions.
+Their topics are in topics/seed_wave4_tier1.json (see topics/README.md).
+
 ## Spin-up tooling for the ~150-domain rollout
 
 `tools/spinup_ingest.py` (validate an incoming list and print a plan), `tools/scaffold_room.py` (build and check room checkouts from

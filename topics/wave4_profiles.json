@@ -1,0 +1,25 @@
+{
+  "notes": "Per-topic legal profile for the wave-4 Tier 1 seed (topics/seed_wave4_tier1.json). All standard-18, like the wave-1 city and hobby topics and product-recalls. No HOLD list. Input to tools/topics_seed.py.",
+  "legalProfile": {
+    "washington-dc": "standard-18",
+    "dallas": "standard-18",
+    "philadelphia": "standard-18",
+    "colorado": "standard-18",
+    "miami": "standard-18",
+    "phoenix": "standard-18",
+    "minneapolis": "standard-18",
+    "las-vegas": "standard-18",
+    "houston": "standard-18",
+    "quiet-exits": "standard-18",
+    "two-cambridges": "standard-18",
+    "cancel-subscriptions": "standard-18",
+    "home-tours": "standard-18",
+    "birthdays": "standard-18",
+    "fragrance": "standard-18",
+    "restaurant-work": "standard-18",
+    "wins": "standard-18",
+    "summaries": "standard-18",
+    "chinese-storytelling": "standard-18",
+    "weekends": "standard-18"
+  }
+}
