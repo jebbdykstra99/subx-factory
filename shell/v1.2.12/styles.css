@@ -493,6 +493,11 @@ html[data-subx-shell] .conv-modal-overlay {
   overflow-y: auto;
   align-items: safe center;
 }
+@media (max-height: 450px) {
+  html[data-subx-shell] #cv-guest-login {
+    margin-bottom: 8px;
+  }
+}
 /* The room's own style sets body { padding-bottom: ~34px } for this bar.
    That inset is what yanks a full-height sticky rail up under the top banner
    once the page scrolls, so body padding stays 0. The feed clears the bar

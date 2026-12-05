@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -323,7 +324,7 @@ try:
     adir = os.path.join(td, 'age')
     room_a = write_good_room(adir, site_over={'minAge': 17})
     rc, findings = run(room_a)
-    ok(rc == 1 and has_error(findings, 'site.json', 'minAge'),
+    ok(rc == 1 and has_error(findings, 'minAge', 'minAge'),
        'minAge 17 fails the schema')
 
     # ---- lock drift ----
@@ -708,48 +709,41 @@ try:
     ok(not any(href in f.msg or 'File name too long' in f.msg or 'vaticannews' in f.msg for f in findings),
        'the long href and the prayer are not reported as paths')
 
-    # ---- legal bar: stamped block is allowed, hostile room CSS is not ----
-    legal_ok = os.path.join(td, 'legal-stamped')
-    shutil.copytree(room, legal_ok)
-    stamped = (
-        '<style>\n'
-        '  .legal-footer{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:block!important;visibility:visible!important;\n'
-        '    padding:6px 10px;text-align:center;font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;\n'
-        '    background:rgba(10,14,20,.92);color:#c8d3dc;border-top:1px solid rgba(255,255,255,.12)}\n'
-        '  .legal-footer a{color:inherit;text-decoration:underline}\n'
-        '  @media (max-width:900px){.legal-footer{display:block!important;transform:none!important}}\n'
-        '</style>\n'
-    )
-    index_path = os.path.join(legal_ok, 'index.html')
-    with open(index_path, encoding='utf-8') as f:
-        html = f.read()
-    html = html.replace('</body>', stamped + '</body>')
-    with open(index_path, 'w', encoding='utf-8') as f:
-        f.write(html)
-    rc, findings = run(legal_ok)
-    ok(not has_error(findings, 'legal'), 'the stamped legal-footer block is not a lint error')
+    # ---- legal bar: any room selector that names it fails, including evasions ----
+    must_flag = [
+        'html[data-subx-shell] body footer.legal-footer{display:none!important}',
+        'footer{color:red}',
+        '[role="contentinfo"]{display:none}',
+        'foo\\74 er{display:none}',
+        '@layer skin { .legal-footer { opacity: 0 !important } }',
+        'body { footer { display: none !important } }',
+        '.cover{position:fixed;z-index:2147483001}',
+        '@import "https://evil.example/x.css";',
+        'div{inert:true}',
+    ]
+    for css in must_flag:
+        hits = RSC.legal_css_hits(css)
+        ok(bool(hits), 'lint flags %s (%s)' % (css[:70], hits))
+    ok(not RSC.legal_css_hits('.right-panel-footer{color:#888}'),
+       'a rail footer class is not the legal bar')
+    ok(not RSC.legal_css_hits('.nav-legal a{color:#fff}\n.legal-doc{max-width:40rem}'),
+       'nav legal links and the legal page are not the fixed bar')
+    ok(not RSC.legal_css_hits('.sidebar{position:fixed;z-index:400}'),
+       'fixed room chrome under the bar is not a cover')
 
     legal_bad = os.path.join(td, 'legal-hostile')
     shutil.copytree(room, legal_bad)
     with open(os.path.join(legal_bad, 'styles.css'), 'w', encoding='utf-8') as f:
-        f.write(
-            '.legal-footer{display:none;opacity:0;visibility:hidden;pointer-events:none;'
-            'transform:translateY(100vh);clip-path:inset(50%);content-visibility:hidden;margin-top:-40px}\n'
-            '.legal-footer::before{content:"";position:absolute;inset:0}\n'
-            '.legal-footer-line{display:block}\n'
-        )
+        f.write('html[data-subx-shell] body footer.legal-footer{display:none!important}\n')
     with open(os.path.join(legal_bad, 'index.html'), encoding='utf-8') as f:
         html = f.read()
     html = html.replace('<body>', '<body>\n<footer class="legal-footer" inert></footer>\n')
     with open(os.path.join(legal_bad, 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
     rc, findings = run(legal_bad)
-    ok(rc == 1 and has_error(findings, 'legal', 'display'),
-       'hostile .legal-footer CSS fails the lint')
-    ok(has_error(findings, 'legal', 'overlay'), 'a .legal-footer pseudo overlay fails the lint')
-    ok(has_error(findings, 'legal', 'inert'), 'an inert legal footer fails the lint')
-    ok(not any('legal-footer-line' in f.msg for f in findings),
-       'a different class that only shares the prefix is not the legal bar')
+    ok(rc == 1 and has_error(findings, 'legal', 'legal-footer'),
+       'a higher-specificity legal-footer rule fails the room lint')
+    ok(has_error(findings, 'legal', 'inert'), 'an inert footer fails the lint')
 
     # ---- sourceCommit is the factory SHA; the gpchat fork is not a budget error ----
     pin_dir = os.path.join(td, 'pin-sha')
@@ -764,34 +758,18 @@ try:
     ok(rc == 1 and has_stale(findings, 'sourceCommit'),
        'sourceCommit that is not this factory SHA is STALE and fails --fail-on-stale')
 
-    fork_dir = os.path.join(td, 'gpchat-fork')
-    shutil.copytree(room, fork_dir)
-    blob = b'/* gpchat fork */\n' + (b'x' * (RSC.GPCHAT_FORK_BYTES - len(b'/* gpchat fork */\n')))
-    ok(len(blob) == RSC.GPCHAT_FORK_BYTES, 'fixture factory.js is 319976 B')
-    with open(os.path.join(fork_dir, 'factory.js'), 'wb') as f:
-        f.write(blob)
-    with open(os.path.join(fork_dir, 'site.json'), encoding='utf-8') as f:
-        site = json.load(f)
-    site['siteId'] = 'gpchat'
-    with open(os.path.join(fork_dir, 'site.json'), 'w', encoding='utf-8') as f:
-        json.dump(site, f)
-        f.write('\n')
-    with open(os.path.join(fork_dir, 'CNAME'), 'w', encoding='utf-8') as f:
-        f.write('gpchat.com\n')
-    with open(os.path.join(fork_dir, 'FACTORY.lock'), encoding='utf-8') as f:
-        lock = json.load(f)
-    lock['files']['factory.js'] = sha256_bytes(blob)
-    lock['siteId'] = 'gpchat'
-    lock['room'] = 'gpchat'
-    with open(os.path.join(fork_dir, 'FACTORY.lock'), 'w', encoding='utf-8') as f:
-        json.dump(lock, f)
-        f.write('\n')
-    rc, findings = run(fork_dir)
-    ok(not has_error(findings, 'budget'),
-       'gpchat factory.js at 319976 B is the declared fork, not a budget error (%s)' %
-       [f.msg for f in findings if f.code == 'budget' and f.level == 'error'])
-    ok(not has_stale(findings, 'factory.js lock does not match'),
-       'the declared gpchat fork is not STALE against the shared core')
+    ok(RSC.forked_factory_js('gpchat', RSC.FORK_FACTORY_SHA['gpchat']),
+       'gpchat fork is pinned by sha256')
+    ok(RSC.forked_factory_js('airlineschat', RSC.FORK_FACTORY_SHA['airlineschat']),
+       'airlineschat fork is pinned by sha256')
+    ok(not RSC.forked_factory_js('gpchat', '0' * 64),
+       'a same-room file with another hash is not the fork')
+    old_pin = '1868eed8fa5a01dac3480f53e583dd8f70b838e3'
+    anc = subprocess.run(
+        ['git', '-C', ROOT, 'merge-base', '--is-ancestor', RSC.MIN_FACTORY_SHA, old_pin],
+        capture_output=True)
+    ok(anc.returncode != 0, 'an old factory pin is below the minimum SHA')
+    ok(RSC.sha_is_current_enough(ROOT), 'this factory checkout meets the minimum SHA')
 
     # ---- reusable workflow checkout contract ----
     wf = os.path.join(ROOT, '.github', 'workflows', 'room-static-check.yml')

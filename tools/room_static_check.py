@@ -60,36 +60,26 @@ PRIVATE_PHONE_HASHES = {
 DEFAULT_BUDGET = 255000
 # A local path longer than this is prose or a bad href, not a file. NAME_MAX is 255.
 MAX_LOCAL_PATH = 255
-# gpchat factory.js is the declared fork in EXCEPTIONS.md E27. Exact size only.
-GPCHAT_FORK_BYTES = 319976
-# airlineschat keeps its own factory.js (under the budget). Exact size only.
-AIRLINESCHAT_FORK_BYTES = 212115
-
-# Properties the stamped legal block is allowed to set, and the only values
-# that count as the stamp when the value is not None. Room colors differ.
-STAMPED_LEGAL_PROPS = {
-    'position': 'fixed',
-    'left': '0',
-    'right': '0',
-    'bottom': '0',
-    'z-index': '2147483000',
-    'display': 'block',
-    'visibility': 'visible',
-    'padding': None,
-    'text-align': None,
-    'font': None,
-    'background': None,
-    'color': None,
-    'border-top': None,
-    'transform': 'none',
-    'text-decoration': None,
+# Kept forks, pinned by sha256 (EXCEPTIONS.md). A same-size file with another hash is not a fork.
+FORK_FACTORY_SHA = {
+    'gpchat': '87a6e29acfc1b393e4e9408082d7803c3bcd08c63ecfe5d6946bac58258f1e69',
+    'airlineschat': '517d56cd0fce2a8a2fbcaa61882a89e0988fe16d1360eab42a44fdb881d8dc54',
 }
-LEGAL_SELECTOR_RE = re.compile(r'(?:^|[^A-Za-z0-9_-])\.legal-footer(?![A-Za-z0-9_-])', re.I)
-HOSTILE_LEGAL_PROP_RE = re.compile(
-    r'(?:^|[;{\s])(display|margin(?:-(?:top|right|bottom|left))?|translate|transform|content-visibility|opacity|visibility|pointer-events|clip-path)\s*:',
-    re.I,
+# Room pins older than this checkout are stale. 4ca4946 is the parent of the
+# guard that added this check; a commit is an ancestor of itself.
+MIN_FACTORY_SHA = '4ca4946bc29fe5143588d283b9d35656c45c1c00'
+# The shell legal bar. A room z-index above this can cover it.
+BAR_Z = 2147483000
+# Pages that may be noindex besides 404.html and report.html.
+NOINDEX_EXTRA = {
+    'gaichat': {'appeal.html'},
+}
+# These codes cannot be waived by .room_static_baseline.json.
+UNBASELINEABLE = {'noindex', 'pii', 'path', 'lock', 'budget', 'minAge', 'legal', 'stale'}
+SHELL_OPTINS = (
+    'factory-md.js', 'factory-discover.js', 'factory-more.js',
+    'factory-featured.js', 'factory-rail.js', 'factory-hero.js',
 )
-LEGAL_FOOTER_TAG_RE = re.compile(r'<footer\b[^>]*>', re.I)
 
 
 def sha256_text(s: str) -> str:
@@ -643,8 +633,8 @@ def _css_comment_free(css: str) -> str:
     return re.sub(r'/\*.*?\*/', '', css, flags=re.S)
 
 
-def iter_css_rules(css: str):
-    """Yield (selector, body) pairs. @media / @supports bodies are scanned too."""
+def iter_css_rules(css: str, prefix: str = ''):
+    """Yield (selector, body). @media, @supports, @layer and nested rules are flattened."""
     css = _css_comment_free(css)
     i = 0
     n = len(css)
@@ -672,12 +662,15 @@ def iter_css_rules(css: str):
         body = css[j + 1:k - 1] if k <= n else css[j + 1:]
         i = k
         head = selector.lstrip().lower()
-        if head.startswith(('@media', '@supports', '@container')):
-            yield from iter_css_rules(body)
+        if head.startswith(('@media', '@supports', '@container', '@layer')):
+            yield from iter_css_rules(body, prefix)
             continue
         if head.startswith('@') or not selector:
             continue
-        yield selector, body
+        full = (prefix + ' ' + selector).strip() if prefix else selector
+        if '{' in body:
+            yield from iter_css_rules(body, full)
+        yield full, body
 
 
 def _css_decls(body: str) -> list[tuple[str, str]]:
@@ -717,55 +710,76 @@ def _decl_value(val: str) -> str:
     return re.sub(r'\s+', '', val).lower().replace('!important', '')
 
 
-def _is_stamped_legal_rule(selector: str, body: str) -> bool:
-    """True for the shared inline legal block, including a room's own colors."""
-    sel = re.sub(r'\s+', '', selector).lower()
-    decls = _css_decls(body)
-    if not decls:
-        return False
-    if sel == '.legal-footera':
-        return all(prop in ('color', 'text-decoration') for prop, _val in decls)
-    if sel != '.legal-footer':
-        return False
-    for prop, val in decls:
-        if prop not in STAMPED_LEGAL_PROPS:
-            return False
-        expect = STAMPED_LEGAL_PROPS[prop]
-        if expect is not None and _decl_value(val) != expect:
-            return False
-    return True
+def css_unescape(text: str) -> str:
+    """Undo CSS hex escapes and one-char escapes so foo\\74 er still matches footer."""
+    def hexesc(m: re.Match) -> str:
+        try:
+            return chr(int(m.group(1), 16))
+        except (ValueError, OverflowError):
+            return m.group(0)
+    text = re.sub(r'\\([0-9a-fA-F]{1,6})\s?', hexesc, text)
+    return re.sub(r'\\(.)', r'\1', text)
+
+
+def selector_hits_bar(selector: str) -> bool:
+    """True if a selector names the legal bar, contentinfo, or a footer element.
+
+    .nav-legal and .legal-doc are the nav and the legal page, not the bar.
+    A comment is not a selector.
+    """
+    raw = css_unescape(_css_comment_free(selector)).lower()
+    if 'legal-footer' in raw or 'contentinfo' in raw:
+        return True
+    return re.search(r'(^|[^a-z0-9_-])footer([^a-z0-9_-]|$)', raw) is not None
 
 
 def legal_css_hits(css: str) -> list[str]:
-    """Hostile declarations aimed at .legal-footer outside the stamped block."""
+    """Room CSS that can restyle, cover, or import over the legal bar.
+
+    factory-shell.css is the shell and is not passed here. There is no allowlist
+    of legal-footer rules: a room does not style that bar.
+    """
+    raw = _css_comment_free(css)
     hits = []
+    if re.search(r'@import\b', raw, re.I):
+        hits.append('stylesheet @import')
+    if re.search(r'(^|[^\w-])inert\s*:', raw, re.I):
+        hits.append('inert')
     for selector, body in iter_css_rules(css):
-        if not LEGAL_SELECTOR_RE.search(selector):
-            continue
-        if _is_stamped_legal_rule(selector, body):
-            continue
-        props = HOSTILE_LEGAL_PROP_RE.findall(body)
-        pseudo = '::before' in selector or '::after' in selector or ':before' in selector or ':after' in selector
-        overlay = pseudo and re.search(r'(?:content|position|inset|z-index)\s*:', body, re.I)
-        if not props and not overlay:
-            continue
-        named = ', '.join(dict.fromkeys(p.lower() for p in props))
-        if overlay and 'overlay' not in named:
-            named = (named + ', overlay').strip(', ')
-        hits.append('%s {%s}' % (selector.strip(), named or 'overlay'))
+        decls = _css_decls(body)
+        z_vals = []
+        fixed = False
+        for prop, val in decls:
+            if prop == 'z-index':
+                m = re.search(r'-?\d+', val)
+                if m:
+                    z_vals.append(int(m.group(0)))
+            if prop == 'position' and _decl_value(val) == 'fixed':
+                fixed = True
+            if prop == 'inert':
+                hits.append('%s {inert}' % selector.strip())
+        if selector_hits_bar(selector):
+            hits.append(selector.strip())
+        if any(z > BAR_Z for z in z_vals):
+            hits.append('%s {z-index above %s}' % (selector.strip(), BAR_Z))
+        elif fixed and any(z >= BAR_Z for z in z_vals):
+            hits.append('%s {position:fixed over the bar}' % selector.strip())
     return hits
 
 
-def legal_footer_inert(html: str) -> bool:
-    for tag in LEGAL_FOOTER_TAG_RE.findall(html):
-        if not re.search(r'class\s*=\s*["\'][^"\']*\blegal-footer\b', tag, re.I):
+def external_stylesheets(html: str) -> list[str]:
+    """Absolute http(s) stylesheets. Same-room relative links are fine."""
+    found = []
+    for tag in re.findall(r'<link\b[^>]*>', html, re.I):
+        if not re.search(r'rel\s*=\s*["\'][^"\']*stylesheet', tag, re.I):
             continue
-        if re.search(r'(?:^|\s)inert(?:\s|=|>|$)', tag, re.I):
-            return True
-        style = re.search(r'style\s*=\s*["\']([^"\']*)["\']', tag, re.I)
-        if style and HOSTILE_LEGAL_PROP_RE.search(';' + style.group(1)):
-            return True
-    return False
+        href = re.search(r'href\s*=\s*["\']([^"\']+)["\']', tag, re.I)
+        if not href:
+            continue
+        url = href.group(1).strip()
+        if url.startswith('http://') or url.startswith('https://') or url.startswith('//'):
+            found.append(url)
+    return found
 
 
 def factory_head_sha(factory: Path) -> str | None:
@@ -784,12 +798,20 @@ def factory_head_sha(factory: Path) -> str | None:
     return None
 
 
-def forked_factory_js(site_id: str | None, size: int) -> bool:
-    if site_id == 'gpchat' and size == GPCHAT_FORK_BYTES:
-        return True
-    if site_id == 'airlineschat' and size == AIRLINESCHAT_FORK_BYTES:
-        return True
-    return False
+def forked_factory_js(site_id: str | None, digest: str) -> bool:
+    return bool(site_id) and FORK_FACTORY_SHA.get(site_id) == digest
+
+
+def sha_is_current_enough(factory: Path) -> bool:
+    """True when this factory checkout contains MIN_FACTORY_SHA."""
+    try:
+        proc = subprocess.run(
+            ['git', '-C', str(factory), 'merge-base', '--is-ancestor', MIN_FACTORY_SHA, 'HEAD'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return False
+    return proc.returncode == 0
 
 
 # ---- main check ----
@@ -832,7 +854,7 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 site = None
             else:
                 for e in validate_schema(site, schema):
-                    err('site.json', e)
+                    err('minAge' if 'minAge' in e else 'site.json', e)
 
     site_id = site.get('siteId') if isinstance(site, dict) and isinstance(site.get('siteId'), str) else None
 
@@ -911,8 +933,8 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             if not resolve_local(room, rel_path):
                 err('links', 'site.json %s path missing: %s' % (jpath, val))
 
-    # Room CSS may not retarget the legal bar. factory-shell.css is the stamp.
-    # The inline block every page ships is allowlisted in STAMPED_LEGAL_RULES.
+    # Room CSS may not target the legal bar, cover it, or pull an external sheet.
+    # factory-shell.css is the shell stamp and is the one file allowed to.
     for p in walk_files:
         if p.name == 'factory-shell.css':
             continue
@@ -921,13 +943,15 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
         text = p.read_text(encoding='utf-8', errors='replace')
         rname = rel(room, p)
         if p.suffix.lower() == '.html':
-            if legal_footer_inert(text):
-                err('legal', '%s: legal footer is inert or its style attribute hides the bar' % rname)
+            if re.search(r'<footer\b[^>]*\binert\b', text, re.I):
+                err('legal', '%s: footer is inert' % rname)
+            for url in external_stylesheets(text):
+                err('stylesheet', '%s: external stylesheet %s' % (rname, url))
             css_text = '\n'.join(re.findall(r'<style\b[^>]*>(.*?)</style>', text, re.I | re.S))
         else:
             css_text = text
         for hit in legal_css_hits(css_text):
-            err('legal', '%s: room CSS targets the legal bar beyond the stamped block: %s' % (rname, hit))
+            err('stylesheet' if hit.startswith('stylesheet') else 'legal', '%s: %s' % (rname, hit))
 
     # 2. Sitemap + robots (lifted rooms)
     sm_path = room / 'sitemap.xml'
@@ -1032,6 +1056,7 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
     # 5. noindex / banner
     if expect_indexable:
         allowed_noindex = {'404.html', 'report.html'}
+        allowed_noindex.update(NOINDEX_EXTRA.get(site_id or '', set()))
         for name in noindex_pages:
             if Path(name).name not in allowed_noindex:
                 err('noindex', '%s has a noindex robots meta; only 404.html and report.html may' % name)
@@ -1089,10 +1114,12 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 note('budget', line)
             if proc.returncode != 0:
                 try:
+                    core_digest = sha256_bytes(core.read_bytes())
                     core_size = core.stat().st_size
                 except OSError:
+                    core_digest = ''
                     core_size = -1
-                if forked_factory_js(site_id, core_size):
+                if forked_factory_js(site_id, core_digest):
                     note('budget', 'factory.js is the declared fork (%s B, EXCEPTIONS.md)' % core_size)
                 else:
                     err('budget', 'factory.js exceeds budget %s B' % int(core_budget_bytes))
@@ -1160,20 +1187,20 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
         head = factory_head_sha(factory)
         if isinstance(pinned, str) and head and pinned.lower() != head:
             stale('stale', 'FACTORY.lock sourceCommit %s does not match this factory SHA %s' % (pinned.lower(), head))
+        if head and not sha_is_current_enough(factory):
+            stale('stale', 'factory checkout is older than minimum SHA %s' % MIN_FACTORY_SHA)
     if isinstance(lock_files, dict) and release_sha:
         fj = lock_files.get('factory.js')
-        core_size = -1
+        core_digest = ''
         core_file = room / 'factory.js'
         try:
             if core_file.is_file() and not core_file.is_symlink():
-                core_size = core_file.stat().st_size
+                core_digest = sha256_bytes(core_file.read_bytes())
         except OSError:
-            core_size = -1
-        if isinstance(fj, str) and fj != release_sha and not forked_factory_js(site_id, core_size):
+            core_digest = ''
+        if isinstance(fj, str) and fj != release_sha and not forked_factory_js(site_id, core_digest):
             stale('stale', 'factory.js lock does not match this factory release')
-        # The shell pin is factory-md.js, factory-discover.js, and factory-shell.css.
-        # Other factory-*.js opt-ins (more, hero, gp) stay on the room's own bytes.
-        for fn in ('factory-md.js', 'factory-discover.js'):
+        for fn in SHELL_OPTINS:
             expected = lock_files.get(fn)
             if not isinstance(expected, str):
                 continue
