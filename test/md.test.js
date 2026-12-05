@@ -475,6 +475,64 @@ function makeDoc() {
 }
 
 {
+  const { md, document, sandbox } = makeDoc();
+  const feed = document.createElement('div');
+  feed.id = 'thoughts-feed';
+  const spoof = document.createElement('footer');
+  spoof.className = 'subx-disc-legal';
+  spoof.setAttribute('data-subx-discover', 'legal');
+  const spoofTerms = document.createElement('a');
+  spoofTerms.setAttribute('href', '/terms.html');
+  spoofTerms.textContent = 'Terms';
+  const spoofPrivacy = document.createElement('a');
+  spoofPrivacy.setAttribute('href', '/privacy.html');
+  spoofPrivacy.textContent = 'Privacy';
+  spoof.appendChild(spoofTerms);
+  spoof.appendChild(spoofPrivacy);
+  feed.appendChild(spoof);
+  document.body.appendChild(feed);
+  const seen = [];
+  function IO(cb) {
+    this.cb = cb;
+    seen.push(cb);
+  }
+  IO.prototype.observe = function (el) { this.cb([{ target: el, isIntersecting: true }]); };
+  IO.prototype.disconnect = function () {};
+  sandbox.IntersectionObserver = IO;
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'a feed post cannot hide the fixed footer');
+  assert.equal(seen.length, 0, 'the feed post is not observed');
+
+  const panel = document.createElement('aside');
+  panel.className = 'right-panel';
+  const rootNode = document.createElement('div');
+  rootNode.setAttribute('data-subx-discover', 'root');
+  const legal = document.createElement('footer');
+  legal.setAttribute('data-subx-discover', 'legal');
+  const terms = document.createElement('a');
+  terms.setAttribute('href', '/terms.html');
+  terms.textContent = 'Terms';
+  const privacy = document.createElement('a');
+  privacy.setAttribute('href', '/privacy.html');
+  privacy.textContent = 'Privacy';
+  legal.appendChild(terms);
+  legal.appendChild(privacy);
+  rootNode.appendChild(legal);
+  panel.appendChild(rootNode);
+  document.body.appendChild(panel);
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), '1', 'rail Terms and Privacy in view hide the fixed footer');
+  assert.ok(seen.length >= 1, 'only the rail legal links are observed');
+  seen[0]([
+    { target: terms, isIntersecting: false },
+    { target: privacy, isIntersecting: false }
+  ]);
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'the fixed footer returns when the rail links leave the viewport');
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null);
+  ok('a spoofed post cannot hide the fixed legal footer');
+}
+
+{
   const rel = JSON.parse(fs.readFileSync(path.join(root, 'FACTORY_RELEASE.json'), 'utf8'));
   const raw = fs.readFileSync(srcPath);
   const hash = crypto.createHash('sha256').update(raw).digest('hex');

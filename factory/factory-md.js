@@ -18,7 +18,7 @@
   } catch (ePaint) {}
 
   /* Measure fixed top chrome (beta bar, kill banner, and a full-width bar under
-     them such as popechat .onetap-listen) and set --subx-top-chrome-h so the
+     them, including a listen bar) and set --subx-top-chrome-h so the
      sticky left nav, right rail, and center headers sit below the real height
      at every width and zoom. CSS keeps a rem fallback until this runs. */
   var chromeQueued = false;
@@ -150,6 +150,7 @@
         watchTopChrome();
         watchChromeAttrs();
         syncTopChrome();
+        watchRailMount();
         syncLegalFooter();
       } finally {
         chromeQueued = false;
@@ -1030,25 +1031,114 @@
     applyAccent(site || readSite() || {});
   }
 
-  /* True when factory-discover.js has built the rail legal footer.
-     That footer is the on-screen replacement standard rooms already use.
-     A sidebar .nav-legal block is not: those links sit far down a scrolling
-     rail and are not this element. Geometry is not required. A tall rail
-     keeps Terms below the fold until the page scrolls, and rooms that load
-     discover already hide the fixed bar in that case. */
-  function railLegalOnScreen() {
-    var nodes = document.querySelectorAll ? document.querySelectorAll('.subx-disc-legal a') : [];
+  /* The discover rail legal node only. A feed post that copies the class or
+     the data attribute is not this node: it has to sit inside the right rail's
+     discover root. IntersectionObserver reports whether Terms and Privacy are
+     in the viewport. The fixed bar stays up until both links are. */
+  var legalWatchNode = null;
+  var legalIO = null;
+  var legalRecords = [];
+  var legalOn = false;
+  var legalQueued = false;
+  var legalAgain = false;
+  var legalHRetry = false;
+  var legalMount = null;
+  var legalSize = null;
+
+  function linkKind(el) {
+    var label = String(el.textContent || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    var href = String(el.getAttribute && el.getAttribute('href') || '').toLowerCase();
+    if (label === 'terms' || href.indexOf('/terms') !== -1 || href.indexOf('terms.html') !== -1) return 'terms';
+    if (label === 'privacy' || href.indexOf('/privacy') !== -1 || href.indexOf('privacy.html') !== -1) return 'privacy';
+    return '';
+  }
+
+  function discoverLegalNode() {
+    if (!document.querySelectorAll) return null;
+    var panels = document.querySelectorAll('.right-panel, #right-panel');
+    var i, panel, rootNode, node;
+    for (i = 0; i < panels.length; i++) {
+      panel = panels[i];
+      if (!panel || !panel.querySelector) continue;
+      rootNode = panel.querySelector('[data-subx-discover="root"]');
+      if (!rootNode || !rootNode.querySelector) continue;
+      node = rootNode.querySelector('[data-subx-discover="legal"]');
+      if (node) return node;
+    }
+    return null;
+  }
+
+  function legalBothInView() {
     var terms = false;
     var privacy = false;
-    var i, el, label, href;
-    for (i = 0; i < nodes.length; i++) {
-      el = nodes[i];
-      label = String(el.textContent || '').replace(/^\s+|\s+$/g, '').toLowerCase();
-      href = String(el.getAttribute('href') || '').toLowerCase();
-      if (label === 'terms' || href.indexOf('/terms') !== -1 || href.indexOf('terms.html') !== -1) terms = true;
-      if (label === 'privacy' || href.indexOf('/privacy') !== -1 || href.indexOf('privacy.html') !== -1) privacy = true;
+    var i, rec;
+    for (i = 0; i < legalRecords.length; i++) {
+      rec = legalRecords[i];
+      if (!rec.on) continue;
+      if (rec.kind === 'terms') terms = true;
+      if (rec.kind === 'privacy') privacy = true;
     }
     return terms && privacy;
+  }
+
+  function onLegalEntries(entries) {
+    var i, en, j, rec, changed = false;
+    for (i = 0; i < entries.length; i++) {
+      en = entries[i];
+      if (!en || !en.target) continue;
+      for (j = 0; j < legalRecords.length; j++) {
+        rec = legalRecords[j];
+        if (rec.el !== en.target) continue;
+        if (rec.on !== !!en.isIntersecting) { rec.on = !!en.isIntersecting; changed = true; }
+      }
+    }
+    if (!changed) return;
+    var on = legalBothInView();
+    if (on === legalOn) return;
+    legalOn = on;
+    scheduleLegalApply();
+  }
+
+  function watchRailLegal() {
+    var node = discoverLegalNode();
+    if (node && node.isConnected === false) node = null;
+    if (node === legalWatchNode) return;
+    if (legalIO && legalIO.disconnect) {
+      try { legalIO.disconnect(); } catch (eDisc) {}
+    }
+    legalIO = null;
+    legalWatchNode = node;
+    legalRecords = [];
+    legalOn = false;
+    if (!node || typeof root.IntersectionObserver !== 'function' || !node.querySelectorAll) return;
+    var links = node.querySelectorAll('a');
+    var i, kind;
+    for (i = 0; i < links.length; i++) {
+      kind = linkKind(links[i]);
+      if (!kind) continue;
+      legalRecords.push({ el: links[i], kind: kind, on: false });
+    }
+    if (!legalRecords.length) return;
+    try {
+      legalIO = new root.IntersectionObserver(onLegalEntries);
+      for (i = 0; i < legalRecords.length; i++) legalIO.observe(legalRecords[i].el);
+    } catch (eIO) { legalIO = null; }
+  }
+
+  function watchRailMount() {
+    try {
+      if (legalMount || typeof root.MutationObserver !== 'function' || !document.querySelector) return;
+      var panel = document.querySelector('.right-panel') || document.getElementById('right-panel');
+      if (!panel) return;
+      legalMount = new root.MutationObserver(function () { scheduleLegalApply(); });
+      /* Subtree, childList only: room cards are inserted under the discover
+         root, not as direct children of the panel. No class or style. */
+      legalMount.observe(panel, { childList: true, subtree: true });
+      if (!legalSize && typeof root.ResizeObserver === 'function') {
+        legalSize = new root.ResizeObserver(function () { scheduleLegalApply(); });
+        legalSize.observe(panel);
+      }
+    } catch (eMount) {}
   }
 
   function fixedLegalStyle(el) {
@@ -1056,33 +1146,47 @@
     return t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t));
   }
 
-  /* Disable the room's fixed-footer style only while the rail replacement is on screen.
-     The style text stays, so it can be turned back on when the rail scrolls away. */
-  function syncLegalFooter() {
-    try {
-      var html = document.documentElement;
-      if (!html) return;
-      var on = railLegalOnScreen();
-      if (on) html.setAttribute('data-subx-rail-legal', '1');
-      else html.removeAttribute('data-subx-rail-legal');
-      var styles = document.querySelectorAll ? document.querySelectorAll('style') : [];
-      var i;
-      for (i = 0; i < styles.length; i++) {
-        if (!fixedLegalStyle(styles[i])) continue;
-        styles[i].disabled = !!on;
-      }
-      var foot = document.querySelector('.legal-footer');
-      /* Never pad body. Body padding shrinks the sticky rail's box and the
-         logo slides under the top bar on scroll. The feed uses
-         --subx-legal-footer-h as padding; the rail height uses the same token. */
-      if (document.body && document.body.style) document.body.style.paddingBottom = '';
-      var h = 0;
-      if (!on && foot) {
-        var fr = foot.getBoundingClientRect();
-        if (fr && fr.height > 1) h = Math.ceil(fr.height);
-      }
-      if (html.style) html.style.setProperty('--subx-legal-footer-h', h + 'px');
-      if (!foot || !document.body) return;
+  /* Hide the room's fixed footer only while the discover rail's own Terms and
+     Privacy links intersect the viewport. The style text stays, so the bar
+     comes back when those links leave the screen. Body padding stays 0. */
+  /* The observer only schedules this. The decision uses the links' boxes so a
+     late rail growth cannot leave the fixed bar hidden after the links have
+     left the viewport. One read per frame, not inside the observer callback. */
+  function linksStillInView() {
+    if (!legalRecords.length || !legalRecords[0].el || typeof legalRecords[0].el.getBoundingClientRect !== 'function') return legalOn;
+    var vh = root.innerHeight || 0;
+    var vw = root.innerWidth || 0;
+    var terms = false;
+    var privacy = false;
+    var i, rec, r;
+    for (i = 0; i < legalRecords.length; i++) {
+      rec = legalRecords[i];
+      r = rec.el.getBoundingClientRect();
+      if (!r || r.width < 1 || r.height < 1) continue;
+      if (!(r.bottom > 1 && r.top < vh - 1 && r.right > 1 && r.left < vw - 1)) continue;
+      if (rec.kind === 'terms') terms = true;
+      if (rec.kind === 'privacy') privacy = true;
+    }
+    return terms && privacy;
+  }
+
+  function applyLegalFooter() {
+    var html = document.documentElement;
+    if (!html) return;
+    watchRailLegal();
+    if (legalWatchNode) legalOn = linksStillInView();
+    var on = !!(legalOn && legalWatchNode);
+    if (on) html.setAttribute('data-subx-rail-legal', '1');
+    else html.removeAttribute('data-subx-rail-legal');
+    var styles = document.querySelectorAll ? document.querySelectorAll('style') : [];
+    var i;
+    for (i = 0; i < styles.length; i++) {
+      if (!fixedLegalStyle(styles[i])) continue;
+      styles[i].disabled = !!on;
+    }
+    var foot = document.querySelector ? document.querySelector('footer.legal-footer, .legal-footer') : null;
+    if (document.body && document.body.style) document.body.style.paddingBottom = '';
+    if (foot) {
       if (on) {
         foot.classList.add('subx-legal-static');
         foot.style.position = 'static';
@@ -1092,9 +1196,43 @@
         if (foot.style.position === 'static') foot.style.position = '';
         if (foot.style.zIndex === 'auto') foot.style.zIndex = '';
       }
-      var rail = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
-      if (rail && !rail.getAttribute('data-subx-legal')) rail.setAttribute('data-subx-legal', '1');
-    } catch (eLeg) {}
+    }
+    var next = '0px';
+    if (on) legalHRetry = false;
+    if (!on && foot && typeof root.getComputedStyle === 'function' && typeof foot.getBoundingClientRect === 'function') {
+      var fst = root.getComputedStyle(foot);
+      /* Only a real fixed bar. A static footer stretched by the flex row is
+         hundreds of pixels tall and must not become feed padding. */
+      if (fst && fst.position === 'fixed' && fst.display !== 'none') {
+        var fr = foot.getBoundingClientRect();
+        if (fr && fr.height > 1 && fr.height < 160) next = Math.ceil(fr.height) + 'px';
+      }
+      if (next === '0px') {
+        var prevH = html.style ? html.style.getPropertyValue('--subx-legal-footer-h') : '';
+        if (prevH && prevH !== '0px') next = prevH;
+        else if (!legalHRetry) { legalHRetry = true; legalAgain = true; }
+      } else legalHRetry = false;
+    }
+    if (html.style && html.style.getPropertyValue('--subx-legal-footer-h') !== next) {
+      html.style.setProperty('--subx-legal-footer-h', next);
+    }
+  }
+
+  function scheduleLegalApply() {
+    if (legalQueued) { legalAgain = true; return; }
+    legalQueued = true;
+    var raf = root.requestAnimationFrame;
+    function run() {
+      try { applyLegalFooter(); } catch (eApply) {}
+      legalQueued = false;
+      if (legalAgain) { legalAgain = false; scheduleLegalApply(); }
+    }
+    if (typeof raf !== 'function') { run(); return; }
+    raf.call(root, function () { run(); });
+  }
+
+  function syncLegalFooter() {
+    try { watchRailMount(); scheduleLegalApply(); } catch (eLeg) {}
   }
 
   function linkShellCss() {
