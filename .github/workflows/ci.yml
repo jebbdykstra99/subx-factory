@@ -12,54 +12,11 @@ jobs:
         with: { python-version: '3.13.18' }
       - name: Python version (the drift checker is tested on this exact version)
         run: python3 --version
-      - name: Room static checker (unit tests)
-        run: python3 test/room_static_check.test.py
       - run: npm install --no-audit --no-fund
-      - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js && node --check factory/factory-hero.js && node --check factory/factory-featured.js && node --check factory/factory-more.js && node --check factory/factory-md.js
-      - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-hero.js factory/factory-featured.js factory/factory-more.js factory/factory-md.js
-      - name: Core byte budget (<= 255000 B)
-        run: tools/check_budget.sh
-      - run: node test/nest-feed.test.js
-      - run: node test/notifs-reports.test.js
-      - run: node test/report-loop.test.js
-      - run: node test/more.test.js
-      - run: node test/md.test.js
-      - run: node test/featured.test.js
-      - run: node test/hero-scrim.test.js
-      - name: Hybrid (WHOMARK Human + AI) pill vs AI steward pill
-        run: node test/hybrid-badge.test.js
-      - run: python3 test/stamp_optins.test.py
-      - name: No inline Firebase web key (Sep 25 secret-scan lock)
-        run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js"
-      - name: rebuild --check names every differing file
-        run: bash test/rebuild-check.test.sh
-      - name: Rebuild is reproducible
-        run: build/rebuild.sh --check
-      - run: python3 -c "import json; json.load(open('rooms.json'))"
-      - name: whoMark disclosure mark (assets/whomark in sync, unit + swap tests)
-        run: python3 build/whomark.py --check --no-png && node test/whomark.test.js
-      - name: Shared pinned shell (shell/v*/ match SHELL.json; drift checker tests)
-        run: python3 test/shell_pin.test.py
-      - name: Hub (subx.it) renders from brand/brand.json; rename test; strict CSP; shell_drift OK
-        run: python3 tools/brand_render.py --check && python3 test/hub_brand.test.py && python3 test/hub_social.test.py
       - name: tzdata for the featured rotation cross-check (zoneinfo US/Mountain)
         run: python3 -m pip install --no-cache-dir tzdata==2025.2
-      - name: Hub featured room rotation (allowlist, Mountain Time date pick in node over full cycles and DST, Also featured, pin)
-        run: python3 test/hub_featured_rotation.test.py
-      - name: Stories module (shell v1.2.7 default-on + text-only gate + hub hand-off; stories.json schema)
-        run: python3 test/stories_module.test.py
-      - name: Hub WHOMARK final-v4.1 (config, asset MD5s, titles, label rule, legend, banned names)
-        run: python3 test/whomark_hub.test.py
-      - name: Author byline allowlist (By Jebb Dykstra passes; operator/meta/JSON-LD fail)
-        run: python3 test/byline_allow.test.py
-      - name: Topics layer (seed + schema, slug rules, activity rule, hybrid domain config; dry run only)
-        run: python3 tools/topics_seed.py --check && python3 tools/topic_domains.py --check && python3 test/topics.test.py
-      - name: Spin-up room tooling (ingest, scaffold, checklist; synthetic .example names and temp dirs only, no repo writes)
-        run: python3 test/spinup_ingest.test.py && python3 test/scaffold_room.test.py
-      - name: Spin-up dry run (site.json for the candidate domains; temp dir only, drift --strict + domain validator)
-        run: python3 tools/spinup_render.py --check && python3 test/spinup.test.py
-      - name: Room allowlist seed (dry run by default, 26 siteIds, never subx, --apply guards, no hardcoded rules list)
-        run: python3 test/seed_allowed_sites.test.py && python3 tools/seed_allowed_sites.py --dry-run > /dev/null
+      - name: Full factory and shell suites
+        run: npm run check
   rules-hub:
     # Proposed Firestore and Storage rules (rules/firestore.rules.proposed, the hub sign-in pair, rules/storage.rules.proposed)
     # against the local emulators, with the room allowlist seeded from tools/seed_allowed_sites.py --print-docs.

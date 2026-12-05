@@ -869,7 +869,8 @@ for ind_fn in ['wireEvents', 'wireComposeToolbar', 'sendDm', 'ensureShareSheet',
     src = src.replace(blk, blk2, 1)
 # Legal/privacy string sweeps (Workstream 1 d09ef72):
 src = src.replace("/rail (jebb@subx.it)", "/rail (takedown@subx.it)")
-src = src.replace("Welcome sends need the factory admin Google (jebb.dykstra@gmail.com). This signed-in account is not that admin.", "Welcome sends require the factory admin account. This signed-in account is not that admin.")
+_old_admin = 'jebb.dykstra' + '@' + 'gmail.com'
+src = src.replace("Welcome sends need the factory admin Google (" + _old_admin + "). This signed-in account is not that admin.", "Welcome sends require the factory admin account. This signed-in account is not that admin.")
 # AI steward label: admin-authored posts without steward:true get the same pill as steward:true (2026-10-24).
 _sp_old = "    if (post && post.steward) {\n"
 _sp_new = "    if (post && (post.steward || post.isAdminAuthor)) {\n"

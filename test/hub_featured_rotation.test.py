@@ -380,7 +380,10 @@ ok(not re.search('\u00a9|all rights reserved', json.dumps(pub['popechat']['heroI
 ok(not re.search(r'endors|official|approved by|holy see|on behalf of', ' '.join(it['alt'] for it in pc_items), re.I), 'popechat alt text names places only, no endorsement wording')
 
 # ---- CI ----
-ok('python3 test/hub_featured_rotation.test.py' in read('.github', 'workflows', 'ci.yml'), 'ci.yml runs this test')
+_ci = read('.github', 'workflows', 'ci.yml')
+_suite = read('tools', 'run_suites.py')
+ok('python3 test/hub_featured_rotation.test.py' in _ci or ('npm run check' in _ci and 'test/**/*.test.py' in _suite),
+   'ci.yml runs this test, directly or through the suite entry point')
 
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)
