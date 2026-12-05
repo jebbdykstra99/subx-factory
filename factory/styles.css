@@ -353,6 +353,10 @@ div.post-text[data-md="1"] {
 .subx-md-em {
   font-weight: 600;
 }
+html[data-subx-shell] em.subx-md-i {
+  font-style: italic;
+  font-weight: inherit;
+}
 .post-text a,
 .subx-md-p a,
 .subx-md-lead a,
@@ -604,7 +608,7 @@ html[data-subx-shell][data-theme="dark"] .post-steward-pill.post-hybrid-pill {
   }
   html[data-subx-shell] .sidebar {
     position: fixed !important;
-    top: 0;
+    top: var(--subx-top-chrome-h, 0px);
     left: 0;
     bottom: 0;
     width: min(300px, 88vw) !important;
@@ -807,9 +811,20 @@ html[data-subx-shell] .post-header {
   gap: 6px;
 }
 
-/* 6. Preview banner: keep letterforms fully inside the bar, and keep the
-   sticky feed tab bar (and other top chrome) below the actual banner height.
-   1-line bar is ~36.5px; the text wraps to 2 lines (~54px) below 480px. */
+/* 6. Preview banner / top chrome. --subx-preview-banner-h is a CSS fallback
+   for the beta/kill bar alone (1-line ~36.5px; wraps below 520px or when a
+   room adds a second honesty line). --subx-top-chrome-h is the offset used by
+   the sticky left nav, right rail, and center headers: it starts equal to the
+   banner token, grows when a room also has a full-width fixed bar under the
+   banner (popechat .onetap-listen), and is replaced by a measured pixel value
+   from factory-md.js (syncTopChrome) so zoom and wrap stay exact. The banner
+   stays position:fixed (set in room styles.css) because body is a horizontal
+   flex row at desktop; putting the bar in normal flow would turn it into a
+   column. */
+html[data-subx-shell] {
+  --subx-preview-banner-h: 0px;
+  --subx-top-chrome-h: var(--subx-preview-banner-h);
+}
 html[data-subx-shell]:has(.preview-banner:not([hidden])) {
   --subx-preview-banner-h: 2.6rem;
 }
@@ -818,6 +833,17 @@ html[data-subx-shell]:has(.preview-banner:not([hidden])) {
     --subx-preview-banner-h: 4rem;
   }
 }
+html[data-subx-shell]:has(.preview-banner:not([hidden]) .honesty-line) {
+  --subx-preview-banner-h: 4.2rem;
+}
+@media (max-width: 520px) {
+  html[data-subx-shell]:has(.preview-banner:not([hidden]) .honesty-line) {
+    --subx-preview-banner-h: 6.4rem;
+  }
+}
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) {
+  --subx-top-chrome-h: calc(var(--subx-preview-banner-h) + 3.4rem);
+}
 html[data-subx-shell] .preview-banner {
   padding: 0.55rem 1.25rem;
   line-height: 1.4;
@@ -825,17 +851,29 @@ html[data-subx-shell] .preview-banner {
   box-sizing: border-box;
   font-size: 0.8rem;
 }
-html[data-subx-shell]:has(.preview-banner:not([hidden])) body {
-  padding-top: var(--subx-preview-banner-h);
+html[data-subx-shell]:has(.preview-banner:not([hidden])) body,
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) body,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) body {
+  padding-top: var(--subx-top-chrome-h);
 }
 html[data-subx-shell]:has(.preview-banner:not([hidden])) .sidebar,
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) .sidebar,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) .sidebar,
 html[data-subx-shell]:has(.preview-banner:not([hidden])) .thoughts-tabs,
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) .thoughts-tabs,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) .thoughts-tabs,
 html[data-subx-shell]:has(.preview-banner:not([hidden])) .notif-header,
-html[data-subx-shell]:has(.preview-banner:not([hidden])) .view-back {
-  top: var(--subx-preview-banner-h);
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) .notif-header,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) .notif-header,
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .view-back,
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) .view-back,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) .view-back {
+  top: var(--subx-top-chrome-h);
 }
-html[data-subx-shell]:has(.preview-banner:not([hidden])) .hamburger {
-  top: calc(0.7rem + var(--subx-preview-banner-h));
+html[data-subx-shell]:has(.preview-banner:not([hidden])) .hamburger,
+html[data-subx-shell]:has(.onetap-listen:not([hidden])) .hamburger,
+html[data-subx-shell]:has(#kill-banner:not([hidden])) .hamburger {
+  top: calc(0.7rem + var(--subx-top-chrome-h));
 }
 
 /* Wave 2 design audit (2026-12-01).
@@ -1505,10 +1543,12 @@ html[data-subx-shell] .post-actions {
       factory-discover.js sets --subx-rail-fit and data-subx-rail-sticky; without it the rail
       stays pinned and scrolls inside itself. */
 html[data-subx-shell] {
-  --subx-rail-base: 0px;
+  --subx-rail-base: var(--subx-top-chrome-h, 0px);
 }
-html[data-subx-shell]:has(.preview-banner:not([hidden])) {
-  --subx-rail-base: var(--subx-preview-banner-h);
+html[data-subx-shell]:has(.preview-banner:not([hidden])),
+html[data-subx-shell]:has(.onetap-listen:not([hidden])),
+html[data-subx-shell]:has(#kill-banner:not([hidden])) {
+  --subx-rail-base: var(--subx-top-chrome-h);
 }
 @media (min-width: 1101px) {
   html[data-subx-shell] .right-panel {

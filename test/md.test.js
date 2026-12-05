@@ -396,6 +396,51 @@ function makeDoc() {
 }
 
 {
+  const { md, document } = makeDoc();
+  const host = document.createElement('div');
+  md.renderInto(host, 'The spitting cobra *Naja sumatrana* is not a pet.\n\n_Naja sumatrana_ again.\n\nA **bold** name and a [link](https://example.com/naja).');
+  const ems = host.querySelectorAll('em');
+  assert.equal(ems.length, 2);
+  assert.equal(ems[0].textContent, 'Naja sumatrana');
+  assert.equal(ems[0].className, 'subx-md-i');
+  assert.equal(ems[1].textContent, 'Naja sumatrana');
+  assert.ok(host.textContent.indexOf('*') === -1, 'no literal asterisks');
+  assert.ok(host.textContent.indexOf('_') === -1, 'no literal underscores');
+  assert.equal(host.querySelector('strong').textContent, 'bold');
+  assert.equal(host.querySelector('a').getAttribute('href'), 'https://example.com/naja');
+  ok('single-asterisk and underscore italics render as em');
+}
+
+{
+  const { md, document } = makeDoc();
+  const host = document.createElement('div');
+  md.renderInto(host, 'Area is 2 * 3 and 5*6 and 2*3*4.\n\n- first bullet\n- *Naja* in a list\n\nUse snake_case and file_name_here as words.');
+  assert.equal(host.querySelectorAll('em').length, 1);
+  assert.equal(host.querySelector('em').textContent, 'Naja');
+  assert.ok(host.textContent.indexOf('2 * 3') !== -1);
+  assert.ok(host.textContent.indexOf('5*6') !== -1);
+  assert.ok(host.textContent.indexOf('2*3*4') !== -1);
+  assert.ok(host.textContent.indexOf('snake_case') !== -1);
+  assert.ok(host.textContent.indexOf('file_name_here') !== -1);
+  assert.ok(host.querySelector('.subx-md-ul'));
+  assert.equal(host.querySelectorAll('.subx-md-ul li').length, 2);
+  const evil = document.createElement('div');
+  md.renderInto(evil, '*<script>alert(1)</script>* and *<img src=x onerror=alert(1)>*');
+  assert.equal(evil.querySelector('script'), null);
+  assert.equal(evil.querySelector('img'), null);
+  assert.equal(evil.querySelectorAll('em').length, 2);
+  assert.ok(evil.textContent.indexOf('<script>alert(1)</script>') !== -1);
+  ok('italics skip bullets, multiplication, and snake_case; markup stays text');
+}
+
+{
+  const { md } = makeDoc();
+  assert.equal(md.strip('*Naja sumatrana* and _also_ **bold**'), 'Naja sumatrana and also bold');
+  assert.equal(md.strip('2 * 3 = 6'), '2 * 3 = 6');
+  ok('strip drops emphasis markers and keeps multiplication');
+}
+
+{
   const rel = JSON.parse(fs.readFileSync(path.join(root, 'FACTORY_RELEASE.json'), 'utf8'));
   const raw = fs.readFileSync(srcPath);
   const hash = crypto.createHash('sha256').update(raw).digest('hex');
