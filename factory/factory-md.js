@@ -24,6 +24,36 @@
   var chromeQueued = false;
   var chromeRO = null;
   var chromeObserved = [];
+  var chromeAttrMO = null;
+  var chromeAttrObserved = [];
+  function watchChromeAttrs() {
+    try {
+      if (typeof root.MutationObserver !== 'function' || !document.querySelectorAll) return;
+      if (!chromeAttrMO) {
+        chromeAttrMO = new root.MutationObserver(function () { scheduleTopChrome(); });
+      }
+      var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
+      var i, list, j, el, seen, k;
+      for (i = 0; i < sels.length; i++) {
+        list = document.querySelectorAll(sels[i]);
+        for (j = 0; j < list.length; j++) {
+          el = list[j];
+          if (!el || el.nodeType !== 1) continue;
+          if (el === document.documentElement || el === document.body) continue;
+          if (el.isConnected === false) continue;
+          seen = false;
+          for (k = 0; k < chromeAttrObserved.length; k++) {
+            if (chromeAttrObserved[k] === el) { seen = true; break; }
+          }
+          if (seen) continue;
+          try {
+            chromeAttrMO.observe(el, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+            chromeAttrObserved.push(el);
+          } catch (eAttr) {}
+        }
+      }
+    } catch (eAttrWatch) {}
+  }
   function syncTopChrome() {
     try {
       var html = document.documentElement;
@@ -110,22 +140,27 @@
       }
     } catch (eWatch) {}
   }
+  var chromeAgain = false;
   function scheduleTopChrome() {
-    if (chromeQueued) return;
+    if (chromeQueued) { chromeAgain = true; return; }
     chromeQueued = true;
     var raf = root.requestAnimationFrame;
-    if (typeof raf !== 'function') {
-      chromeQueued = false;
-      watchTopChrome();
-      syncTopChrome();
-      return;
+    function run() {
+      try {
+        watchTopChrome();
+        watchChromeAttrs();
+        syncTopChrome();
+      } finally {
+        chromeQueued = false;
+        if (chromeAgain) {
+          chromeAgain = false;
+          scheduleTopChrome();
+        }
+      }
     }
-    /* Observe on the next frame, not inside the ResizeObserver callback. */
-    raf.call(root, function () {
-      chromeQueued = false;
-      watchTopChrome();
-      syncTopChrome();
-    });
+    if (typeof raf !== 'function') { run(); return; }
+    /* One read per frame. A request that arrives during the read waits for the next frame. */
+    raf.call(root, function () { run(); });
   }
   function bindTopChrome() {
     try {
@@ -142,9 +177,11 @@
         root.addEventListener && root.addEventListener('load', scheduleTopChrome);
       }
       if (typeof root.MutationObserver === 'function' && document.body) {
-        var moChrome = new root.MutationObserver(function () { scheduleTopChrome(); });
-        moChrome.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+        var moAdd = new root.MutationObserver(function () { scheduleTopChrome(); });
+        /* Direct children only. No subtree, and no class or style on body. */
+        moAdd.observe(document.body, { childList: true });
       }
+      watchChromeAttrs();
       if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
         document.fonts.ready.then(function () { scheduleTopChrome(); }, function () {});
       }
@@ -249,9 +286,11 @@
   /* Strong (** / __) and emphasis (* / _) plus http(s) links.
      Emphasis must contain a letter, must not start or end with whitespace,
      and must not sit between digits (2*3*4, 5*6) or inside snake_case.
-     List markers are removed before this runs. */
-  function scanInline(src, emit) {
-    var s = String(src == null ? '' : src);
+     List markers are removed before this runs.
+     A line longer than 2000 characters skips emphasis parsing and stays
+     plain text, so a pathological run of markers cannot stall the page. */
+  var INLINE_LINE_CAP = 2000;
+  function scanInlineLine(s, emit) {
     var i = 0;
     var n = s.length;
     while (i < n) {
@@ -311,6 +350,21 @@
       }
       emit({ type: 'text', text: s.slice(i, j) });
       i = j;
+    }
+  }
+  function scanInline(src, emit) {
+    var s = String(src == null ? '' : src);
+    var start = 0;
+    var nl, end, line;
+    while (start < s.length) {
+      nl = s.indexOf('\n', start);
+      end = nl === -1 ? s.length : nl;
+      line = s.slice(start, end);
+      if (line.length > INLINE_LINE_CAP) emit({ type: 'text', text: line });
+      else if (line) scanInlineLine(line, emit);
+      if (nl === -1) break;
+      emit({ type: 'text', text: '\n' });
+      start = nl + 1;
     }
   }
   function inlinePlain(src) {

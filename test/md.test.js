@@ -16,6 +16,9 @@ function ok(name) { pass += 1; console.log('ok   ' + name); }
 assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|new Function|eval\(/.test(src), 'no HTML or code sinks');
 assert.ok(src.split('\n').length <= 2000, 'factory-md.js stays under 2000 lines (' + src.split('\n').length + ')');
 assert.ok(src.indexOf('el.nodeType !== 1') !== -1 && src.indexOf('chromeObserved') !== -1, 'syncTopChrome does not observe a bar twice or a non-element');
+assert.ok(src.indexOf('INLINE_LINE_CAP = 2000') !== -1 && src.indexOf('line.length > INLINE_LINE_CAP') !== -1, 'a line over 2000 characters skips inline emphasis');
+assert.ok(src.indexOf('moAdd.observe(document.body, { childList: true })') !== -1, 'chrome observer uses childList on the container only');
+assert.ok(src.indexOf('subtree: true, attributes: true, attributeFilter') === -1, 'chrome observer does not watch body class and style');
 assert.ok(src.indexOf('if (bottom > cap) bottom = cap;') !== -1, 'measured top chrome is clamped');
 assert.ok(!/[\u2013\u2014]/.test(src), 'no em or en dash in the add-on');
 assert.ok(!/\bGrok\b/.test(src), 'no Grok in the add-on');
@@ -441,6 +444,34 @@ function makeDoc() {
   assert.equal(md.strip('*Naja sumatrana* and _also_ **bold**'), 'Naja sumatrana and also bold');
   assert.equal(md.strip('2 * 3 = 6'), '2 * 3 = 6');
   ok('strip drops emphasis markers and keeps multiplication');
+}
+
+{
+  const { md, document } = makeDoc();
+  const line = '*a '.repeat(20000);
+  assert.equal(line.length, 60000);
+  const host = document.createElement('div');
+  const t0 = performance.now();
+  md.renderInto(host, line);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 100, 'pathological line took ' + ms + 'ms');
+  assert.equal(host.querySelector('em'), null);
+  assert.equal(host.querySelector('script'), null);
+  assert.equal(host.querySelector('img'), null);
+  assert.equal(host.textContent, line.replace(/\s+$/, ''));
+  assert.equal(host.textContent.length, 59999);
+  const nodes = [];
+  (function walk(n) { nodes.push(n); (n.childNodes || []).forEach(walk); })(host);
+  assert.ok(nodes.every((n) => n.nodeType === 1 || n.nodeType === 3));
+  const evil = document.createElement('div');
+  const planted = line + '<script>alert(1)</script><img src=x onerror=alert(1)>';
+  md.renderInto(evil, planted);
+  assert.equal(evil.querySelector('script'), null);
+  assert.equal(evil.querySelector('img'), null);
+  assert.equal(evil.querySelector('em'), null);
+  assert.ok(evil.textContent.indexOf('<script>alert(1)</script>') !== -1);
+  assert.ok(evil.textContent.indexOf('<img src=x onerror=alert(1)>') !== -1);
+  ok('60k marker line stays plain text under 100ms');
 }
 
 {
