@@ -67,6 +67,7 @@ def needed_optins(site):
 def load_release(root, version):
     rel = {'factory': rd(os.path.join(root, 'factory', 'factory.js')), 'version': version, 'optin': {}}
     for f in OPTIN + ALWAYS_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
+    rel['signin'] = rd(os.path.join(root, 'factory', 'factory-signin.js'))
     rel['data'] = {f: rd(os.path.join(root, 'factory', f)) for f in DATA_FILES}
     rel['shell_css'] = rd(os.path.join(root, 'factory', 'styles.css'))
     return rel
@@ -88,14 +89,36 @@ def wire_always(idx, fv):
     tags = ''.join('%s<script src="%s?v=%s"></script>\n' % (indent, f, fv) for f in ALWAYS_JS)
     return idx[:m.end()] + tags + idx[m.end():]
 
-def wire_shell_css(idx, fv):
-    """factory-shell.css after the room styles.css link."""
-    idx = re.sub(r'[ \t]*<link rel="stylesheet" href="factory-shell\.css[^"]*"[^>]*>\n', '', idx)
-    m = re.search(r'^([ \t]*<link rel="stylesheet" href="styles\.css[^"]*"[^>]*>\n)', idx, re.M)
-    if not m or fv is None: return idx
-    indent = re.match(r'[ \t]*', m.group(1)).group(0)
-    tag = '%s<link rel="stylesheet" href="factory-shell.css?v=%s">\n' % (indent, fv)
-    return idx[:m.end()] + tag + idx[m.end():]
+def wire_legal_pages(repo, fv):
+    """Every HTML page that has a legal footer loads factory-shell.css, same as index.html."""
+    for dirpath, dirnames, filenames in os.walk(repo):
+        dirnames[:] = [d for d in dirnames if d not in ('.git', 'node_modules')]
+        for name in filenames:
+            if not name.endswith('.html'): continue
+            path = os.path.join(dirpath, name)
+            if os.path.abspath(path) == os.path.abspath(os.path.join(repo, 'index.html')): continue
+            raw = open(path, encoding='utf-8').read()
+            if 'legal-footer' not in raw: continue
+            href = os.path.relpath(os.path.join(repo, 'factory-shell.css'), dirpath).replace(os.sep, '/')
+            wired = wire_shell_css(raw, fv, href)
+            if wired != raw: open(path, 'w', encoding='utf-8').write(wired)
+
+def wire_shell_css(idx, fv, href='factory-shell.css'):
+    """factory-shell.css after the room styles.css link. href may be ../factory-shell.css for a nested page.
+    A page with a legal footer and no styles.css link (the 404 redirect stub) gets the link in head.
+    The link stays on an existing line so a restamp does not shift finding line numbers."""
+    if fv is None: return idx
+    if re.search(r'href="(?:\.\./)*factory-shell\.css(?:\?v=\d+)?"', idx):
+        return re.sub(r'href="(?:\.\./)*factory-shell\.css(?:\?v=\d+)?"', 'href="%s?v=%s"' % (href, fv), idx, count=1)
+    m = re.search(r'^([ \t]*<link rel="stylesheet" href="(?:\.\./)*styles\.css[^"]*"[^>]*>)', idx, re.M)
+    if m:
+        tag = ' <link rel="stylesheet" href="%s?v=%s">' % (href, fv)
+        return idx[:m.end()] + tag + idx[m.end():]
+    if 'legal-footer' not in idx: return idx
+    hm = re.search(r'</head>', idx, re.I)
+    if not hm: return idx
+    tag = '<link rel="stylesheet" href="%s?v=%s">' % (href, fv)
+    return idx[:hm.start()] + tag + idx[hm.start():]
 
 WHOMARK = os.path.join(ROOT, 'assets', 'whomark')
 WHOMARK_FILES = lambda: sorted(f for f in os.listdir(WHOMARK) if f == 'sprite.svg' or f == 'whomark.js' or f.endswith('.png'))
@@ -216,7 +239,7 @@ def stamp(entry, release, repo, dry):
         if needed not in idx: rep['blockers'].append('index.html lacks %s script' % needed)
     styles = rd(os.path.join(repo, 'styles.css')) if os.path.exists(os.path.join(repo, 'styles.css')) else b''
     lock = {'factory': 'jebbdykstra99/subx-factory', 'version': release['version'], 'room': entry['room'], 'siteId': entry['siteId'],
-            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
+            'files': dict([('factory.js', sha(release['factory'])), ('factory-signin.js', sha(release['signin']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
                           + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])),
             'keepFiles': entry.get('keepFiles', []), 'exceptions': 'see subx-factory EXCEPTIONS.md',
             'stampedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
@@ -232,6 +255,7 @@ def stamp(entry, release, repo, dry):
         for f in DATA_FILES:
             open(os.path.join(repo, f), 'wb').write(release['data'][f])
         open(os.path.join(repo, 'factory-shell.css'), 'wb').write(release['shell_css'])
+        open(os.path.join(repo, 'factory-signin.js'), 'wb').write(release['signin'])
         wd = os.path.join(repo, 'assets', 'whomark')
         if wm:
             if os.path.isdir(wd): shutil.rmtree(wd)
@@ -241,6 +265,7 @@ def stamp(entry, release, repo, dry):
             shutil.rmtree(wd)
             if not os.listdir(os.path.dirname(wd)): os.rmdir(os.path.dirname(wd))
         open(idx_p, 'w').write(idx)
+        if fv is not None: wire_legal_pages(repo, fv)
         if site_changed: open(site_p, 'w').write(new_site_raw)
         if stamp_llms: open(llms_p, 'wb').write(llms_bytes)
         open(os.path.join(repo, 'FACTORY.lock'), 'w').write(json.dumps(lock, indent=2) + '\n')

@@ -459,6 +459,8 @@ html[data-subx-shell] footer.legal-footer {
   z-index: 2147483000 !important;
   min-height: 24px !important;
   height: auto !important;
+  box-sizing: content-box !important;
+  padding: 6px 10px !important;
   background: var(--bg) !important;
   color: var(--text-muted) !important;
   border-top: 1px solid var(--border) !important;

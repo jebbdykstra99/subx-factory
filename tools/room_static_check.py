@@ -79,6 +79,7 @@ UNBASELINEABLE = {'noindex', 'pii', 'path', 'lock', 'budget', 'minAge', 'legal',
 SHELL_OPTINS = (
     'factory-md.js', 'factory-discover.js', 'factory-more.js',
     'factory-featured.js', 'factory-rail.js', 'factory-hero.js',
+    'factory-signin.js',
 )
 
 

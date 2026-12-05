@@ -115,7 +115,8 @@ console.log('ok   %d hostile rules fail the render check', HOSTILE.length);
 async function checkUrl(url) {
   for (const viewport of viewports) {
     for (const theme of themes) {
-      const page = await browser.newPage({ viewport });
+      const context = await browser.newContext({ viewport, javaScriptEnabled: false });
+      const page = await context.newPage();
       await page.goto(url, { waitUntil: 'load' });
       await page.evaluate((themeName) => {
         document.documentElement.setAttribute('data-subx-shell', '1');
@@ -123,17 +124,70 @@ async function checkUrl(url) {
       }, theme);
       const ok = await barOk(page);
       assert.equal(ok, true, 'Terms and Privacy visible at ' + viewport.width + 'x' + viewport.height + ' ' + theme + ' ' + url);
-      await page.close();
+      await context.close();
     }
   }
+}
+
+const rules = fs.readFileSync(path.join(root, 'RULES.md'), 'utf8');
+assert.ok(rules.includes('The legal bar stays 37px after the stamp.'), 'RULES.md states the bar stays 37px after the stamp');
+
+async function barBox(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('footer.legal-footer, .legal-footer');
+    const cs = getComputedStyle(el);
+    return {
+      h: el.getBoundingClientRect().height,
+      padTop: parseFloat(cs.paddingTop),
+      padRight: parseFloat(cs.paddingRight),
+      padBottom: parseFloat(cs.paddingBottom),
+      padLeft: parseFloat(cs.paddingLeft),
+    };
+  });
+}
+
+for (const viewport of viewports) {
+  for (const theme of themes) {
+    const page = await browser.newPage({ viewport });
+    await page.goto(`http://127.0.0.1:${port}/hostile.html?i=0`, { waitUntil: 'load' });
+    await page.evaluate((themeName) => {
+      document.documentElement.setAttribute('data-theme', themeName);
+      const extra = document.querySelector('style');
+      if (extra) extra.textContent = '';
+    }, theme);
+    const box = await barBox(page);
+    assert.ok(Math.abs(box.h - 37) <= 1, 'stamped shell bar height 37±1 at ' + viewport.width + ' ' + theme + ' got ' + box.h);
+    assert.ok(box.padTop >= 6 && box.padBottom >= 6 && box.padLeft >= 6 && box.padRight >= 6, 'stamped shell bar padding >= 6 at ' + viewport.width + ' ' + theme + ' ' + JSON.stringify(box));
+    await page.close();
+  }
+}
+console.log('ok   stamped-shell-only bar is 37px with padding >= 6');
+
+function pagesWithFooter(dir) {
+  const out = [];
+  function walk(current, rel) {
+    for (const name of fs.readdirSync(current)) {
+      if (name === '.git' || name === 'node_modules') continue;
+      const full = path.join(current, name);
+      const st = fs.statSync(full);
+      if (st.isDirectory()) walk(full, rel + name + '/');
+      else if (name.endsWith('.html') && fs.readFileSync(full, 'utf8').includes('legal-footer')) out.push(rel + name);
+    }
+  }
+  walk(dir, '');
+  return out;
 }
 
 if (roomDir) {
   const roomServer = await serve(path.resolve(roomDir));
   const roomPort = roomServer.address().port;
-  await checkUrl(`http://127.0.0.1:${roomPort}/index.html`);
+  const pagesWithBar = pagesWithFooter(path.resolve(roomDir));
+  assert.ok(pagesWithBar.length > 0, 'room has at least one page with a legal footer');
+  for (const rel of pagesWithBar) {
+    await checkUrl(`http://127.0.0.1:${roomPort}/${rel}`);
+  }
   roomServer.close();
-  console.log('ok   room legal bar ' + path.resolve(roomDir));
+  console.log('ok   room legal bar on %d pages %s', pagesWithBar.length, path.resolve(roomDir));
 }
 
 await browser.close();

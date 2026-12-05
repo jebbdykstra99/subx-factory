@@ -590,6 +590,23 @@
     ov.setAttribute('data-subx-focus-trap', '1');
     var lastOutside = null;
     var inerted = [];
+    function cssHidden(node) {
+      if (!node || node.nodeType !== 1 || !window.getComputedStyle) return false;
+      var cs = window.getComputedStyle(node);
+      return !!(cs && (cs.display === 'none' || cs.visibility === 'hidden'));
+    }
+    function skipped(el, root) {
+      var n = el;
+      while (n && n.nodeType === 1) {
+        if (n !== root) {
+          if (n.hidden || n.hasAttribute('hidden') || n.inert || n.hasAttribute('inert')) return true;
+          if (cssHidden(n)) return true;
+        }
+        if (n === root) break;
+        n = n.parentNode;
+      }
+      return cssHidden(el);
+    }
     function tabbables(root) {
       var sel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
       var list = root.querySelectorAll(sel);
@@ -598,12 +615,13 @@
       for (i = 0; i < list.length; i++) {
         var el = list[i];
         if (el.disabled || el.tabIndex < 0) continue;
-        if (el.closest && el.closest('[hidden]')) continue;
-        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+        if (skipped(el, root)) continue;
         out.push(el);
       }
       return out;
+    }
+    function visibleControl(el) {
+      return !!(el && typeof el.focus === 'function' && document.contains(el) && !skipped(el, el));
     }
     function setInert(on) {
       var i;
@@ -621,6 +639,7 @@
         if (n === ov || ov.contains(n) || (n.contains && n.contains(ov))) continue;
         var tag = (n.tagName || '').toUpperCase();
         if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') continue;
+        if (n.inert) continue;
         n.inert = true;
         inerted.push(n);
       }
@@ -652,21 +671,50 @@
         if (items.length) items[0].focus();
       }
     }, true);
+    function focusInside() {
+      var items = tabbables(ov);
+      var active = document.activeElement;
+      if (active && ov.contains(active) && items.indexOf(active) !== -1) return;
+      if (items.length) {
+        try { items[0].focus(); } catch (err) {}
+      }
+    }
+    function focusAfterClose() {
+      var target = visibleControl(lastOutside) ? lastOutside : null;
+      if (!target) {
+        var pool = document.querySelectorAll('button, a[href], input, select, textarea');
+        var i;
+        for (i = 0; i < pool.length; i++) {
+          if (visibleControl(pool[i]) && !ov.contains(pool[i])) { target = pool[i]; break; }
+        }
+      }
+      if (target) {
+        try { target.focus(); } catch (err2) {}
+      }
+    }
     var wasOpen = ov.classList.contains('open');
     function sync() {
+      if (!document.contains(ov)) {
+        setInert(false);
+        wasOpen = false;
+        return;
+      }
       var open = ov.classList.contains('open');
       if (open === wasOpen) return;
       wasOpen = open;
-      if (open) setInert(true);
-      else {
+      if (open) {
+        setInert(true);
+        focusInside();
+      } else {
         setInert(false);
-        if (lastOutside && typeof lastOutside.focus === 'function' && document.contains(lastOutside)) {
-          try { lastOutside.focus(); } catch (err) {}
-        }
+        focusAfterClose();
       }
     }
     if (typeof MutationObserver === 'function') {
       new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['class'] });
+      if (document.documentElement) {
+        new MutationObserver(sync).observe(document.documentElement, { childList: true, subtree: true });
+      }
     }
     sync();
   }
