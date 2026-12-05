@@ -1,7 +1,7 @@
 {
   "version": "v1.2.12",
   "immutable": true,
-  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row; Wave 3 WCAG 2.2 AA: rem type scale with a 13px floor, AA muted, input border, avatar and focus tokens, rooms.json accent ink and fill, 24px targets, skip link). styles.css and factory-md.js were updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes. Wave 4 (2026-12-02): adds always-on factory-discover.js (right rail: More SubX rooms from a same-origin rooms-directory.json, Active in this room, compact legal footer; publishes --subx-rail-fit) and updates styles.css in place: bottom-anchored sticky right rail (top = min(banner offset, viewport height - rail height)), left rail sized to the space under the preview banner, border-box plus explicit left inset on the left rail at 1101-1439px, and the discover card styles. factory.js is unchanged (254995 B). Hybrid badge (2026-12-03, Jebb t2333u, Iris DM): factory.js and styles.css updated in place. A post whose stored steward is \"hybrid\", hybrid is true, or whomark reads \"Human + AI\" renders a \"Hybrid \u00b7 Human + AI\" pill (amber, AA in Light and Lights Out) instead of \"AI steward \u00b7 SubX\"; steward:true posts are unchanged. factory.js is now 254932 B (68 B headroom); the bytes were paid with whitespace-only indent trims in build/fold.py. Top chrome (2026-12-05): --subx-top-chrome-h plus syncTopChrome() in factory-md.js measure the fixed beta bar, #kill-banner, and a full-width .onetap-listen bar so the left-nav logo clears them at every width and zoom. factory-md.js also renders single-asterisk and underscore emphasis as <em> (XSS-safe text nodes) and leaves bullets, multiplication, and snake_case alone. factory.js is unchanged.",
+  "note": "Shared Shell v1.2.12 polish. Byte-identical factory.js from v1.2.10 (254995 B). Adds always-on factory-md.js (XSS-safe Markdown, light default, Light/Dark toggle, AA accent ink) and factory-more.js (Show more on every feed; permalinks full unless collapsePermalinks). styles.css is stamped to rooms as factory-shell.css (centered 1280px shell, x.com light default on all three columns, whisper hover, media caps, static legal footer, desktop rail flush, and 2026-12-01 visual polish: mobile dark cat icon, Following SOON hidden at 480px, light-mode avatars, Reports nav icon, post-meta gap, preview-banner clipping fix; Wave 2 design audit: WCAG AA accent ink/fill split, center-column overlays pinned to .main so Explore never covers either rail, full-width 3 columns at 1101-1439px, room title on its own row; Wave 3 WCAG 2.2 AA: rem type scale with a 13px floor, AA muted, input border, avatar and focus tokens, rooms.json accent ink and fill, 24px targets, skip link). styles.css and factory-md.js were updated in place after sourceCommit 09ab8b46365151c290fd335702dee5578b00ddae; hashes below match the current factory/styles.css bytes. Wave 4 (2026-12-02): adds always-on factory-discover.js (right rail: More SubX rooms from a same-origin rooms-directory.json, Active in this room, compact legal footer; publishes --subx-rail-fit) and updates styles.css in place: bottom-anchored sticky right rail (top = min(banner offset, viewport height - rail height)), left rail sized to the space under the preview banner, border-box plus explicit left inset on the left rail at 1101-1439px, and the discover card styles. factory.js is unchanged (254995 B). Hybrid badge (2026-12-03, Jebb t2333u, Iris DM): factory.js and styles.css updated in place. A post whose stored steward is \"hybrid\", hybrid is true, or whomark reads \"Human + AI\" renders a \"Hybrid \u00b7 Human + AI\" pill (amber, AA in Light and Lights Out) instead of \"AI steward \u00b7 SubX\"; steward:true posts are unchanged. factory.js is now 254932 B (68 B headroom); the bytes were paid with whitespace-only indent trims in build/fold.py. Top chrome (2026-12-05): --subx-top-chrome-h plus syncTopChrome() in factory-md.js measure the fixed beta bar, #kill-banner, and a full-width .onetap-listen bar so the left-nav logo clears them at every width and zoom. factory-md.js also renders single-asterisk and underscore emphasis as <em> (XSS-safe text nodes) and leaves bullets, multiplication, and snake_case alone. factory.js is unchanged. Legal footer (2026-12-05): the fixed .legal-footer stays visible unless .subx-disc-legal already contains Terms and Privacy (html[data-subx-rail-legal]). Sidebar .nav-legal is not that replacement. Body padding stays 0 so the sticky left rail does not slide under the top bar; the feed and the rail height use --subx-legal-footer-h. A [hidden] preview bar stays display:none.",
   "sourceCommit": "09ab8b46365151c290fd335702dee5578b00ddae",
   "sourcePath": "factory/",
   "url": {
@@ -36,9 +36,9 @@
       "integrity": "sha384-PmXOL6OqY5SPnaYllMEFCGLx23LtSKCFuuO4WlWONQQ87gIg9+JhdiOKMlHt0PW0"
     },
     "factory-md.js": {
-      "bytes": 39751,
-      "sha256": "9b58b43b5d75f67ef379485761a1713b163f266e3592425935064c25a6f2ef38",
-      "integrity": "sha384-KWQwULXL8Cp3K0bb7AsdmAj5z+myByjut9RAjbRoERijd4mZ+uXPXsToMN3/17c4"
+      "bytes": 42190,
+      "sha256": "ed2efcad4dd85ca67810314eb3aac922ae1e2682c7f89b961caa489cc6c85f36",
+      "integrity": "sha384-UOtm+MKxqN06WhjtucUCAYTGP+COKj4XA7evmfNTDsMmETj9OtpzQDF4BKmBDWVi"
     },
     "factory-more.js": {
       "bytes": 27461,
@@ -51,9 +51,9 @@
       "integrity": "sha384-LkounIvRQuKTa9kqPgZKY1D5pZlpWbBq6w+zb+CSumw6kL/vgH18iro24M95qykr"
     },
     "styles.css": {
-      "bytes": 57026,
-      "sha256": "b8ece536791bdd85bd51ab8745da3a50bfce150a5da2d1d97b92db672a30643e",
-      "integrity": "sha384-vgRPNxwCmkNMkBMwvE8YsFtUyt9/Ihby6do+KVXj0G+7XPzIvmNw0tsHE1A3Bf0w"
+      "bytes": 59244,
+      "sha256": "198dfb8b6ab3cbdd04804c7a74d7f7b1781614be7864d49bd37eb05827f1730f",
+      "integrity": "sha384-Dc1lOTaGgahdz7dxwu47TRXHGtm/WxtTuiC/lKdeCiZ2wWNg7Qk9l69Hz/sK+o8Z"
     }
   }
 }

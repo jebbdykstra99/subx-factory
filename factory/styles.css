@@ -195,7 +195,10 @@ html[data-subx-shell] article.post:hover {
      is pinned under the preview banner and is only as tall as the space left below it. */
   html[data-subx-shell] .sidebar {
     top: var(--subx-rail-base, 0px);
-    height: calc(100vh - var(--subx-rail-base, 0px));
+    /* --subx-legal-footer-h is 0 while the rail replacement is on screen.
+       When the fixed bar is showing, the rail stops above it. A full-height
+       rail plus body padding-bottom makes sticky top collapse on scroll. */
+    height: calc(100vh - var(--subx-rail-base, 0px) - var(--subx-legal-footer-h, 0px));
   }
   html[data-subx-shell] .sidebar {
     width: 240px;
@@ -440,9 +443,14 @@ html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
   }
 }
 
-/* Legal footer: never a floating overlay */
-html[data-subx-shell] .legal-footer,
-html[data-subx-shell] footer.legal-footer {
+/* Legal footer stays the room's fixed bar unless factory-discover.js has
+   built .subx-disc-legal with Terms and Privacy. factory-md.js sets
+   data-subx-rail-legal only then. Rooms that do not load discover (gpchat,
+   airlineschat) keep the fixed bar. A hidden kill/preview bar must stay
+   hidden: some rooms set display:flex on .preview-banner, which beats the
+   user-agent [hidden] rule and paints an empty bar over the logo. */
+html[data-subx-shell][data-subx-rail-legal] .legal-footer,
+html[data-subx-shell][data-subx-rail-legal] footer.legal-footer {
   position: static !important;
   left: auto !important;
   right: auto !important;
@@ -450,8 +458,15 @@ html[data-subx-shell] footer.legal-footer {
   z-index: auto !important;
   display: none;
 }
+/* The room's own style sets body { padding-bottom: ~34px } for this bar.
+   That inset is what yanks a full-height sticky rail up under the top banner
+   once the page scrolls, so body padding stays 0. The feed clears the bar
+   with padding on .main, and the rail height uses --subx-legal-footer-h. */
 html[data-subx-shell] body {
   padding-bottom: 0;
+}
+html[data-subx-shell] .main {
+  padding-bottom: var(--subx-legal-footer-h, 0px);
 }
 html[data-subx-shell] .sidebar,
 html[data-subx-shell] .right-panel,
@@ -461,9 +476,25 @@ html[data-subx-shell] .notif-overlay,
 html[data-subx-shell] .explore-overlay {
   bottom: 0 !important;
 }
+/* Below the sticky-rail breakpoint the left rail is position:fixed and
+   stretches to bottom. Stop it above the fixed legal bar. At >= 1101px the
+   rail keeps bottom: 0 and its height already subtracts the bar, so sticky
+   top does not collapse on scroll. */
+@media (max-width: 1100px) {
+  html[data-subx-shell] .sidebar,
+  html[data-subx-shell] .right-panel {
+    bottom: var(--subx-legal-footer-h, 0px) !important;
+  }
+}
+html[data-subx-shell] .profile-overlay,
+html[data-subx-shell] .chat-overlay,
+html[data-subx-shell] .notif-overlay,
+html[data-subx-shell] .explore-overlay {
+  bottom: var(--subx-legal-footer-h, 0px) !important;
+}
 @media (max-width: 900px) {
-  html[data-subx-shell] .legal-footer,
-  html[data-subx-shell] footer.legal-footer {
+  html[data-subx-shell][data-subx-rail-legal] .legal-footer,
+  html[data-subx-shell][data-subx-rail-legal] footer.legal-footer {
     display: block;
     position: static !important;
     z-index: auto !important;
@@ -476,20 +507,20 @@ html[data-subx-shell] .explore-overlay {
     font-size: 13px;
     line-height: 1.45;
   }
-  html[data-subx-shell] .legal-footer a,
-  html[data-subx-shell] footer.legal-footer a {
+  html[data-subx-shell][data-subx-rail-legal] .legal-footer a,
+  html[data-subx-shell][data-subx-rail-legal] footer.legal-footer a {
     color: var(--text-muted, #536471) !important;
     font-size: 13px;
     text-decoration: none !important;
   }
-  html[data-subx-shell][data-theme="dark"] .legal-footer a,
-  html[data-subx-shell][data-theme="dark"] footer.legal-footer a {
+  html[data-subx-shell][data-subx-rail-legal][data-theme="dark"] .legal-footer a,
+  html[data-subx-shell][data-subx-rail-legal][data-theme="dark"] footer.legal-footer a {
     color: var(--text-muted, #8b98a5) !important;
   }
-  html[data-subx-shell] .legal-footer a:hover,
-  html[data-subx-shell] footer.legal-footer a:hover,
-  html[data-subx-shell] .legal-footer a:focus-visible,
-  html[data-subx-shell] footer.legal-footer a:focus-visible {
+  html[data-subx-shell][data-subx-rail-legal] .legal-footer a:hover,
+  html[data-subx-shell][data-subx-rail-legal] footer.legal-footer a:hover,
+  html[data-subx-shell][data-subx-rail-legal] .legal-footer a:focus-visible,
+  html[data-subx-shell][data-subx-rail-legal] footer.legal-footer a:focus-visible {
     text-decoration: underline !important;
   }
 }
@@ -610,7 +641,7 @@ html[data-subx-shell][data-theme="dark"] .post-steward-pill.post-hybrid-pill {
     position: fixed !important;
     top: var(--subx-top-chrome-h, 0px);
     left: 0;
-    bottom: 0;
+    bottom: var(--subx-legal-footer-h, 0px) !important;
     width: min(300px, 88vw) !important;
     transform: translateX(-100%);
     z-index: 400;
@@ -824,6 +855,7 @@ html[data-subx-shell] .post-header {
 html[data-subx-shell] {
   --subx-preview-banner-h: 0px;
   --subx-top-chrome-h: var(--subx-preview-banner-h);
+  --subx-legal-footer-h: 0px;
 }
 html[data-subx-shell]:has(.preview-banner:not([hidden])) {
   --subx-preview-banner-h: 2.6rem;
@@ -843,6 +875,11 @@ html[data-subx-shell]:has(.preview-banner:not([hidden]) .honesty-line) {
 }
 html[data-subx-shell]:has(.onetap-listen:not([hidden])) {
   --subx-top-chrome-h: calc(var(--subx-preview-banner-h) + 3.4rem);
+}
+html[data-subx-shell] .preview-banner[hidden],
+html[data-subx-shell] #kill-banner[hidden],
+html[data-subx-shell] .onetap-listen[hidden] {
+  display: none !important;
 }
 html[data-subx-shell] .preview-banner {
   padding: 0.55rem 1.25rem;
@@ -1557,7 +1594,7 @@ html[data-subx-shell]:has(#kill-banner:not([hidden])) {
     bottom: auto !important;
     align-self: flex-start;
     height: auto;
-    max-height: calc(100vh - var(--subx-rail-base, 0px));
+    max-height: calc(100vh - var(--subx-rail-base, 0px) - var(--subx-legal-footer-h, 0px));
     overflow-y: auto;
   }
   html[data-subx-shell][data-subx-rail-sticky] .right-panel {

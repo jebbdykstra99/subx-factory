@@ -150,6 +150,7 @@
         watchTopChrome();
         watchChromeAttrs();
         syncTopChrome();
+        syncLegalFooter();
       } finally {
         chromeQueued = false;
         if (chromeAgain) {
@@ -168,7 +169,10 @@
       syncTopChrome();
       if (root.__subxTopChromeBound) return;
       root.__subxTopChromeBound = true;
-      if (root.addEventListener) root.addEventListener('resize', scheduleTopChrome);
+      if (root.addEventListener) {
+        root.addEventListener('resize', scheduleTopChrome);
+        root.addEventListener('scroll', scheduleTopChrome, true);
+      }
       if (root.visualViewport && root.visualViewport.addEventListener) {
         root.visualViewport.addEventListener('resize', scheduleTopChrome);
       }
@@ -1026,30 +1030,71 @@
     applyAccent(site || readSite() || {});
   }
 
-  function neutralizeLegalStyles() {
-    var styles = document.querySelectorAll('style');
-    var i, t;
-    for (i = 0; i < styles.length; i++) {
-      t = styles[i].textContent || '';
-      if (t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t))) {
-        styles[i].disabled = true;
-        styles[i].textContent = '';
-        styles[i].setAttribute('data-subx-disabled-legal', '1');
-      }
+  /* True when factory-discover.js has built the rail legal footer.
+     That footer is the on-screen replacement standard rooms already use.
+     A sidebar .nav-legal block is not: those links sit far down a scrolling
+     rail and are not this element. Geometry is not required. A tall rail
+     keeps Terms below the fold until the page scrolls, and rooms that load
+     discover already hide the fixed bar in that case. */
+  function railLegalOnScreen() {
+    var nodes = document.querySelectorAll ? document.querySelectorAll('.subx-disc-legal a') : [];
+    var terms = false;
+    var privacy = false;
+    var i, el, label, href;
+    for (i = 0; i < nodes.length; i++) {
+      el = nodes[i];
+      label = String(el.textContent || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+      href = String(el.getAttribute('href') || '').toLowerCase();
+      if (label === 'terms' || href.indexOf('/terms') !== -1 || href.indexOf('terms.html') !== -1) terms = true;
+      if (label === 'privacy' || href.indexOf('/privacy') !== -1 || href.indexOf('privacy.html') !== -1) privacy = true;
     }
+    return terms && privacy;
   }
 
-  function placeLegalFooter() {
-    neutralizeLegalStyles();
-    var foot = document.querySelector('.legal-footer');
-    if (!foot) return;
-    foot.classList.add('subx-legal-static');
-    foot.style.position = 'static';
-    foot.style.zIndex = 'auto';
-    var rail = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
-    if (rail && !rail.getAttribute('data-subx-legal')) {
-      rail.setAttribute('data-subx-legal', '1');
-    }
+  function fixedLegalStyle(el) {
+    var t = el.textContent || '';
+    return t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t));
+  }
+
+  /* Disable the room's fixed-footer style only while the rail replacement is on screen.
+     The style text stays, so it can be turned back on when the rail scrolls away. */
+  function syncLegalFooter() {
+    try {
+      var html = document.documentElement;
+      if (!html) return;
+      var on = railLegalOnScreen();
+      if (on) html.setAttribute('data-subx-rail-legal', '1');
+      else html.removeAttribute('data-subx-rail-legal');
+      var styles = document.querySelectorAll ? document.querySelectorAll('style') : [];
+      var i;
+      for (i = 0; i < styles.length; i++) {
+        if (!fixedLegalStyle(styles[i])) continue;
+        styles[i].disabled = !!on;
+      }
+      var foot = document.querySelector('.legal-footer');
+      /* Never pad body. Body padding shrinks the sticky rail's box and the
+         logo slides under the top bar on scroll. The feed uses
+         --subx-legal-footer-h as padding; the rail height uses the same token. */
+      if (document.body && document.body.style) document.body.style.paddingBottom = '';
+      var h = 0;
+      if (!on && foot) {
+        var fr = foot.getBoundingClientRect();
+        if (fr && fr.height > 1) h = Math.ceil(fr.height);
+      }
+      if (html.style) html.style.setProperty('--subx-legal-footer-h', h + 'px');
+      if (!foot || !document.body) return;
+      if (on) {
+        foot.classList.add('subx-legal-static');
+        foot.style.position = 'static';
+        foot.style.zIndex = 'auto';
+      } else {
+        foot.classList.remove('subx-legal-static');
+        if (foot.style.position === 'static') foot.style.position = '';
+        if (foot.style.zIndex === 'auto') foot.style.zIndex = '';
+      }
+      var rail = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
+      if (rail && !rail.getAttribute('data-subx-legal')) rail.setAttribute('data-subx-legal', '1');
+    } catch (eLeg) {}
   }
 
   function linkShellCss() {
@@ -1076,7 +1121,7 @@
   function boot() {
     try { bindTopChrome(); } catch (eChromeBoot) {}
     applyTone(readSite());
-    placeLegalFooter();
+    syncLegalFooter();
     placeThemeToggle();
     linkShellCss();
     enhance(document);
@@ -1115,7 +1160,8 @@
     a11y: a11y,
     altFromSrc: altFromSrc,
     boot: boot,
-    syncTopChrome: syncTopChrome
+    syncTopChrome: syncTopChrome,
+    syncLegalFooter: syncLegalFooter
   };
   root.SubxMd = api;
 
