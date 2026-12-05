@@ -1592,10 +1592,6 @@ html[data-subx-shell]:has(#kill-banner:not([hidden])) {
     background-color: transparent !important;
     box-shadow: none;
   }
-  html[data-subx-shell] .right-panel > .rail-overlay:focus,
-  html[data-subx-shell] .right-panel > .rail-overlay:focus-visible {
-    outline: none !important;
-  }
   /* The card uses the same surface tokens as the discover cards, so Light is white and Lights Out
      is black, and the kicker (accent ink, checked against these surfaces) is readable. Rooms whose
      styles.css has no overlay rules (808chat) get the same card. */

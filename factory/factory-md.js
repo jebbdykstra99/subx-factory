@@ -23,7 +23,7 @@
      at every width and zoom. CSS keeps a rem fallback until this runs. */
   var chromeQueued = false;
   var chromeRO = null;
-  var chromeWatching = false;
+  var chromeObserved = [];
   function syncTopChrome() {
     try {
       var html = document.documentElement;
@@ -71,6 +71,10 @@
         if (r.bottom > bottom) bottom = r.bottom;
       }
       if (!started) return;
+      /* CSS fallback ceiling is 6.4rem (wrapped honesty line) plus 3.4rem
+         (listen bar). A taller measurement is a bad read, not real chrome. */
+      var cap = 10 * fs;
+      if (bottom > cap) bottom = cap;
       var px = Math.ceil(bottom) + 'px';
       if (html.style.getPropertyValue('--subx-top-chrome-h') !== px) {
         html.style.setProperty('--subx-top-chrome-h', px);
@@ -80,33 +84,46 @@
   }
   function watchTopChrome() {
     try {
-      if (typeof root.ResizeObserver === 'function') {
-        if (!chromeRO) {
-          chromeRO = new root.ResizeObserver(function () { scheduleTopChrome(); });
-        }
-        var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
-        var i, list, j;
-        for (i = 0; i < sels.length; i++) {
-          list = document.querySelectorAll(sels[i]);
-          for (j = 0; j < list.length; j++) {
-            try { chromeRO.observe(list[j]); } catch (eObs) {}
+      if (typeof root.ResizeObserver !== 'function' || !document.querySelectorAll) return;
+      if (!chromeRO) {
+        chromeRO = new root.ResizeObserver(function () { scheduleTopChrome(); });
+      }
+      var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
+      var i, list, j, el, n;
+      for (i = 0; i < sels.length; i++) {
+        list = document.querySelectorAll(sels[i]);
+        for (j = 0; j < list.length; j++) {
+          el = list[j];
+          if (!el || el.nodeType !== 1) continue;
+          if (el === document.documentElement || el === document.body) continue;
+          if (el.isConnected === false) continue;
+          n = false;
+          for (var k = 0; k < chromeObserved.length; k++) {
+            if (chromeObserved[k] === el) { n = true; break; }
           }
+          if (n) continue;
+          try {
+            chromeRO.observe(el);
+            chromeObserved.push(el);
+          } catch (eObs) {}
         }
       }
     } catch (eWatch) {}
   }
   function scheduleTopChrome() {
-    watchTopChrome();
     if (chromeQueued) return;
     chromeQueued = true;
     var raf = root.requestAnimationFrame;
     if (typeof raf !== 'function') {
       chromeQueued = false;
+      watchTopChrome();
       syncTopChrome();
       return;
     }
+    /* Observe on the next frame, not inside the ResizeObserver callback. */
     raf.call(root, function () {
       chromeQueued = false;
+      watchTopChrome();
       syncTopChrome();
     });
   }

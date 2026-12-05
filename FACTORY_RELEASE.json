@@ -48,13 +48,13 @@
       "loadWhen": "Always, after factory.js and factory-md.js. Feed collapse with Show more / Show less. Permalinks stay full unless collapsePermalinks is true."
     },
     "factory-md.js": {
-      "sha256": "a85d72411affc145cd3b3dc28831449bc053863eb3d6f8387cff6268cca5ab18",
-      "bytes": 36942,
+      "sha256": "27ff566ba01fb4136a5189a4f050846887a28e789bc40858e1cd2fedaffd6343",
+      "bytes": 37714,
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip, including single-asterisk and underscore emphasis. Measures fixed top chrome into --subx-top-chrome-h."
     },
     "styles.css": {
-      "sha256": "42468f29150fbd1f089b38621d5df2d7ecd48bfe795ee7425219a1a8d7b223b9",
-      "bytes": 57189,
+      "sha256": "b8ece536791bdd85bd51ab8745da3a50bfce150a5da2d1d97b92db672a30643e",
+      "bytes": 57026,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css. Offsets the shell with --subx-top-chrome-h (measured by factory-md.js)."
     },
     "factory-discover.js": {

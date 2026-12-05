@@ -14,6 +14,9 @@ let pass = 0;
 function ok(name) { pass += 1; console.log('ok   ' + name); }
 
 assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|new Function|eval\(/.test(src), 'no HTML or code sinks');
+assert.ok(src.split('\n').length <= 2000, 'factory-md.js stays under 2000 lines (' + src.split('\n').length + ')');
+assert.ok(src.indexOf('el.nodeType !== 1') !== -1 && src.indexOf('chromeObserved') !== -1, 'syncTopChrome does not observe a bar twice or a non-element');
+assert.ok(src.indexOf('if (bottom > cap) bottom = cap;') !== -1, 'measured top chrome is clamped');
 assert.ok(!/[\u2013\u2014]/.test(src), 'no em or en dash in the add-on');
 assert.ok(!/\bGrok\b/.test(src), 'no Grok in the add-on');
 ok('source stays on text nodes');
