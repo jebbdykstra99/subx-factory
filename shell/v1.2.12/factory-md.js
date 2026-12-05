@@ -1044,6 +1044,9 @@
   var legalHRetry = false;
   var legalMount = null;
   var legalSize = null;
+  var legalSeenAt = 0;
+  var legalTimer = null;
+  var LEGAL_SETTLE_MS = 1500;
 
   function linkKind(el) {
     var label = String(el.textContent || '').replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -1152,30 +1155,88 @@
   /* The observer only schedules this. The decision uses the links' boxes so a
      late rail growth cannot leave the fixed bar hidden after the links have
      left the viewport. One read per frame, not inside the observer callback. */
-  function linksStillInView() {
-    if (!legalRecords.length || !legalRecords[0].el || typeof legalRecords[0].el.getBoundingClientRect !== 'function') return legalOn;
+  function nowMs() {
+    try { return Date.now(); } catch (eNow) { return 0; }
+  }
+
+  /* The bar stays visible until the rail has had time to finish loading.
+     A first-paint intersection must not hide it and then bring it back. */
+  function legalSettled() {
+    var now = nowMs();
+    if (!legalSeenAt) legalSeenAt = now;
+    return now - legalSeenAt >= LEGAL_SETTLE_MS;
+  }
+
+  function armLegalSettle() {
+    if (legalTimer || legalSettled() || typeof root.setTimeout !== 'function') return;
+    var left = LEGAL_SETTLE_MS - (nowMs() - legalSeenAt);
+    if (left < 0) left = 0;
+    legalTimer = root.setTimeout(function () {
+      legalTimer = null;
+      scheduleLegalApply();
+    }, left);
+    if (legalTimer && legalTimer.unref) {
+      try { legalTimer.unref(); } catch (eUn) {}
+    }
+  }
+
+  /* Every Terms link and every Privacy link in the discover root must be
+     actually visible. A hidden, transparent, or tiny stand-in does not count
+     and must not hide the fixed bar. */
+  function linkShown(el) {
+    if (!el || el.hidden) return false;
+    if (typeof root.getComputedStyle !== 'function' || typeof el.getBoundingClientRect !== 'function') return false;
+    var st = root.getComputedStyle(el);
+    if (!st || st.display === 'none' || st.visibility === 'hidden') return false;
+    var op = parseFloat(st.opacity);
+    if (!(op > 0)) return false;
+    var r = el.getBoundingClientRect();
+    if (!r || r.width < 8 || r.height < 8) return false;
     var vh = root.innerHeight || 0;
     var vw = root.innerWidth || 0;
-    var terms = false;
-    var privacy = false;
-    var i, rec, r;
-    for (i = 0; i < legalRecords.length; i++) {
-      rec = legalRecords[i];
-      r = rec.el.getBoundingClientRect();
-      if (!r || r.width < 1 || r.height < 1) continue;
-      if (!(r.bottom > 1 && r.top < vh - 1 && r.right > 1 && r.left < vw - 1)) continue;
-      if (rec.kind === 'terms') terms = true;
-      if (rec.kind === 'privacy') privacy = true;
+    var iw = Math.min(r.right, vw) - Math.max(r.left, 0);
+    var ih = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    return iw >= 8 && ih >= 8;
+  }
+
+  function linksStillInView() {
+    var node = legalWatchNode;
+    if (!node || !node.querySelectorAll) return false;
+    var links = node.querySelectorAll('a');
+    var terms = 0;
+    var termsOk = 0;
+    var privacy = 0;
+    var privacyOk = 0;
+    var i, kind;
+    for (i = 0; i < links.length; i++) {
+      kind = linkKind(links[i]);
+      if (kind === 'terms') { terms++; if (linkShown(links[i])) termsOk++; }
+      else if (kind === 'privacy') { privacy++; if (linkShown(links[i])) privacyOk++; }
     }
-    return terms && privacy;
+    return terms > 0 && privacy > 0 && termsOk === terms && privacyOk === privacy;
   }
 
   function applyLegalFooter() {
     var html = document.documentElement;
     if (!html) return;
     watchRailLegal();
-    if (legalWatchNode) legalOn = linksStillInView();
+    if (!legalSettled()) {
+      legalOn = false;
+      armLegalSettle();
+    } else if (legalWatchNode) legalOn = linksStillInView();
     var on = !!(legalOn && legalWatchNode);
+    if (legalWatchNode && legalWatchNode.setAttribute) {
+      /* aria-hidden alone leaves the links focusable, which is a serious
+         axe failure. inert removes them from the tab order while the fixed
+         bar is the legal footer assistive tech should see. */
+      if (on) {
+        legalWatchNode.removeAttribute('aria-hidden');
+        legalWatchNode.removeAttribute('inert');
+      } else {
+        legalWatchNode.setAttribute('aria-hidden', 'true');
+        legalWatchNode.setAttribute('inert', '');
+      }
+    }
     if (on) html.setAttribute('data-subx-rail-legal', '1');
     else html.removeAttribute('data-subx-rail-legal');
     var styles = document.querySelectorAll ? document.querySelectorAll('style') : [];

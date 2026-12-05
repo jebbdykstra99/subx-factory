@@ -476,6 +476,25 @@ function makeDoc() {
 
 {
   const { md, document, sandbox } = makeDoc();
+  sandbox.innerWidth = 1440;
+  sandbox.innerHeight = 900;
+  const t0 = 1000000;
+  const setNow = (n) => vm.runInContext('Date.now = function () { return ' + n + '; }', sandbox);
+  setNow(t0);
+  function box(top, width, height) {
+    return { left: 40, top, right: 40 + width, bottom: top + height, width, height };
+  }
+  function paint(el, rect, cs) {
+    el.getBoundingClientRect = () => rect;
+    el._cs = Object.assign({ display: 'flex', visibility: 'visible', opacity: '1' }, cs || {});
+  }
+  sandbox.getComputedStyle = (el) => el._cs || { display: 'flex', visibility: 'visible', opacity: '1' };
+  const seen = [];
+  function IO(cb) { this.cb = cb; seen.push(cb); }
+  IO.prototype.observe = function (el) { this.cb([{ target: el, isIntersecting: true }]); };
+  IO.prototype.disconnect = function () {};
+  sandbox.IntersectionObserver = IO;
+
   const feed = document.createElement('div');
   feed.id = 'thoughts-feed';
   const spoof = document.createElement('footer');
@@ -487,18 +506,12 @@ function makeDoc() {
   const spoofPrivacy = document.createElement('a');
   spoofPrivacy.setAttribute('href', '/privacy.html');
   spoofPrivacy.textContent = 'Privacy';
+  paint(spoofTerms, box(100, 40, 24));
+  paint(spoofPrivacy, box(100, 48, 24));
   spoof.appendChild(spoofTerms);
   spoof.appendChild(spoofPrivacy);
   feed.appendChild(spoof);
   document.body.appendChild(feed);
-  const seen = [];
-  function IO(cb) {
-    this.cb = cb;
-    seen.push(cb);
-  }
-  IO.prototype.observe = function (el) { this.cb([{ target: el, isIntersecting: true }]); };
-  IO.prototype.disconnect = function () {};
-  sandbox.IntersectionObserver = IO;
   md.syncLegalFooter();
   assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'a feed post cannot hide the fixed footer');
   assert.equal(seen.length, 0, 'the feed post is not observed');
@@ -508,6 +521,7 @@ function makeDoc() {
   const rootNode = document.createElement('div');
   rootNode.setAttribute('data-subx-discover', 'root');
   const legal = document.createElement('footer');
+  legal.className = 'subx-disc-legal';
   legal.setAttribute('data-subx-discover', 'legal');
   const terms = document.createElement('a');
   terms.setAttribute('href', '/terms.html');
@@ -515,20 +529,57 @@ function makeDoc() {
   const privacy = document.createElement('a');
   privacy.setAttribute('href', '/privacy.html');
   privacy.textContent = 'Privacy';
+  paint(terms, box(120, 40, 24));
+  paint(privacy, box(120, 48, 24));
   legal.appendChild(terms);
   legal.appendChild(privacy);
   rootNode.appendChild(legal);
   panel.appendChild(rootNode);
   document.body.appendChild(panel);
   md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), '1', 'rail Terms and Privacy in view hide the fixed footer');
-  assert.ok(seen.length >= 1, 'only the rail legal links are observed');
-  seen[0]([
-    { target: terms, isIntersecting: false },
-    { target: privacy, isIntersecting: false }
-  ]);
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'the bar stays visible until the rail settle wait has passed');
+  assert.equal(legal.getAttribute('aria-hidden'), 'true', 'off-screen rail legal is hidden from assistive tech while the bar shows');
+  assert.equal(legal.hasAttribute('inert'), true, 'inert keeps the hidden rail links out of the tab order');
+
+  setNow(t0 + 2000);
+  function decoy(href, label, rect, cs) {
+    const a = document.createElement('a');
+    a.setAttribute('href', href);
+    a.textContent = label;
+    paint(a, rect, cs);
+    const rest = legal.childNodes.slice();
+    legal.childNodes = [];
+    legal.appendChild(a);
+    rest.forEach((n) => legal.appendChild(n));
+    return a;
+  }
+  function dropDecoys() {
+    while (legal.firstChild !== terms) legal.removeChild(legal.firstChild);
+  }
+  decoy('/terms.html', 'Terms', box(80, 40, 24), { opacity: '0' });
+  decoy('/privacy.html', 'Privacy', box(80, 48, 24), { opacity: '0' });
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'opacity 0 links do not hide the fixed footer');
+  dropDecoys();
+  decoy('/terms.html', 'Terms', box(80, 40, 24), { visibility: 'hidden' });
+  decoy('/privacy.html', 'Privacy', box(80, 48, 24), { visibility: 'hidden' });
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'visibility hidden links do not hide the fixed footer');
+  dropDecoys();
+  decoy('/terms.html', 'Terms', box(80, 2, 2));
+  decoy('/privacy.html', 'Privacy', box(80, 2, 2));
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'a tiny prepended node does not hide the fixed footer');
+  dropDecoys();
+  md.syncLegalFooter();
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), '1', 'visible 8px Terms and Privacy hide the fixed footer after settle');
+  assert.equal(legal.getAttribute('aria-hidden'), null, 'aria-hidden comes off when the fixed bar hides');
+  assert.equal(legal.hasAttribute('inert'), false, 'inert comes off when the fixed bar hides');
+  paint(terms, box(2000, 40, 24));
+  paint(privacy, box(2000, 48, 24));
+  md.syncLegalFooter();
   assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'the fixed footer returns when the rail links leave the viewport');
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null);
+  assert.equal(legal.getAttribute('aria-hidden'), 'true');
   ok('a spoofed post cannot hide the fixed legal footer');
 }
 

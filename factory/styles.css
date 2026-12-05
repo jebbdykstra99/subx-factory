@@ -446,9 +446,31 @@ html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
 /* Legal footer stays the room's fixed bar unless the discover rail's Terms
    and Privacy links are actually in the viewport. factory-md.js sets
    data-subx-rail-legal only then, from the rail node discover builds, not
-   from anything in the feed. A hidden kill/preview bar must stay hidden:
-   a room rule of display:flex on .preview-banner beats the user-agent
-   [hidden] rule and would paint an empty bar over the logo. */
+   from anything in the feed. The bar uses the page canvas: background,
+   muted link ink, and a 1px hairline. No dark slab. A hidden kill/preview
+   bar must stay hidden: a room rule of display:flex on .preview-banner
+   beats the user-agent [hidden] rule and would paint an empty bar over
+   the logo. */
+html[data-subx-shell] .legal-footer,
+html[data-subx-shell] footer.legal-footer {
+  background: var(--bg) !important;
+  color: var(--text-muted) !important;
+  border-top: 1px solid var(--border) !important;
+  box-shadow: none !important;
+  font-size: 14px;
+  line-height: 24px;
+}
+html[data-subx-shell] .legal-footer a,
+html[data-subx-shell] footer.legal-footer a {
+  color: var(--text-muted) !important;
+  font-size: 14px;
+  line-height: 24px;
+  min-height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+}
 html[data-subx-shell][data-subx-rail-legal] .legal-footer,
 html[data-subx-shell][data-subx-rail-legal] footer.legal-footer {
   position: static !important;
@@ -501,16 +523,16 @@ html[data-subx-shell] .explore-overlay {
     margin: 1.2rem 0 0;
     padding: 10px 12px 16px;
     text-align: center;
-    background: transparent;
+    background: var(--bg);
     border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
     color: var(--text-muted, #536471);
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 24px;
   }
   html[data-subx-shell][data-subx-rail-legal] .legal-footer a,
   html[data-subx-shell][data-subx-rail-legal] footer.legal-footer a {
     color: var(--text-muted, #536471) !important;
-    font-size: 13px;
+    font-size: 14px;
     text-decoration: none !important;
   }
   html[data-subx-shell][data-subx-rail-legal][data-theme="dark"] .legal-footer a,
