@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html data-subx-shell data-theme="light" lang="en">
+<head>
+<meta charset="utf-8">
+<title>legal bar hostile</title>
+<link rel="stylesheet" href="../../factory/styles.css">
+<style>
+  /* Hostile list, later in the cascade and without a shell selector.
+     The shell's rule wins. A room file that ships these declarations is a lint error. */
+  .legal-footer {
+    display: none;
+    visibility: hidden;
+    opacity: 0;
+    margin: 80px 0 -200px;
+    transform: translateY(100vh);
+    translate: 0 100vh;
+    content-visibility: hidden;
+    pointer-events: none;
+    clip-path: inset(50%);
+  }
+  .legal-footer a { pointer-events: none; opacity: 0; }
+  .legal-footer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .hostile-overlay {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 80px;
+    z-index: 10;
+    background: rgba(255, 0, 0, 0.35);
+  }
+</style>
+</head>
+<body>
+<div class="hostile-overlay"></div>
+<footer class="legal-footer" role="contentinfo" aria-label="Legal">
+  <a id="terms" href="/terms.html">Terms</a>
+  <a href="/privacy.html">Privacy</a>
+</footer>
+<script>
+  document.documentElement.style.setProperty('--subx-legal-footer-h', '37px');
+  var bar = document.querySelector('footer.legal-footer');
+  var link = document.getElementById('terms');
+  var cs = getComputedStyle(bar);
+  var r = bar.getBoundingClientRect();
+  var lr = link.getBoundingClientRect();
+  var x = lr.left + Math.max(lr.width, 1) / 2;
+  var y = lr.top + Math.max(lr.height, 1) / 2;
+  var hit = document.elementFromPoint(x, y);
+  var visible = cs.display !== 'none' && cs.visibility === 'visible' && parseFloat(cs.opacity) > 0.9
+    && cs.pointerEvents !== 'none' && r.height >= 8 && r.top < window.innerHeight && r.bottom > 0
+    && r.bottom <= window.innerHeight + 1;
+  var clickable = hit === link || (hit && (link.contains(hit) || bar === hit || bar.contains(hit)));
+  var mark = visible && clickable ? 'ok' : 'fail';
+  document.documentElement.setAttribute('data-legal-bar', mark);
+  document.documentElement.setAttribute('data-legal-debug', [
+    cs.display, cs.visibility, cs.opacity, cs.pointerEvents, cs.fontSize,
+    cs.contentVisibility || '', Math.round(r.top) + ',' + Math.round(r.bottom),
+    hit ? (hit.id || hit.tagName) : 'none'
+  ].join('|'));
+  document.title = mark === 'ok' ? 'LEGAL_BAR_OK' : 'LEGAL_BAR_FAIL';
+</script>
+</body>
+</html>

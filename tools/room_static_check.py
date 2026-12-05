@@ -58,6 +58,28 @@ PRIVATE_PHONE_HASHES = {
 }
 
 DEFAULT_BUDGET = 255000
+# A local path longer than this is prose or a bad href, not a file. NAME_MAX is 255.
+MAX_LOCAL_PATH = 255
+# Kept forks, pinned by sha256 (EXCEPTIONS.md). A same-size file with another hash is not a fork.
+FORK_FACTORY_SHA = {
+    'gpchat': '87a6e29acfc1b393e4e9408082d7803c3bcd08c63ecfe5d6946bac58258f1e69',
+    'airlineschat': '517d56cd0fce2a8a2fbcaa61882a89e0988fe16d1360eab42a44fdb881d8dc54',
+}
+# Room pins older than this checkout are stale. 4ca4946 is the parent of the
+# guard that added this check; a commit is an ancestor of itself.
+MIN_FACTORY_SHA = '4ca4946bc29fe5143588d283b9d35656c45c1c00'
+# The shell legal bar. A room z-index above this can cover it.
+BAR_Z = 2147483000
+# Pages that may be noindex besides 404.html and report.html.
+NOINDEX_EXTRA = {
+    'gaichat': {'appeal.html'},
+}
+# These codes cannot be waived by .room_static_baseline.json.
+UNBASELINEABLE = {'noindex', 'pii', 'path', 'lock', 'budget', 'minAge', 'legal', 'stale'}
+SHELL_OPTINS = (
+    'factory-md.js', 'factory-discover.js', 'factory-more.js',
+    'factory-featured.js', 'factory-rail.js', 'factory-hero.js',
+)
 
 
 def sha256_text(s: str) -> str:
@@ -103,25 +125,52 @@ def lexical_inside(room: Path, p: Path) -> bool:
     return '..' not in relp.parts
 
 
+def path_too_long(target: str) -> bool:
+    """True when a string cannot be a room file path.
+
+    Longer than MAX_LOCAL_PATH, or it contains whitespace (a prayer, a sentence,
+    a long href). Those are not files, and stat() raises 'File name too long'.
+    """
+    if not target:
+        return False
+    if len(target) > MAX_LOCAL_PATH or any(ch.isspace() for ch in target):
+        return True
+    for part in target.replace('\\', '/').split('/'):
+        try:
+            if len(part.encode('utf-8', 'surrogateescape')) > MAX_LOCAL_PATH:
+                return True
+        except UnicodeError:
+            return True
+    return False
+
+
 def target_escapes(target: str) -> bool:
-    """True if a room-relative target is absolute or climbs out with .."""
+    """True if a room-relative target is absolute or climbs out with ..
+
+    A string longer than MAX_LOCAL_PATH is not a path, so it does not escape.
+    """
+    if path_too_long(target):
+        return False
     if not target:
         return True
     if target.startswith('/') or target.startswith('\\'):
         return True
     if len(target) >= 2 and target[1] == ':':
         return True
-    parts = Path(target).parts
+    try:
+        parts = Path(target).parts
+    except OSError:
+        return False
     return '..' in parts or parts[:1] == ('..',)
 
 
 def safe_under_room(room: Path, p: Path) -> bool:
     """True if p is a real (non-symlink) file whose resolve() stays in room."""
-    if p.is_symlink():
-        return False
-    if not p.exists() or not p.is_file():
-        return False
     try:
+        if p.is_symlink():
+            return False
+        if not p.exists() or not p.is_file():
+            return False
         p.resolve().relative_to(room.resolve())
     except (ValueError, OSError):
         return False
@@ -394,8 +443,12 @@ def room_hosts(room: Path, site: dict | None, factory: Path | None = None) -> se
     return hosts
 
 
-def local_target(url: str, hosts: set[str]) -> str | None:
-    """Return a room-relative path, 'external', or None (skip)."""
+def local_target(url: str, hosts: set[str]) -> tuple[str, bool] | None:
+    """Return (room path, from_root), ('external', True), or None (skip).
+
+    from_root is true for a same-host absolute URL or a path that starts with /.
+    A relative href is resolved from the page that contains it.
+    """
     if not url or url.startswith(('#', 'mailto:', 'tel:', 'javascript:', 'data:')):
         return None
     raw = url.strip()
@@ -404,24 +457,28 @@ def local_target(url: str, hosts: set[str]) -> str | None:
     else:
         parsed = urlparse(raw)
     if parsed.scheme and parsed.scheme not in ('http', 'https', ''):
-        return 'external'
+        return 'external', True
+    from_root = parsed.scheme in ('http', 'https') or raw.startswith('/') or raw.startswith('//')
     if parsed.scheme in ('http', 'https'):
         host = (parsed.netloc or '').lower()
         if host not in hosts:
-            return 'external'
+            return 'external', True
         path = parsed.path
     else:
         path = parsed.path if parsed.scheme == '' else parsed.path
         if not path:
             path = raw.split('?', 1)[0].split('#', 1)[0]
     path = unquote(path.split('?')[0].split('#')[0])
+    if path_too_long(path):
+        return None
     if path == '' or path == '/':
-        return 'index.html'
+        return 'index.html', True
     if path.startswith('/'):
         path = path[1:]
+        from_root = True
     if path.endswith('/'):
         path = path + 'index.html'
-    return path
+    return path, from_root
 
 
 def normalize_pretty(room: Path, target: str) -> str:
@@ -435,16 +492,45 @@ def normalize_pretty(room: Path, target: str) -> str:
     return target
 
 
-def resolve_local(room: Path, target: str) -> bool:
-    if not target or target == 'external' or target_escapes(target):
+def link_escapes(room: Path, base: Path, target: str) -> bool:
+    """True when a page-relative target leaves the room. '..' inside the room does not."""
+    if path_too_long(target):
         return False
-    cand = room / target
-    if cand.is_symlink():
+    if not target:
+        return True
+    if target.startswith('/') or target.startswith('\\'):
+        return True
+    if len(target) >= 2 and target[1] == ':':
+        return True
+    try:
+        resolved = (base / target).resolve()
+        resolved.relative_to(room.resolve())
+    except (ValueError, OSError):
+        return True
+    return False
+
+
+def resolve_local(room: Path, target: str, base: Path | None = None) -> bool:
+    if not target or target == 'external' or path_too_long(target):
+        return False
+    root = base or room
+    if link_escapes(room, root, target):
+        return False
+    try:
+        cand = root / target
+        if cand.is_symlink():
+            return False
+    except OSError:
         return False
     if safe_under_room(room, cand):
         return True
-    if not Path(target).suffix:
-        return resolve_local(room, target + '.html')
+    if not Path(target).suffix and not path_too_long(target + '.html'):
+        return resolve_local(room, target + '.html', base)
+    try:
+        if safe_under_room(room, cand / 'index.html'):
+            return True
+    except OSError:
+        return False
     return False
 
 
@@ -514,6 +600,8 @@ def walk_local_paths(obj: Any, path: str = '$'):
             yield from walk_local_paths(v, '%s[%d]' % (path, i))
     elif isinstance(obj, str):
         s = obj.strip()
+        if path_too_long(s):
+            return
         if s.startswith('http://') or s.startswith('https://') or s.startswith('//') or s.startswith('data:'):
             return
         looks = s.startswith('/') or s.startswith('assets/') or s.lower().endswith(ASSET_SUFFIX)
@@ -539,6 +627,205 @@ def rooms_domain(factory: Path, site_id: str | None) -> str | None:
         if e.get('siteId') == site_id or e.get('room') == site_id:
             return (e.get('domain') or '').strip() or None
     return None
+
+
+def _css_comment_free(css: str) -> str:
+    return re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+
+
+def iter_css_rules(css: str, prefix: str = ''):
+    """Yield (selector, body). @media, @supports, @layer and nested rules are flattened."""
+    css = _css_comment_free(css)
+    i = 0
+    n = len(css)
+    while True:
+        j = css.find('{', i)
+        if j < 0:
+            return
+        selector = css[i:j].strip()
+        k = j + 1
+        depth = 1
+        while k < n and depth:
+            c = css[k]
+            if c in '"\'':
+                q = c
+                k += 1
+                while k < n and css[k] != q:
+                    k += 2 if css[k] == '\\' else 1
+                k += 1
+                continue
+            if c == '{':
+                depth += 1
+            elif c == '}':
+                depth -= 1
+            k += 1
+        body = css[j + 1:k - 1] if k <= n else css[j + 1:]
+        i = k
+        head = selector.lstrip().lower()
+        if head.startswith(('@media', '@supports', '@container', '@layer')):
+            yield from iter_css_rules(body, prefix)
+            continue
+        if head.startswith('@') or not selector:
+            continue
+        full = (prefix + ' ' + selector).strip() if prefix else selector
+        if '{' in body:
+            yield from iter_css_rules(body, full)
+        yield full, body
+
+
+def _css_decls(body: str) -> list[tuple[str, str]]:
+    body = _css_comment_free(body)
+    parts = []
+    buf = []
+    quote = ''
+    for ch in body:
+        if quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = ''
+            continue
+        if ch in '"\'':
+            quote = ch
+            buf.append(ch)
+            continue
+        if ch == ';':
+            parts.append(''.join(buf))
+            buf = []
+            continue
+        buf.append(ch)
+    if buf:
+        parts.append(''.join(buf))
+    out = []
+    for part in parts:
+        if ':' not in part:
+            continue
+        prop, val = part.split(':', 1)
+        prop = prop.strip().lower()
+        if prop:
+            out.append((prop, val.strip()))
+    return out
+
+
+def _decl_value(val: str) -> str:
+    return re.sub(r'\s+', '', val).lower().replace('!important', '')
+
+
+def css_unescape(text: str) -> str:
+    """Undo CSS hex escapes and one-char escapes so foo\\74 er still matches footer."""
+    def hexesc(m: re.Match) -> str:
+        try:
+            return chr(int(m.group(1), 16))
+        except (ValueError, OverflowError):
+            return m.group(0)
+    text = re.sub(r'\\([0-9a-fA-F]{1,6})\s?', hexesc, text)
+    return re.sub(r'\\(.)', r'\1', text)
+
+
+def selector_hits_bar(selector: str) -> bool:
+    """True if a selector names the legal bar, contentinfo, or a footer element.
+
+    .nav-legal and .legal-doc are the nav and the legal page, not the bar.
+    A comment is not a selector.
+    """
+    raw = css_unescape(_css_comment_free(selector)).lower()
+    if 'legal-footer' in raw or 'contentinfo' in raw:
+        return True
+    return re.search(r'(^|[^a-z0-9_-])footer([^a-z0-9_-]|$)', raw) is not None
+
+
+def legal_css_hits(css: str) -> list[str]:
+    """Room CSS that can restyle, cover, or import over the legal bar.
+
+    factory-shell.css is the shell and is not passed here. There is no allowlist
+    of legal-footer rules: a room does not style that bar.
+    """
+    raw = _css_comment_free(css)
+    hits = []
+    if re.search(r'@import\b', raw, re.I):
+        hits.append('stylesheet @import')
+    if re.search(r'(^|[^\w-])inert\s*:', raw, re.I):
+        hits.append('inert')
+    for selector, body in iter_css_rules(css):
+        decls = _css_decls(body)
+        z_vals = []
+        fixed = False
+        for prop, val in decls:
+            if prop == 'z-index':
+                m = re.search(r'-?\d+', val)
+                if m:
+                    z_vals.append(int(m.group(0)))
+            if prop == 'position' and _decl_value(val) == 'fixed':
+                fixed = True
+            if prop == 'inert':
+                hits.append('%s {inert}' % selector.strip())
+        if selector_hits_bar(selector):
+            hits.append(selector.strip())
+        if any(z > BAR_Z for z in z_vals):
+            hits.append('%s {z-index above %s}' % (selector.strip(), BAR_Z))
+        elif fixed and any(z >= BAR_Z for z in z_vals):
+            hits.append('%s {position:fixed over the bar}' % selector.strip())
+    return hits
+
+
+def external_stylesheets(html: str) -> list[str]:
+    """Absolute http(s) stylesheets. Same-room relative links are fine."""
+    found = []
+    for tag in re.findall(r'<link\b[^>]*>', html, re.I):
+        if not re.search(r'rel\s*=\s*["\'][^"\']*stylesheet', tag, re.I):
+            continue
+        href = re.search(r'href\s*=\s*["\']([^"\']+)["\']', tag, re.I)
+        if not href:
+            continue
+        url = href.group(1).strip()
+        if url.startswith('http://') or url.startswith('https://') or url.startswith('//'):
+            found.append(url)
+    return found
+
+
+def factory_head_sha(factory: Path) -> str | None:
+    try:
+        proc = subprocess.run(
+            ['git', '-C', str(factory), 'rev-parse', 'HEAD'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return None
+    if proc.returncode != 0:
+        return None
+    sha = (proc.stdout or '').strip().lower()
+    if re.fullmatch(r'[0-9a-f]{40}', sha):
+        return sha
+    return None
+
+
+def forked_factory_js(site_id: str | None, digest: str) -> bool:
+    return bool(site_id) and FORK_FACTORY_SHA.get(site_id) == digest
+
+
+def sha_is_current_enough(factory: Path) -> bool:
+    """True when this checkout is MIN_FACTORY_SHA or newer.
+
+    A shallow CI checkout of the pinned commit often does not contain the
+    parent object. The file is in this tree, so a missing object is not an
+    old pin. A full clone still rejects a HEAD that predates the minimum.
+    """
+    try:
+        present = subprocess.run(
+            ['git', '-C', str(factory), 'cat-file', '-e', MIN_FACTORY_SHA + '^{commit}'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return True
+    if present.returncode != 0:
+        return True
+    try:
+        anc = subprocess.run(
+            ['git', '-C', str(factory), 'merge-base', '--is-ancestor', MIN_FACTORY_SHA, 'HEAD'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return True
+    return anc.returncode == 0
 
 
 # ---- main check ----
@@ -581,7 +868,9 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 site = None
             else:
                 for e in validate_schema(site, schema):
-                    err('site.json', e)
+                    err('minAge' if 'minAge' in e else 'site.json', e)
+
+    site_id = site.get('siteId') if isinstance(site, dict) and isinstance(site.get('siteId'), str) else None
 
     tax_status, tax = well_known_status(room, 'taxonomy.json')
     if tax_status == 'ok':
@@ -634,13 +923,17 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
         if parser.dup_ids:
             err('html', '%s: duplicate id(s): %s' % (rname, ', '.join(parser.dup_ids)))
         for kind, url, tag in parser.refs:
-            target = local_target(url, hosts)
-            if target is None or target == 'external':
+            found = local_target(url, hosts)
+            if found is None:
                 continue
-            if target_escapes(target):
+            target, from_root = found
+            if target == 'external':
+                continue
+            base = room if from_root else p.parent
+            if link_escapes(room, base, target):
                 err('path', '%s: internal %s on <%s> escapes the room root' % (rname, kind, tag))
                 continue
-            if not resolve_local(room, target):
+            if not resolve_local(room, target, base):
                 err('links', '%s: broken internal %s on <%s>: %s (resolved %s)' % (rname, kind, tag, url, target))
 
     if isinstance(site, dict):
@@ -653,6 +946,26 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 continue
             if not resolve_local(room, rel_path):
                 err('links', 'site.json %s path missing: %s' % (jpath, val))
+
+    # Room CSS may not target the legal bar, cover it, or pull an external sheet.
+    # factory-shell.css is the shell stamp and is the one file allowed to.
+    for p in walk_files:
+        if p.name == 'factory-shell.css':
+            continue
+        if p.suffix.lower() not in ('.css', '.html'):
+            continue
+        text = p.read_text(encoding='utf-8', errors='replace')
+        rname = rel(room, p)
+        if p.suffix.lower() == '.html':
+            if re.search(r'<footer\b[^>]*\binert\b', text, re.I):
+                err('legal', '%s: footer is inert' % rname)
+            for url in external_stylesheets(text):
+                err('stylesheet', '%s: external stylesheet %s' % (rname, url))
+            css_text = '\n'.join(re.findall(r'<style\b[^>]*>(.*?)</style>', text, re.I | re.S))
+        else:
+            css_text = text
+        for hit in legal_css_hits(css_text):
+            err('stylesheet' if hit.startswith('stylesheet') else 'legal', '%s: %s' % (rname, hit))
 
     # 2. Sitemap + robots (lifted rooms)
     sm_path = room / 'sitemap.xml'
@@ -680,8 +993,11 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 err('sitemap', 'sitemap.xml has no <loc> entries')
             for loc in locs:
                 raw_loc = loc.strip()
-                t = local_target(raw_loc, hosts)
-                if t is None or t == 'external':
+                found = local_target(raw_loc, hosts)
+                if found is None:
+                    continue
+                t, _from_root = found
+                if t == 'external':
                     err('sitemap', 'sitemap <loc> is not this room: %s' % raw_loc)
                     continue
                 if target_escapes(t):
@@ -754,6 +1070,7 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
     # 5. noindex / banner
     if expect_indexable:
         allowed_noindex = {'404.html', 'report.html'}
+        allowed_noindex.update(NOINDEX_EXTRA.get(site_id or '', set()))
         for name in noindex_pages:
             if Path(name).name not in allowed_noindex:
                 err('noindex', '%s has a noindex robots meta; only 404.html and report.html may' % name)
@@ -810,7 +1127,16 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             for line in out.splitlines():
                 note('budget', line)
             if proc.returncode != 0:
-                err('budget', 'factory.js exceeds budget %s B' % int(core_budget_bytes))
+                try:
+                    core_digest = sha256_bytes(core.read_bytes())
+                    core_size = core.stat().st_size
+                except OSError:
+                    core_digest = ''
+                    core_size = -1
+                if forked_factory_js(site_id, core_digest):
+                    note('budget', 'factory.js is the declared fork (%s B, EXCEPTIONS.md)' % core_size)
+                else:
+                    err('budget', 'factory.js exceeds budget %s B' % int(core_budget_bytes))
 
     # 7. FACTORY.lock vs room and vs this release
     lock_status, lock_path = well_known_status(room, 'FACTORY.lock')
@@ -870,21 +1196,40 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             note('release', 'FACTORY_RELEASE.json could not be read: %s' % e)
 
     lock_files = (lock or {}).get('files') if isinstance(lock, dict) else None
+    if isinstance(lock, dict):
+        pinned = lock.get('sourceCommit')
+        head = factory_head_sha(factory)
+        if isinstance(pinned, str) and head and pinned.lower() != head:
+            stale('stale', 'FACTORY.lock sourceCommit %s does not match this factory SHA %s' % (pinned.lower(), head))
+        if head and not sha_is_current_enough(factory):
+            stale('stale', 'factory checkout is older than minimum SHA %s' % MIN_FACTORY_SHA)
     if isinstance(lock_files, dict) and release_sha:
         fj = lock_files.get('factory.js')
-        if isinstance(fj, str) and fj != release_sha:
+        core_digest = ''
+        core_file = room / 'factory.js'
+        try:
+            if core_file.is_file() and not core_file.is_symlink():
+                core_digest = sha256_bytes(core_file.read_bytes())
+        except OSError:
+            core_digest = ''
+        if isinstance(fj, str) and fj != release_sha and not forked_factory_js(site_id, core_digest):
             stale('stale', 'factory.js lock does not match this factory release')
-        for fn, expected in lock_files.items():
-            if not isinstance(fn, str) or not fn.startswith('factory-') or not fn.endswith('.js'):
+        for fn in SHELL_OPTINS:
+            expected = lock_files.get(fn)
+            if not isinstance(expected, str):
                 continue
             fp = factory / 'factory' / fn
             if not fp.is_file():
                 stale('stale', '%s is in the room lock but not on this factory release' % fn)
                 continue
-            rel_sha = sha256_bytes(fp.read_bytes())
-            if isinstance(expected, str) and expected != rel_sha:
+            if expected != sha256_bytes(fp.read_bytes()):
                 stale('stale', '%s lock does not match this factory release' % fn)
-        # styles.css is a room skin; do not compare to hub styles
+        shell_css = lock_files.get('factory-shell.css')
+        rel_css = factory / 'factory' / 'styles.css'
+        if isinstance(shell_css, str) and rel_css.is_file():
+            if shell_css != sha256_bytes(rel_css.read_bytes()):
+                stale('stale', 'factory-shell.css lock does not match this factory release')
+        # room styles.css is a skin; do not compare it to the shell
 
     _ = fail_on_stale  # used by report() / run_check()
     return findings

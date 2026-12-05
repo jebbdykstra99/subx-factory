@@ -75,13 +75,36 @@ jobs:
           ref: ${{ steps.factory_sha.outputs.sha }}
           path: factory
           persist-credentials: false
+      - name: Minimum factory SHA
+        run: |
+          set -euo pipefail
+          min=$(tr -d '[:space:]' < factory/tools/MIN_FACTORY_SHA)
+          if git -C factory cat-file -e "$min^{commit}" 2>/dev/null; then
+            git -C factory merge-base --is-ancestor "$min" HEAD
+          else
+            echo "shallow checkout of the pinned commit; minimum object is not in this clone"
+          fi
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: '3.13.18' }
-      - name: Room static check
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Base branch baseline
+        id: base
+        run: |
+          set +e
+          git -C room fetch --depth=1 origin "${{ github.base_ref }}"
+          git -C room show "FETCH_HEAD:.room_static_baseline.json" > /tmp/base-baseline.json
+          if [ -s /tmp/base-baseline.json ]; then echo "path=/tmp/base-baseline.json" >> "$GITHUB_OUTPUT"; fi
+      - name: Room gate from the factory checkout
         run: >
-          python3 factory/tools/room_static_check.py
+          python3 factory/tools/room_ci_gate.py
           --room room
           --factory factory
           --expect-indexable ${{ inputs.expect_indexable }}
           --fail-on-stale ${{ inputs.fail_on_stale }}
-          --core-budget-bytes ${{ inputs.core_budget_bytes }}
+          ${{ steps.base.outputs.path && format('--base {0}', steps.base.outputs.path) || '' }}
+      - name: Install Playwright browser
+        working-directory: factory
+        run: npm install --no-audit --no-fund && npx playwright install chromium
+      - name: Legal bar render
+        run: node factory/test/legal-bar-render.test.js --room room --factory factory

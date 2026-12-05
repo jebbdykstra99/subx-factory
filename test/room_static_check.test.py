@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -323,7 +324,7 @@ try:
     adir = os.path.join(td, 'age')
     room_a = write_good_room(adir, site_over={'minAge': 17})
     rc, findings = run(room_a)
-    ok(rc == 1 and has_error(findings, 'site.json', 'minAge'),
+    ok(rc == 1 and has_error(findings, 'minAge', 'minAge'),
        'minAge 17 fails the schema')
 
     # ---- lock drift ----
@@ -676,6 +677,99 @@ try:
        [f.msg for f in findings if f.code == 'budget'])
     ok(not any('No such file' in f.msg or 'factoryfactory.js' in f.msg for f in findings),
        'budget notes do not mangle a relative check_budget.sh path')
+
+    # ---- a long href or prayer is not a filesystem path ----
+    long_dir = os.path.join(td, 'long-href')
+    shutil.copytree(room, long_dir)
+    href = 'h' * 256
+    prayer = (
+        'Featured prayer (porch, not a sacrament):\n\n'
+        + ('Hold what we cannot fix. ' * 20)
+        + 'https://www.vaticannews.va/en.html'
+    )
+    ok(len(href) > 255 and len(prayer) > 255 and prayer.rstrip().lower().endswith('.html'),
+       'regression strings are longer than 255 characters')
+    index_path = os.path.join(long_dir, 'index.html')
+    with open(index_path, encoding='utf-8') as f:
+        html = f.read()
+    html = html.replace(
+        '<a href="about.html">About</a>',
+        '<a href="%s">Long</a>\n  <a href="about.html">About</a>' % href,
+    )
+    with open(index_path, 'w', encoding='utf-8') as f:
+        f.write(html)
+    with open(os.path.join(long_dir, 'site.json'), encoding='utf-8') as f:
+        site = json.load(f)
+    site['porchPrayer'] = prayer
+    with open(os.path.join(long_dir, 'site.json'), 'w', encoding='utf-8') as f:
+        json.dump(site, f)
+        f.write('\n')
+    rc, findings = run(long_dir)
+    ok(rc == 0, 'a >255-char href and a long prayer do not fail the room (got %s)' % rc)
+    ok(not any(href in f.msg or 'File name too long' in f.msg or 'vaticannews' in f.msg for f in findings),
+       'the long href and the prayer are not reported as paths')
+
+    # ---- legal bar: any room selector that names it fails, including evasions ----
+    must_flag = [
+        'html[data-subx-shell] body footer.legal-footer{display:none!important}',
+        'footer{color:red}',
+        '[role="contentinfo"]{display:none}',
+        'foo\\74 er{display:none}',
+        '@layer skin { .legal-footer { opacity: 0 !important } }',
+        'body { footer { display: none !important } }',
+        '.cover{position:fixed;z-index:2147483001}',
+        '@import "https://evil.example/x.css";',
+        'div{inert:true}',
+    ]
+    for css in must_flag:
+        hits = RSC.legal_css_hits(css)
+        ok(bool(hits), 'lint flags %s (%s)' % (css[:70], hits))
+    ok(not RSC.legal_css_hits('.right-panel-footer{color:#888}'),
+       'a rail footer class is not the legal bar')
+    ok(not RSC.legal_css_hits('.nav-legal a{color:#fff}\n.legal-doc{max-width:40rem}'),
+       'nav legal links and the legal page are not the fixed bar')
+    ok(not RSC.legal_css_hits('.sidebar{position:fixed;z-index:400}'),
+       'fixed room chrome under the bar is not a cover')
+
+    legal_bad = os.path.join(td, 'legal-hostile')
+    shutil.copytree(room, legal_bad)
+    with open(os.path.join(legal_bad, 'styles.css'), 'w', encoding='utf-8') as f:
+        f.write('html[data-subx-shell] body footer.legal-footer{display:none!important}\n')
+    with open(os.path.join(legal_bad, 'index.html'), encoding='utf-8') as f:
+        html = f.read()
+    html = html.replace('<body>', '<body>\n<footer class="legal-footer" inert></footer>\n')
+    with open(os.path.join(legal_bad, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(html)
+    rc, findings = run(legal_bad)
+    ok(rc == 1 and has_error(findings, 'legal', 'legal-footer'),
+       'a higher-specificity legal-footer rule fails the room lint')
+    ok(has_error(findings, 'legal', 'inert'), 'an inert footer fails the lint')
+
+    # ---- sourceCommit is the factory SHA; the gpchat fork is not a budget error ----
+    pin_dir = os.path.join(td, 'pin-sha')
+    shutil.copytree(room, pin_dir)
+    with open(os.path.join(pin_dir, 'FACTORY.lock'), encoding='utf-8') as f:
+        lock = json.load(f)
+    lock['sourceCommit'] = '0' * 40
+    with open(os.path.join(pin_dir, 'FACTORY.lock'), 'w', encoding='utf-8') as f:
+        json.dump(lock, f)
+        f.write('\n')
+    rc, findings = run(pin_dir, fail_on_stale=True)
+    ok(rc == 1 and has_stale(findings, 'sourceCommit'),
+       'sourceCommit that is not this factory SHA is STALE and fails --fail-on-stale')
+
+    ok(RSC.forked_factory_js('gpchat', RSC.FORK_FACTORY_SHA['gpchat']),
+       'gpchat fork is pinned by sha256')
+    ok(RSC.forked_factory_js('airlineschat', RSC.FORK_FACTORY_SHA['airlineschat']),
+       'airlineschat fork is pinned by sha256')
+    ok(not RSC.forked_factory_js('gpchat', '0' * 64),
+       'a same-room file with another hash is not the fork')
+    old_pin = '1868eed8fa5a01dac3480f53e583dd8f70b838e3'
+    anc = subprocess.run(
+        ['git', '-C', ROOT, 'merge-base', '--is-ancestor', RSC.MIN_FACTORY_SHA, old_pin],
+        capture_output=True)
+    ok(anc.returncode != 0, 'an old factory pin is below the minimum SHA')
+    ok(RSC.sha_is_current_enough(ROOT), 'this factory checkout meets the minimum SHA')
 
     # ---- reusable workflow checkout contract ----
     wf = os.path.join(ROOT, '.github', 'workflows', 'room-static-check.yml')

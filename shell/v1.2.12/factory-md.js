@@ -18,12 +18,42 @@
   } catch (ePaint) {}
 
   /* Measure fixed top chrome (beta bar, kill banner, and a full-width bar under
-     them such as popechat .onetap-listen) and set --subx-top-chrome-h so the
+     them, including a listen bar) and set --subx-top-chrome-h so the
      sticky left nav, right rail, and center headers sit below the real height
      at every width and zoom. CSS keeps a rem fallback until this runs. */
   var chromeQueued = false;
   var chromeRO = null;
-  var chromeWatching = false;
+  var chromeObserved = [];
+  var chromeAttrMO = null;
+  var chromeAttrObserved = [];
+  function watchChromeAttrs() {
+    try {
+      if (typeof root.MutationObserver !== 'function' || !document.querySelectorAll) return;
+      if (!chromeAttrMO) {
+        chromeAttrMO = new root.MutationObserver(function () { scheduleTopChrome(); });
+      }
+      var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
+      var i, list, j, el, seen, k;
+      for (i = 0; i < sels.length; i++) {
+        list = document.querySelectorAll(sels[i]);
+        for (j = 0; j < list.length; j++) {
+          el = list[j];
+          if (!el || el.nodeType !== 1) continue;
+          if (el === document.documentElement || el === document.body) continue;
+          if (el.isConnected === false) continue;
+          seen = false;
+          for (k = 0; k < chromeAttrObserved.length; k++) {
+            if (chromeAttrObserved[k] === el) { seen = true; break; }
+          }
+          if (seen) continue;
+          try {
+            chromeAttrMO.observe(el, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+            chromeAttrObserved.push(el);
+          } catch (eAttr) {}
+        }
+      }
+    } catch (eAttrWatch) {}
+  }
   function syncTopChrome() {
     try {
       var html = document.documentElement;
@@ -71,6 +101,10 @@
         if (r.bottom > bottom) bottom = r.bottom;
       }
       if (!started) return;
+      /* CSS fallback ceiling is 6.4rem (wrapped honesty line) plus 3.4rem
+         (listen bar). A taller measurement is a bad read, not real chrome. */
+      var cap = 10 * fs;
+      if (bottom > cap) bottom = cap;
       var px = Math.ceil(bottom) + 'px';
       if (html.style.getPropertyValue('--subx-top-chrome-h') !== px) {
         html.style.setProperty('--subx-top-chrome-h', px);
@@ -80,35 +114,54 @@
   }
   function watchTopChrome() {
     try {
-      if (typeof root.ResizeObserver === 'function') {
-        if (!chromeRO) {
-          chromeRO = new root.ResizeObserver(function () { scheduleTopChrome(); });
-        }
-        var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
-        var i, list, j;
-        for (i = 0; i < sels.length; i++) {
-          list = document.querySelectorAll(sels[i]);
-          for (j = 0; j < list.length; j++) {
-            try { chromeRO.observe(list[j]); } catch (eObs) {}
+      if (typeof root.ResizeObserver !== 'function' || !document.querySelectorAll) return;
+      if (!chromeRO) {
+        chromeRO = new root.ResizeObserver(function () { scheduleTopChrome(); });
+      }
+      var sels = ['.preview-banner', '#kill-banner', '.onetap-listen'];
+      var i, list, j, el, n;
+      for (i = 0; i < sels.length; i++) {
+        list = document.querySelectorAll(sels[i]);
+        for (j = 0; j < list.length; j++) {
+          el = list[j];
+          if (!el || el.nodeType !== 1) continue;
+          if (el === document.documentElement || el === document.body) continue;
+          if (el.isConnected === false) continue;
+          n = false;
+          for (var k = 0; k < chromeObserved.length; k++) {
+            if (chromeObserved[k] === el) { n = true; break; }
           }
+          if (n) continue;
+          try {
+            chromeRO.observe(el);
+            chromeObserved.push(el);
+          } catch (eObs) {}
         }
       }
     } catch (eWatch) {}
   }
+  var chromeAgain = false;
   function scheduleTopChrome() {
-    watchTopChrome();
-    if (chromeQueued) return;
+    if (chromeQueued) { chromeAgain = true; return; }
     chromeQueued = true;
     var raf = root.requestAnimationFrame;
-    if (typeof raf !== 'function') {
-      chromeQueued = false;
-      syncTopChrome();
-      return;
+    function run() {
+      try {
+        watchTopChrome();
+        watchChromeAttrs();
+        syncTopChrome();
+        syncLegalFooter();
+      } finally {
+        chromeQueued = false;
+        if (chromeAgain) {
+          chromeAgain = false;
+          scheduleTopChrome();
+        }
+      }
     }
-    raf.call(root, function () {
-      chromeQueued = false;
-      syncTopChrome();
-    });
+    if (typeof raf !== 'function') { run(); return; }
+    /* One read per frame. A request that arrives during the read waits for the next frame. */
+    raf.call(root, function () { run(); });
   }
   function bindTopChrome() {
     try {
@@ -116,7 +169,10 @@
       syncTopChrome();
       if (root.__subxTopChromeBound) return;
       root.__subxTopChromeBound = true;
-      if (root.addEventListener) root.addEventListener('resize', scheduleTopChrome);
+      if (root.addEventListener) {
+        root.addEventListener('resize', scheduleTopChrome);
+        root.addEventListener('scroll', scheduleTopChrome, true);
+      }
       if (root.visualViewport && root.visualViewport.addEventListener) {
         root.visualViewport.addEventListener('resize', scheduleTopChrome);
       }
@@ -125,9 +181,11 @@
         root.addEventListener && root.addEventListener('load', scheduleTopChrome);
       }
       if (typeof root.MutationObserver === 'function' && document.body) {
-        var moChrome = new root.MutationObserver(function () { scheduleTopChrome(); });
-        moChrome.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+        var moAdd = new root.MutationObserver(function () { scheduleTopChrome(); });
+        /* Direct children only. No subtree, and no class or style on body. */
+        moAdd.observe(document.body, { childList: true });
       }
+      watchChromeAttrs();
       if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
         document.fonts.ready.then(function () { scheduleTopChrome(); }, function () {});
       }
@@ -232,9 +290,11 @@
   /* Strong (** / __) and emphasis (* / _) plus http(s) links.
      Emphasis must contain a letter, must not start or end with whitespace,
      and must not sit between digits (2*3*4, 5*6) or inside snake_case.
-     List markers are removed before this runs. */
-  function scanInline(src, emit) {
-    var s = String(src == null ? '' : src);
+     List markers are removed before this runs.
+     A line longer than 2000 characters skips emphasis parsing and stays
+     plain text, so a pathological run of markers cannot stall the page. */
+  var INLINE_LINE_CAP = 2000;
+  function scanInlineLine(s, emit) {
     var i = 0;
     var n = s.length;
     while (i < n) {
@@ -294,6 +354,21 @@
       }
       emit({ type: 'text', text: s.slice(i, j) });
       i = j;
+    }
+  }
+  function scanInline(src, emit) {
+    var s = String(src == null ? '' : src);
+    var start = 0;
+    var nl, end, line;
+    while (start < s.length) {
+      nl = s.indexOf('\n', start);
+      end = nl === -1 ? s.length : nl;
+      line = s.slice(start, end);
+      if (line.length > INLINE_LINE_CAP) emit({ type: 'text', text: line });
+      else if (line) scanInlineLine(line, emit);
+      if (nl === -1) break;
+      emit({ type: 'text', text: '\n' });
+      start = nl + 1;
     }
   }
   function inlinePlain(src) {
@@ -955,30 +1030,35 @@
     applyAccent(site || readSite() || {});
   }
 
+  /* The fixed legal bar stays visible in every room. This only measures its
+     height for feed padding and scroll-padding. It does not disable the
+     room style, hide the bar, or touch the rail's own Terms and Privacy. */
   function neutralizeLegalStyles() {
-    var styles = document.querySelectorAll('style');
-    var i, t;
-    for (i = 0; i < styles.length; i++) {
-      t = styles[i].textContent || '';
-      if (t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t))) {
-        styles[i].disabled = true;
-        styles[i].textContent = '';
-        styles[i].setAttribute('data-subx-disabled-legal', '1');
+    try {
+      var html = document.documentElement;
+      if (!html || !html.style) return;
+      var foot = document.querySelector ? document.querySelector('footer.legal-footer, .legal-footer') : null;
+      if (document.body && document.body.style) document.body.style.paddingBottom = '';
+      var next = '0px';
+      if (foot && typeof root.getComputedStyle === 'function' && typeof foot.getBoundingClientRect === 'function') {
+        var fst = root.getComputedStyle(foot);
+        if (fst && fst.position === 'fixed' && fst.display !== 'none' && fst.visibility !== 'hidden') {
+          var fr = foot.getBoundingClientRect();
+          if (fr && fr.height > 1 && fr.height < 160) next = Math.ceil(fr.height) + 'px';
+        }
+        if (next === '0px') {
+          var prevH = html.style.getPropertyValue('--subx-legal-footer-h');
+          if (prevH && prevH !== '0px') next = prevH;
+        }
       }
-    }
+      if (html.style.getPropertyValue('--subx-legal-footer-h') !== next) {
+        html.style.setProperty('--subx-legal-footer-h', next);
+      }
+    } catch (eLeg) {}
   }
 
-  function placeLegalFooter() {
+  function syncLegalFooter() {
     neutralizeLegalStyles();
-    var foot = document.querySelector('.legal-footer');
-    if (!foot) return;
-    foot.classList.add('subx-legal-static');
-    foot.style.position = 'static';
-    foot.style.zIndex = 'auto';
-    var rail = document.querySelector('.sidebar .nav-legal') || document.querySelector('.nav-legal');
-    if (rail && !rail.getAttribute('data-subx-legal')) {
-      rail.setAttribute('data-subx-legal', '1');
-    }
   }
 
   function linkShellCss() {
@@ -1005,7 +1085,7 @@
   function boot() {
     try { bindTopChrome(); } catch (eChromeBoot) {}
     applyTone(readSite());
-    placeLegalFooter();
+    syncLegalFooter();
     placeThemeToggle();
     linkShellCss();
     enhance(document);
@@ -1044,7 +1124,9 @@
     a11y: a11y,
     altFromSrc: altFromSrc,
     boot: boot,
-    syncTopChrome: syncTopChrome
+    syncTopChrome: syncTopChrome,
+    syncLegalFooter: syncLegalFooter,
+    neutralizeLegalStyles: neutralizeLegalStyles
   };
   root.SubxMd = api;
 

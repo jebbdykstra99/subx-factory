@@ -584,6 +584,95 @@
     });
   }
 
+  function installAuthFocusTrap() {
+    var ov = document.getElementById('cv-auth-overlay');
+    if (!ov || ov.getAttribute('data-subx-focus-trap') === '1') return;
+    ov.setAttribute('data-subx-focus-trap', '1');
+    var lastOutside = null;
+    var inerted = [];
+    function tabbables(root) {
+      var sel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      var list = root.querySelectorAll(sel);
+      var out = [];
+      var i;
+      for (i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.disabled || el.tabIndex < 0) continue;
+        if (el.closest && el.closest('[hidden]')) continue;
+        var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+        out.push(el);
+      }
+      return out;
+    }
+    function setInert(on) {
+      var i;
+      if (!on) {
+        for (i = 0; i < inerted.length; i++) {
+          inerted[i].inert = false;
+          inerted[i].removeAttribute('inert');
+        }
+        inerted = [];
+        return;
+      }
+      var nodes = document.body ? document.body.children : [];
+      for (i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (n === ov || ov.contains(n) || (n.contains && n.contains(ov))) continue;
+        var tag = (n.tagName || '').toUpperCase();
+        if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK') continue;
+        n.inert = true;
+        inerted.push(n);
+      }
+    }
+    document.addEventListener('keydown', function (e) {
+      if (!ov.classList.contains('open') || e.key !== 'Tab') return;
+      var items = tabbables(ov);
+      if (!items.length) { e.preventDefault(); return; }
+      var first = items[0];
+      var last = items[items.length - 1];
+      var active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !ov.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !ov.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }, true);
+    document.addEventListener('focusin', function (e) {
+      if (!ov.classList.contains('open')) {
+        if (e.target && e.target !== document.body && e.target !== document.documentElement) lastOutside = e.target;
+        return;
+      }
+      if (e.target && !ov.contains(e.target)) {
+        var items = tabbables(ov);
+        if (items.length) items[0].focus();
+      }
+    }, true);
+    var wasOpen = ov.classList.contains('open');
+    function sync() {
+      var open = ov.classList.contains('open');
+      if (open === wasOpen) return;
+      wasOpen = open;
+      if (open) setInert(true);
+      else {
+        setInert(false);
+        if (lastOutside && typeof lastOutside.focus === 'function' && document.contains(lastOutside)) {
+          try { lastOutside.focus(); } catch (err) {}
+        }
+      }
+    }
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(sync).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    }
+    sync();
+  }
+  if (document.getElementById('cv-auth-overlay')) installAuthFocusTrap();
+  else document.addEventListener('DOMContentLoaded', installAuthFocusTrap);
+
   host._installed = true;
   host.install({
     ensureJoinAuthLayout: ensureJoinAuthLayout,
