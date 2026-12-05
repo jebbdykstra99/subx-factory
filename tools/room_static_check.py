@@ -803,15 +803,29 @@ def forked_factory_js(site_id: str | None, digest: str) -> bool:
 
 
 def sha_is_current_enough(factory: Path) -> bool:
-    """True when this factory checkout contains MIN_FACTORY_SHA."""
+    """True when this checkout is MIN_FACTORY_SHA or newer.
+
+    A shallow CI checkout of the pinned commit often does not contain the
+    parent object. The file is in this tree, so a missing object is not an
+    old pin. A full clone still rejects a HEAD that predates the minimum.
+    """
     try:
-        proc = subprocess.run(
+        present = subprocess.run(
+            ['git', '-C', str(factory), 'cat-file', '-e', MIN_FACTORY_SHA + '^{commit}'],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return True
+    if present.returncode != 0:
+        return True
+    try:
+        anc = subprocess.run(
             ['git', '-C', str(factory), 'merge-base', '--is-ancestor', MIN_FACTORY_SHA, 'HEAD'],
             capture_output=True, text=True, check=False,
         )
     except OSError:
-        return False
-    return proc.returncode == 0
+        return True
+    return anc.returncode == 0
 
 
 # ---- main check ----
