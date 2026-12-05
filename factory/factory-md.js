@@ -150,7 +150,6 @@
         watchTopChrome();
         watchChromeAttrs();
         syncTopChrome();
-        watchRailMount();
         syncLegalFooter();
       } finally {
         chromeQueued = false;
@@ -1031,269 +1030,35 @@
     applyAccent(site || readSite() || {});
   }
 
-  /* The discover rail legal node only. A feed post that copies the class or
-     the data attribute is not this node: it has to sit inside the right rail's
-     discover root. IntersectionObserver reports whether Terms and Privacy are
-     in the viewport. The fixed bar stays up until both links are. */
-  var legalWatchNode = null;
-  var legalIO = null;
-  var legalRecords = [];
-  var legalOn = false;
-  var legalQueued = false;
-  var legalAgain = false;
-  var legalHRetry = false;
-  var legalMount = null;
-  var legalSize = null;
-  var legalSeenAt = 0;
-  var legalTimer = null;
-  var LEGAL_SETTLE_MS = 1500;
-
-  function linkKind(el) {
-    var label = String(el.textContent || '').replace(/^\s+|\s+$/g, '').toLowerCase();
-    var href = String(el.getAttribute && el.getAttribute('href') || '').toLowerCase();
-    if (label === 'terms' || href.indexOf('/terms') !== -1 || href.indexOf('terms.html') !== -1) return 'terms';
-    if (label === 'privacy' || href.indexOf('/privacy') !== -1 || href.indexOf('privacy.html') !== -1) return 'privacy';
-    return '';
-  }
-
-  function discoverLegalNode() {
-    if (!document.querySelectorAll) return null;
-    var panels = document.querySelectorAll('.right-panel, #right-panel');
-    var i, panel, rootNode, node;
-    for (i = 0; i < panels.length; i++) {
-      panel = panels[i];
-      if (!panel || !panel.querySelector) continue;
-      rootNode = panel.querySelector('[data-subx-discover="root"]');
-      if (!rootNode || !rootNode.querySelector) continue;
-      node = rootNode.querySelector('[data-subx-discover="legal"]');
-      if (node) return node;
-    }
-    return null;
-  }
-
-  function legalBothInView() {
-    var terms = false;
-    var privacy = false;
-    var i, rec;
-    for (i = 0; i < legalRecords.length; i++) {
-      rec = legalRecords[i];
-      if (!rec.on) continue;
-      if (rec.kind === 'terms') terms = true;
-      if (rec.kind === 'privacy') privacy = true;
-    }
-    return terms && privacy;
-  }
-
-  function onLegalEntries(entries) {
-    var i, en, j, rec, changed = false;
-    for (i = 0; i < entries.length; i++) {
-      en = entries[i];
-      if (!en || !en.target) continue;
-      for (j = 0; j < legalRecords.length; j++) {
-        rec = legalRecords[j];
-        if (rec.el !== en.target) continue;
-        if (rec.on !== !!en.isIntersecting) { rec.on = !!en.isIntersecting; changed = true; }
-      }
-    }
-    if (!changed) return;
-    var on = legalBothInView();
-    if (on === legalOn) return;
-    legalOn = on;
-    scheduleLegalApply();
-  }
-
-  function watchRailLegal() {
-    var node = discoverLegalNode();
-    if (node && node.isConnected === false) node = null;
-    if (node === legalWatchNode) return;
-    if (legalIO && legalIO.disconnect) {
-      try { legalIO.disconnect(); } catch (eDisc) {}
-    }
-    legalIO = null;
-    legalWatchNode = node;
-    legalRecords = [];
-    legalOn = false;
-    if (!node || typeof root.IntersectionObserver !== 'function' || !node.querySelectorAll) return;
-    var links = node.querySelectorAll('a');
-    var i, kind;
-    for (i = 0; i < links.length; i++) {
-      kind = linkKind(links[i]);
-      if (!kind) continue;
-      legalRecords.push({ el: links[i], kind: kind, on: false });
-    }
-    if (!legalRecords.length) return;
+  /* The fixed legal bar stays visible in every room. This only measures its
+     height for feed padding and scroll-padding. It does not disable the
+     room style, hide the bar, or touch the rail's own Terms and Privacy. */
+  function neutralizeLegalStyles() {
     try {
-      legalIO = new root.IntersectionObserver(onLegalEntries);
-      for (i = 0; i < legalRecords.length; i++) legalIO.observe(legalRecords[i].el);
-    } catch (eIO) { legalIO = null; }
-  }
-
-  function watchRailMount() {
-    try {
-      if (legalMount || typeof root.MutationObserver !== 'function' || !document.querySelector) return;
-      var panel = document.querySelector('.right-panel') || document.getElementById('right-panel');
-      if (!panel) return;
-      legalMount = new root.MutationObserver(function () { scheduleLegalApply(); });
-      /* Subtree, childList only: room cards are inserted under the discover
-         root, not as direct children of the panel. No class or style. */
-      legalMount.observe(panel, { childList: true, subtree: true });
-      if (!legalSize && typeof root.ResizeObserver === 'function') {
-        legalSize = new root.ResizeObserver(function () { scheduleLegalApply(); });
-        legalSize.observe(panel);
+      var html = document.documentElement;
+      if (!html || !html.style) return;
+      var foot = document.querySelector ? document.querySelector('footer.legal-footer, .legal-footer') : null;
+      if (document.body && document.body.style) document.body.style.paddingBottom = '';
+      var next = '0px';
+      if (foot && typeof root.getComputedStyle === 'function' && typeof foot.getBoundingClientRect === 'function') {
+        var fst = root.getComputedStyle(foot);
+        if (fst && fst.position === 'fixed' && fst.display !== 'none' && fst.visibility !== 'hidden') {
+          var fr = foot.getBoundingClientRect();
+          if (fr && fr.height > 1 && fr.height < 160) next = Math.ceil(fr.height) + 'px';
+        }
+        if (next === '0px') {
+          var prevH = html.style.getPropertyValue('--subx-legal-footer-h');
+          if (prevH && prevH !== '0px') next = prevH;
+        }
       }
-    } catch (eMount) {}
-  }
-
-  function fixedLegalStyle(el) {
-    var t = el.textContent || '';
-    return t.indexOf('legal-footer') !== -1 && (t.indexOf('2147483000') !== -1 || /position\s*:\s*fixed/.test(t));
-  }
-
-  /* Hide the room's fixed footer only while the discover rail's own Terms and
-     Privacy links intersect the viewport. The style text stays, so the bar
-     comes back when those links leave the screen. Body padding stays 0. */
-  /* The observer only schedules this. The decision uses the links' boxes so a
-     late rail growth cannot leave the fixed bar hidden after the links have
-     left the viewport. One read per frame, not inside the observer callback. */
-  function nowMs() {
-    try { return Date.now(); } catch (eNow) { return 0; }
-  }
-
-  /* The bar stays visible until the rail has had time to finish loading.
-     A first-paint intersection must not hide it and then bring it back. */
-  function legalSettled() {
-    var now = nowMs();
-    if (!legalSeenAt) legalSeenAt = now;
-    return now - legalSeenAt >= LEGAL_SETTLE_MS;
-  }
-
-  function armLegalSettle() {
-    if (legalTimer || legalSettled() || typeof root.setTimeout !== 'function') return;
-    var left = LEGAL_SETTLE_MS - (nowMs() - legalSeenAt);
-    if (left < 0) left = 0;
-    legalTimer = root.setTimeout(function () {
-      legalTimer = null;
-      scheduleLegalApply();
-    }, left);
-    if (legalTimer && legalTimer.unref) {
-      try { legalTimer.unref(); } catch (eUn) {}
-    }
-  }
-
-  /* Every Terms link and every Privacy link in the discover root must be
-     actually visible. A hidden, transparent, or tiny stand-in does not count
-     and must not hide the fixed bar. */
-  function linkShown(el) {
-    if (!el || el.hidden) return false;
-    if (typeof root.getComputedStyle !== 'function' || typeof el.getBoundingClientRect !== 'function') return false;
-    var st = root.getComputedStyle(el);
-    if (!st || st.display === 'none' || st.visibility === 'hidden') return false;
-    var op = parseFloat(st.opacity);
-    if (!(op > 0)) return false;
-    var r = el.getBoundingClientRect();
-    if (!r || r.width < 8 || r.height < 8) return false;
-    var vh = root.innerHeight || 0;
-    var vw = root.innerWidth || 0;
-    var iw = Math.min(r.right, vw) - Math.max(r.left, 0);
-    var ih = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-    return iw >= 8 && ih >= 8;
-  }
-
-  function linksStillInView() {
-    var node = legalWatchNode;
-    if (!node || !node.querySelectorAll) return false;
-    var links = node.querySelectorAll('a');
-    var terms = 0;
-    var termsOk = 0;
-    var privacy = 0;
-    var privacyOk = 0;
-    var i, kind;
-    for (i = 0; i < links.length; i++) {
-      kind = linkKind(links[i]);
-      if (kind === 'terms') { terms++; if (linkShown(links[i])) termsOk++; }
-      else if (kind === 'privacy') { privacy++; if (linkShown(links[i])) privacyOk++; }
-    }
-    return terms > 0 && privacy > 0 && termsOk === terms && privacyOk === privacy;
-  }
-
-  function applyLegalFooter() {
-    var html = document.documentElement;
-    if (!html) return;
-    watchRailLegal();
-    if (!legalSettled()) {
-      legalOn = false;
-      armLegalSettle();
-    } else if (legalWatchNode) legalOn = linksStillInView();
-    var on = !!(legalOn && legalWatchNode);
-    if (legalWatchNode && legalWatchNode.setAttribute) {
-      /* aria-hidden alone leaves the links focusable, which is a serious
-         axe failure. inert removes them from the tab order while the fixed
-         bar is the legal footer assistive tech should see. */
-      if (on) {
-        legalWatchNode.removeAttribute('aria-hidden');
-        legalWatchNode.removeAttribute('inert');
-      } else {
-        legalWatchNode.setAttribute('aria-hidden', 'true');
-        legalWatchNode.setAttribute('inert', '');
+      if (html.style.getPropertyValue('--subx-legal-footer-h') !== next) {
+        html.style.setProperty('--subx-legal-footer-h', next);
       }
-    }
-    if (on) html.setAttribute('data-subx-rail-legal', '1');
-    else html.removeAttribute('data-subx-rail-legal');
-    var styles = document.querySelectorAll ? document.querySelectorAll('style') : [];
-    var i;
-    for (i = 0; i < styles.length; i++) {
-      if (!fixedLegalStyle(styles[i])) continue;
-      styles[i].disabled = !!on;
-    }
-    var foot = document.querySelector ? document.querySelector('footer.legal-footer, .legal-footer') : null;
-    if (document.body && document.body.style) document.body.style.paddingBottom = '';
-    if (foot) {
-      if (on) {
-        foot.classList.add('subx-legal-static');
-        foot.style.position = 'static';
-        foot.style.zIndex = 'auto';
-      } else {
-        foot.classList.remove('subx-legal-static');
-        if (foot.style.position === 'static') foot.style.position = '';
-        if (foot.style.zIndex === 'auto') foot.style.zIndex = '';
-      }
-    }
-    var next = '0px';
-    if (on) legalHRetry = false;
-    if (!on && foot && typeof root.getComputedStyle === 'function' && typeof foot.getBoundingClientRect === 'function') {
-      var fst = root.getComputedStyle(foot);
-      /* Only a real fixed bar. A static footer stretched by the flex row is
-         hundreds of pixels tall and must not become feed padding. */
-      if (fst && fst.position === 'fixed' && fst.display !== 'none') {
-        var fr = foot.getBoundingClientRect();
-        if (fr && fr.height > 1 && fr.height < 160) next = Math.ceil(fr.height) + 'px';
-      }
-      if (next === '0px') {
-        var prevH = html.style ? html.style.getPropertyValue('--subx-legal-footer-h') : '';
-        if (prevH && prevH !== '0px') next = prevH;
-        else if (!legalHRetry) { legalHRetry = true; legalAgain = true; }
-      } else legalHRetry = false;
-    }
-    if (html.style && html.style.getPropertyValue('--subx-legal-footer-h') !== next) {
-      html.style.setProperty('--subx-legal-footer-h', next);
-    }
-  }
-
-  function scheduleLegalApply() {
-    if (legalQueued) { legalAgain = true; return; }
-    legalQueued = true;
-    var raf = root.requestAnimationFrame;
-    function run() {
-      try { applyLegalFooter(); } catch (eApply) {}
-      legalQueued = false;
-      if (legalAgain) { legalAgain = false; scheduleLegalApply(); }
-    }
-    if (typeof raf !== 'function') { run(); return; }
-    raf.call(root, function () { run(); });
+    } catch (eLeg) {}
   }
 
   function syncLegalFooter() {
-    try { watchRailMount(); scheduleLegalApply(); } catch (eLeg) {}
+    neutralizeLegalStyles();
   }
 
   function linkShellCss() {
@@ -1360,7 +1125,8 @@
     altFromSrc: altFromSrc,
     boot: boot,
     syncTopChrome: syncTopChrome,
-    syncLegalFooter: syncLegalFooter
+    syncLegalFooter: syncLegalFooter,
+    neutralizeLegalStyles: neutralizeLegalStyles
   };
   root.SubxMd = api;
 

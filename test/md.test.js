@@ -475,112 +475,67 @@ function makeDoc() {
 }
 
 {
+  const css = fs.readFileSync(path.join(root, 'factory', 'styles.css'), 'utf8');
+  assert.equal(src.indexOf('IntersectionObserver'), -1, 'factory-md.js adds no IntersectionObserver');
+  assert.equal(src.indexOf('data-subx-rail-legal'), -1, 'factory-md.js does not gate the legal bar');
+  assert.ok(src.indexOf('function neutralizeLegalStyles()') !== -1, 'neutralizeLegalStyles is present');
+  assert.equal(css.indexOf('data-subx-rail-legal'), -1, 'styles.css does not hide the legal bar behind a rail gate');
+  assert.ok(css.indexOf('scroll-padding-bottom: var(--subx-legal-footer-h, 0px)') !== -1, 'scroll-padding clears the bar');
+  assert.ok(css.indexOf('background: var(--bg) !important') !== -1 && css.indexOf('font-size: 14px') !== -1, 'the bar keeps the canvas look');
+  ok('the fixed legal bar is not gated');
+}
+
+{
   const { md, document, sandbox } = makeDoc();
   sandbox.innerWidth = 1440;
   sandbox.innerHeight = 900;
-  const t0 = 1000000;
-  const setNow = (n) => vm.runInContext('Date.now = function () { return ' + n + '; }', sandbox);
-  setNow(t0);
-  function box(top, width, height) {
-    return { left: 40, top, right: 40 + width, bottom: top + height, width, height };
-  }
-  function paint(el, rect, cs) {
-    el.getBoundingClientRect = () => rect;
-    el._cs = Object.assign({ display: 'flex', visibility: 'visible', opacity: '1' }, cs || {});
-  }
-  sandbox.getComputedStyle = (el) => el._cs || { display: 'flex', visibility: 'visible', opacity: '1' };
-  const seen = [];
-  function IO(cb) { this.cb = cb; seen.push(cb); }
-  IO.prototype.observe = function (el) { this.cb([{ target: el, isIntersecting: true }]); };
-  IO.prototype.disconnect = function () {};
-  sandbox.IntersectionObserver = IO;
-
-  const feed = document.createElement('div');
-  feed.id = 'thoughts-feed';
-  const spoof = document.createElement('footer');
-  spoof.className = 'subx-disc-legal';
-  spoof.setAttribute('data-subx-discover', 'legal');
-  const spoofTerms = document.createElement('a');
-  spoofTerms.setAttribute('href', '/terms.html');
-  spoofTerms.textContent = 'Terms';
-  const spoofPrivacy = document.createElement('a');
-  spoofPrivacy.setAttribute('href', '/privacy.html');
-  spoofPrivacy.textContent = 'Privacy';
-  paint(spoofTerms, box(100, 40, 24));
-  paint(spoofPrivacy, box(100, 48, 24));
-  spoof.appendChild(spoofTerms);
-  spoof.appendChild(spoofPrivacy);
-  feed.appendChild(spoof);
-  document.body.appendChild(feed);
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'a feed post cannot hide the fixed footer');
-  assert.equal(seen.length, 0, 'the feed post is not observed');
-
+  sandbox.getComputedStyle = (el) => el._cs;
+  const foot = document.createElement('footer');
+  foot.className = 'legal-footer';
+  foot._cs = { position: 'fixed', display: 'block', visibility: 'visible' };
+  foot.getBoundingClientRect = () => ({ left: 0, top: 863, right: 1440, bottom: 900, width: 1440, height: 37 });
+  const barTerms = document.createElement('a');
+  barTerms.textContent = 'Terms';
+  barTerms.setAttribute('href', '/terms.html');
+  const barPrivacy = document.createElement('a');
+  barPrivacy.textContent = 'Privacy';
+  barPrivacy.setAttribute('href', '/privacy.html');
+  foot.appendChild(barTerms);
+  foot.appendChild(barPrivacy);
+  document.body.appendChild(foot);
   const panel = document.createElement('aside');
   panel.className = 'right-panel';
   const rootNode = document.createElement('div');
   rootNode.setAttribute('data-subx-discover', 'root');
-  const legal = document.createElement('footer');
-  legal.className = 'subx-disc-legal';
-  legal.setAttribute('data-subx-discover', 'legal');
-  const terms = document.createElement('a');
-  terms.setAttribute('href', '/terms.html');
-  terms.textContent = 'Terms';
-  const privacy = document.createElement('a');
-  privacy.setAttribute('href', '/privacy.html');
-  privacy.textContent = 'Privacy';
-  paint(terms, box(120, 40, 24));
-  paint(privacy, box(120, 48, 24));
-  legal.appendChild(terms);
-  legal.appendChild(privacy);
-  rootNode.appendChild(legal);
+  const rail = document.createElement('footer');
+  rail.className = 'subx-disc-legal';
+  rail.setAttribute('data-subx-discover', 'legal');
+  const railTerms = document.createElement('a');
+  railTerms.textContent = 'Terms';
+  railTerms.setAttribute('href', '/terms.html');
+  const railPrivacy = document.createElement('a');
+  railPrivacy.textContent = 'Privacy';
+  railPrivacy.setAttribute('href', '/privacy.html');
+  rail.appendChild(railTerms);
+  rail.appendChild(railPrivacy);
+  rootNode.appendChild(rail);
   panel.appendChild(rootNode);
   document.body.appendChild(panel);
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'the bar stays visible until the rail settle wait has passed');
-  assert.equal(legal.getAttribute('aria-hidden'), 'true', 'off-screen rail legal is hidden from assistive tech while the bar shows');
-  assert.equal(legal.hasAttribute('inert'), true, 'inert keeps the hidden rail links out of the tab order');
-
-  setNow(t0 + 2000);
-  function decoy(href, label, rect, cs) {
-    const a = document.createElement('a');
-    a.setAttribute('href', href);
-    a.textContent = label;
-    paint(a, rect, cs);
-    const rest = legal.childNodes.slice();
-    legal.childNodes = [];
-    legal.appendChild(a);
-    rest.forEach((n) => legal.appendChild(n));
-    return a;
+  function barInView() {
+    const st = sandbox.getComputedStyle(foot);
+    const r = foot.getBoundingClientRect();
+    return st.display === 'block' && st.position === 'fixed' && r.height >= 8 && r.top < sandbox.innerHeight && r.bottom > 0;
   }
-  function dropDecoys() {
-    while (legal.firstChild !== terms) legal.removeChild(legal.firstChild);
-  }
-  decoy('/terms.html', 'Terms', box(80, 40, 24), { opacity: '0' });
-  decoy('/privacy.html', 'Privacy', box(80, 48, 24), { opacity: '0' });
+  md.neutralizeLegalStyles();
+  assert.equal(barInView(), true, 'bar is display:block, position:fixed, and in the viewport at first paint');
+  assert.equal(document.documentElement.style.getPropertyValue('--subx-legal-footer-h'), '37px');
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null);
+  assert.equal(rail.getAttribute('aria-hidden'), null, 'rail legal stays focusable');
+  assert.equal(rail.hasAttribute('inert'), false);
   md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'opacity 0 links do not hide the fixed footer');
-  dropDecoys();
-  decoy('/terms.html', 'Terms', box(80, 40, 24), { visibility: 'hidden' });
-  decoy('/privacy.html', 'Privacy', box(80, 48, 24), { visibility: 'hidden' });
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'visibility hidden links do not hide the fixed footer');
-  dropDecoys();
-  decoy('/terms.html', 'Terms', box(80, 2, 2));
-  decoy('/privacy.html', 'Privacy', box(80, 2, 2));
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'a tiny prepended node does not hide the fixed footer');
-  dropDecoys();
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), '1', 'visible 8px Terms and Privacy hide the fixed footer after settle');
-  assert.equal(legal.getAttribute('aria-hidden'), null, 'aria-hidden comes off when the fixed bar hides');
-  assert.equal(legal.hasAttribute('inert'), false, 'inert comes off when the fixed bar hides');
-  paint(terms, box(2000, 40, 24));
-  paint(privacy, box(2000, 48, 24));
-  md.syncLegalFooter();
-  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null, 'the fixed footer returns when the rail links leave the viewport');
-  assert.equal(legal.getAttribute('aria-hidden'), 'true');
-  ok('a spoofed post cannot hide the fixed legal footer');
+  assert.equal(barInView(), true, 'bar stays fixed and in the viewport after scroll, even with rail links in view');
+  assert.equal(rail.getAttribute('aria-hidden'), null);
+  ok('fixed legal bar stays visible regardless of rail content');
 }
 
 {
