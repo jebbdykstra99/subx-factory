@@ -677,6 +677,122 @@ try:
     ok(not any('No such file' in f.msg or 'factoryfactory.js' in f.msg for f in findings),
        'budget notes do not mangle a relative check_budget.sh path')
 
+    # ---- a long href or prayer is not a filesystem path ----
+    long_dir = os.path.join(td, 'long-href')
+    shutil.copytree(room, long_dir)
+    href = 'h' * 256
+    prayer = (
+        'Featured prayer (porch, not a sacrament):\n\n'
+        + ('Hold what we cannot fix. ' * 20)
+        + 'https://www.vaticannews.va/en.html'
+    )
+    ok(len(href) > 255 and len(prayer) > 255 and prayer.rstrip().lower().endswith('.html'),
+       'regression strings are longer than 255 characters')
+    index_path = os.path.join(long_dir, 'index.html')
+    with open(index_path, encoding='utf-8') as f:
+        html = f.read()
+    html = html.replace(
+        '<a href="about.html">About</a>',
+        '<a href="%s">Long</a>\n  <a href="about.html">About</a>' % href,
+    )
+    with open(index_path, 'w', encoding='utf-8') as f:
+        f.write(html)
+    with open(os.path.join(long_dir, 'site.json'), encoding='utf-8') as f:
+        site = json.load(f)
+    site['porchPrayer'] = prayer
+    with open(os.path.join(long_dir, 'site.json'), 'w', encoding='utf-8') as f:
+        json.dump(site, f)
+        f.write('\n')
+    rc, findings = run(long_dir)
+    ok(rc == 0, 'a >255-char href and a long prayer do not fail the room (got %s)' % rc)
+    ok(not any(href in f.msg or 'File name too long' in f.msg or 'vaticannews' in f.msg for f in findings),
+       'the long href and the prayer are not reported as paths')
+
+    # ---- legal bar: stamped block is allowed, hostile room CSS is not ----
+    legal_ok = os.path.join(td, 'legal-stamped')
+    shutil.copytree(room, legal_ok)
+    stamped = (
+        '<style>\n'
+        '  .legal-footer{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:block!important;visibility:visible!important;\n'
+        '    padding:6px 10px;text-align:center;font:12px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;\n'
+        '    background:rgba(10,14,20,.92);color:#c8d3dc;border-top:1px solid rgba(255,255,255,.12)}\n'
+        '  .legal-footer a{color:inherit;text-decoration:underline}\n'
+        '  @media (max-width:900px){.legal-footer{display:block!important;transform:none!important}}\n'
+        '</style>\n'
+    )
+    index_path = os.path.join(legal_ok, 'index.html')
+    with open(index_path, encoding='utf-8') as f:
+        html = f.read()
+    html = html.replace('</body>', stamped + '</body>')
+    with open(index_path, 'w', encoding='utf-8') as f:
+        f.write(html)
+    rc, findings = run(legal_ok)
+    ok(not has_error(findings, 'legal'), 'the stamped legal-footer block is not a lint error')
+
+    legal_bad = os.path.join(td, 'legal-hostile')
+    shutil.copytree(room, legal_bad)
+    with open(os.path.join(legal_bad, 'styles.css'), 'w', encoding='utf-8') as f:
+        f.write(
+            '.legal-footer{display:none;opacity:0;visibility:hidden;pointer-events:none;'
+            'transform:translateY(100vh);clip-path:inset(50%);content-visibility:hidden;margin-top:-40px}\n'
+            '.legal-footer::before{content:"";position:absolute;inset:0}\n'
+            '.legal-footer-line{display:block}\n'
+        )
+    with open(os.path.join(legal_bad, 'index.html'), encoding='utf-8') as f:
+        html = f.read()
+    html = html.replace('<body>', '<body>\n<footer class="legal-footer" inert></footer>\n')
+    with open(os.path.join(legal_bad, 'index.html'), 'w', encoding='utf-8') as f:
+        f.write(html)
+    rc, findings = run(legal_bad)
+    ok(rc == 1 and has_error(findings, 'legal', 'display'),
+       'hostile .legal-footer CSS fails the lint')
+    ok(has_error(findings, 'legal', 'overlay'), 'a .legal-footer pseudo overlay fails the lint')
+    ok(has_error(findings, 'legal', 'inert'), 'an inert legal footer fails the lint')
+    ok(not any('legal-footer-line' in f.msg for f in findings),
+       'a different class that only shares the prefix is not the legal bar')
+
+    # ---- sourceCommit is the factory SHA; the gpchat fork is not a budget error ----
+    pin_dir = os.path.join(td, 'pin-sha')
+    shutil.copytree(room, pin_dir)
+    with open(os.path.join(pin_dir, 'FACTORY.lock'), encoding='utf-8') as f:
+        lock = json.load(f)
+    lock['sourceCommit'] = '0' * 40
+    with open(os.path.join(pin_dir, 'FACTORY.lock'), 'w', encoding='utf-8') as f:
+        json.dump(lock, f)
+        f.write('\n')
+    rc, findings = run(pin_dir, fail_on_stale=True)
+    ok(rc == 1 and has_stale(findings, 'sourceCommit'),
+       'sourceCommit that is not this factory SHA is STALE and fails --fail-on-stale')
+
+    fork_dir = os.path.join(td, 'gpchat-fork')
+    shutil.copytree(room, fork_dir)
+    blob = b'/* gpchat fork */\n' + (b'x' * (RSC.GPCHAT_FORK_BYTES - len(b'/* gpchat fork */\n')))
+    ok(len(blob) == RSC.GPCHAT_FORK_BYTES, 'fixture factory.js is 319976 B')
+    with open(os.path.join(fork_dir, 'factory.js'), 'wb') as f:
+        f.write(blob)
+    with open(os.path.join(fork_dir, 'site.json'), encoding='utf-8') as f:
+        site = json.load(f)
+    site['siteId'] = 'gpchat'
+    with open(os.path.join(fork_dir, 'site.json'), 'w', encoding='utf-8') as f:
+        json.dump(site, f)
+        f.write('\n')
+    with open(os.path.join(fork_dir, 'CNAME'), 'w', encoding='utf-8') as f:
+        f.write('gpchat.com\n')
+    with open(os.path.join(fork_dir, 'FACTORY.lock'), encoding='utf-8') as f:
+        lock = json.load(f)
+    lock['files']['factory.js'] = sha256_bytes(blob)
+    lock['siteId'] = 'gpchat'
+    lock['room'] = 'gpchat'
+    with open(os.path.join(fork_dir, 'FACTORY.lock'), 'w', encoding='utf-8') as f:
+        json.dump(lock, f)
+        f.write('\n')
+    rc, findings = run(fork_dir)
+    ok(not has_error(findings, 'budget'),
+       'gpchat factory.js at 319976 B is the declared fork, not a budget error (%s)' %
+       [f.msg for f in findings if f.code == 'budget' and f.level == 'error'])
+    ok(not has_stale(findings, 'factory.js lock does not match'),
+       'the declared gpchat fork is not STALE against the shared core')
+
     # ---- reusable workflow checkout contract ----
     wf = os.path.join(ROOT, '.github', 'workflows', 'room-static-check.yml')
     with open(wf, encoding='utf-8') as f:

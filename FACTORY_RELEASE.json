@@ -53,8 +53,8 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip, including single-asterisk and underscore emphasis. Measures fixed top chrome into --subx-top-chrome-h."
     },
     "styles.css": {
-      "sha256": "652a8cfdc1af6ae39233deb3f2f3cfd6ae5893a0da31d4a5f02c22819c7fa266",
-      "bytes": 58876,
+      "sha256": "6cff3e6162339506e3de55b1268877df332185e5a9fe2488d35be1e0679c4bfb",
+      "bytes": 58872,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css. Offsets the shell with --subx-top-chrome-h (measured by factory-md.js)."
     },
     "factory-discover.js": {

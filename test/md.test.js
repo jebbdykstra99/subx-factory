@@ -499,7 +499,8 @@ function makeDoc() {
   for (const decl of harden) {
     assert.ok(barRule.indexOf(decl) !== -1, 'legal bar hardens ' + decl);
   }
-  assert.ok(/html\[data-subx-shell\] \.conv-modal \{[^}]*padding-bottom: var\(--subx-legal-footer-h, 0px\)/.test(css), 'sign-in modal pads its bottom by the legal bar');
+  assert.ok(/html\[data-subx-shell\] \.conv-modal-overlay \{[^}]*bottom: var\(--subx-legal-footer-h, 0px\)/.test(css), 'sign-in overlay stops above the legal bar');
+  assert.ok(!/html\[data-subx-shell\] \.conv-modal \{[^}]*padding-bottom: var\(--subx-legal-footer-h/.test(css), 'sign-in card does not add the bar height under the guest control');
   const shellNote = JSON.parse(fs.readFileSync(path.join(root, 'shell', 'v1.2.12', 'SHELL.json'), 'utf8')).note;
   assert.equal(shellNote.indexOf('static legal footer'), -1, 'SHELL.json no longer calls the bar static');
   assert.ok(shellNote.indexOf('fixed legal footer that stays visible') !== -1, 'SHELL.json says the bar stays visible');

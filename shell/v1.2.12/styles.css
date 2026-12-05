@@ -466,6 +466,9 @@ html[data-subx-shell] footer.legal-footer {
   font-size: 14px !important;
   line-height: 24px;
   transform: none !important;
+  translate: none;
+  margin: 0;
+  content-visibility: visible;
   clip-path: none !important;
   pointer-events: auto !important;
 }
@@ -479,19 +482,16 @@ html[data-subx-shell] footer.legal-footer a {
   display: inline-flex;
   align-items: center;
   padding: 0 2px;
+  pointer-events: auto;
 }
-/* Sign-in is taller than a 390x500 viewport. The overlay stops above the
-   fixed bar and the card pads its bottom by the bar height, so
-   Continue as guest stays clear of the bar. */
+/* Sign-in is taller than a 390x500 viewport. The overlay stops on top of
+   the fixed bar, so Continue as guest scrolls clear of it. The card keeps
+   its own padding; it does not add the bar height again. */
 html[data-subx-shell] .conv-modal-overlay {
   box-sizing: border-box;
   bottom: var(--subx-legal-footer-h, 0px);
   overflow-y: auto;
   align-items: safe center;
-}
-html[data-subx-shell] .conv-modal {
-  box-sizing: border-box;
-  padding-bottom: var(--subx-legal-footer-h, 0px);
 }
 /* The room's own style sets body { padding-bottom: ~34px } for this bar.
    That inset is what yanks a full-height sticky rail up under the top banner
