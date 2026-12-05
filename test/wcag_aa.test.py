@@ -65,6 +65,7 @@ TOK = {'--font-size-body': '1rem', '--line-height-body': '1.5', '--font-size-nav
 for k, v in TOK.items():
     m = re.search(re.escape(k) + r':\s*([^;]+);', w3)
     ok(m is not None and m.group(1).strip() == v, 'token %s = %s (%s)' % (k, v, m.group(1).strip() if m else None))
+ok(TOK['--font-size-body'] == '1rem', 'body text is 1rem (16px at the shell root), at least 15px')
 
 
 def rule_value(sel, prop, text=w3):
@@ -154,8 +155,9 @@ foc = re.search(r'html\[data-subx-shell\] :where\(a, button, input, textarea, se
                 r'\s*html\[data-subx-shell\] \.nav-nest-add:focus-visible,\s*html\[data-subx-shell\] \.onetap-btn:focus-visible,'
                 r'[^{]*\{\s*outline: 2px solid var\(--focus-ring\) !important;', w3)
 ok(foc is not None, '2px solid --focus-ring :focus-visible on every interactive element incl. .nav-nest-add and .onetap-btn')
-for sel in ('.post-action', '.nav-legal a', '.right-panel-tab', '.porch-btn', '.thoughts-toolbar-btn', '.subx-theme-toggle button', '.nav-nest-add'):
+for sel in ('.post-action', '.nav-legal a', '.right-panel-tab', '.porch-btn', '.thoughts-toolbar-btn', '.subx-theme-toggle button', '.nav-nest-add', '.legal-footer a'):
     ok(rule_value(S + sel, 'min-height') == '24px', '%s min-height 24px (SC 2.5.8)' % sel)
+    ok(rule_value(S + sel, 'min-width') == '24px', '%s min-width 24px (SC 2.5.8 target)' % sel)
 coarse = re.search(r'@media \(pointer: coarse\) \{(.*?)\n\}', w3, re.S)
 ok(coarse is not None and 'min-height: 44px' in coarse.group(1) and '.sidebar-post-btn' in coarse.group(1), '44px primary targets on coarse pointers')
 ok(rule_value(S + '.post-name', 'cursor') == 'auto' and rule_value(S + '.post-name-link', 'cursor') == 'pointer',

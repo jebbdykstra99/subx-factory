@@ -18,7 +18,7 @@
   } catch (ePaint) {}
 
   /* Measure fixed top chrome (beta bar, kill banner, and a full-width bar under
-     them such as popechat .onetap-listen) and set --subx-top-chrome-h so the
+     them such as .onetap-listen) and set --subx-top-chrome-h so the
      sticky left nav, right rail, and center headers sit below the real height
      at every width and zoom. CSS keeps a rem fallback until this runs. */
   var chromeQueued = false;
@@ -232,9 +232,27 @@
   /* Strong (** / __) and emphasis (* / _) plus http(s) links.
      Emphasis must contain a letter, must not start or end with whitespace,
      and must not sit between digits (2*3*4, 5*6) or inside snake_case.
-     List markers are removed before this runs. */
+     List markers are removed before this runs.
+     A line over 2000 characters is emitted as text. The emphasis scan is
+     quadratic on an unclosed marker, and the line must not become HTML. */
+  function lineTooLong(s) {
+    var i = 0;
+    var start = 0;
+    var n = s.length;
+    for (i = 0; i <= n; i++) {
+      if (i === n || s.charAt(i) === '\n') {
+        if (i - start > 2000) return true;
+        start = i + 1;
+      }
+    }
+    return false;
+  }
   function scanInline(src, emit) {
     var s = String(src == null ? '' : src);
+    if (lineTooLong(s)) {
+      emit({ type: 'text', text: s });
+      return;
+    }
     var i = 0;
     var n = s.length;
     while (i < n) {

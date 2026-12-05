@@ -441,6 +441,52 @@ function makeDoc() {
 }
 
 {
+  const { md, document } = makeDoc();
+  const host = document.createElement('div');
+  const raw = [
+    '# Heading',
+    '',
+    '**bold** and *italics* and [text](https://example.com/a)',
+    '',
+    '**<script>alert(1)</script>** *<img src=x onerror=alert(1)>* [bad](javascript:alert(1))'
+  ].join('\n');
+  md.renderInto(host, raw);
+  assert.equal(host.querySelector('.subx-md-title').textContent, 'Heading');
+  assert.equal(host.querySelector('strong').textContent, 'bold');
+  assert.ok(host.querySelectorAll('em').some((e) => e.textContent === 'italics'));
+  const link = host.querySelectorAll('a').find((a) => a.textContent === 'text');
+  assert.ok(link);
+  assert.equal(link.getAttribute('href'), 'https://example.com/a');
+  assert.equal(host.querySelector('script'), null);
+  assert.equal(host.querySelector('img'), null);
+  const text = host.textContent;
+  assert.equal(text.indexOf('# Heading'), -1);
+  assert.equal(text.indexOf('**'), -1);
+  assert.equal(text.indexOf('[text]('), -1);
+  assert.equal(text.indexOf('*italics*'), -1);
+  assert.ok(text.indexOf('<script>alert(1)</script>') !== -1);
+  assert.ok(text.indexOf('<img src=x onerror=alert(1)>') !== -1);
+  assert.equal(host.querySelectorAll('a').some((a) => String(a.getAttribute('href')).indexOf('javascript:') === 0), false);
+  ok('heading, bold, link, and italics leave no literal markdown and stay XSS-safe');
+}
+
+{
+  const { md, document } = makeDoc();
+  const host = document.createElement('div');
+  const line = ('*a '.repeat(20000)) + '<script>alert(1)</script><img src=x onerror=alert(1)>';
+  assert.ok(line.length > 2000);
+  const t0 = performance.now();
+  md.renderInto(host, line);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 100, 'long line took ' + ms.toFixed(1) + ' ms');
+  assert.equal(host.querySelector('script'), null);
+  assert.equal(host.querySelector('img'), null);
+  assert.ok(host.textContent.indexOf('<script>alert(1)</script>') !== -1);
+  assert.ok(host.textContent.indexOf('<img') !== -1);
+  ok('a line over 2000 chars renders as text in under 100 ms with no script or img');
+}
+
+{
   const rel = JSON.parse(fs.readFileSync(path.join(root, 'FACTORY_RELEASE.json'), 'utf8'));
   const raw = fs.readFileSync(srcPath);
   const hash = crypto.createHash('sha256').update(raw).digest('hex');
