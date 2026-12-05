@@ -89,18 +89,47 @@ def wire_always(idx, fv):
     tags = ''.join('%s<script src="%s?v=%s"></script>\n' % (indent, f, fv) for f in ALWAYS_JS)
     return idx[:m.end()] + tags + idx[m.end():]
 
+LEGAL_FOOTER = (
+    '<footer class="legal-footer" role="contentinfo" aria-label="Legal">\n'
+    '  <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> ·\n'
+    '  <a href="/report.html">Report</a> · <a href="/guidelines.html">Guidelines</a>\n'
+    '</footer>\n'
+)
+
+def stamp_shell_attr(raw):
+    """data-subx-shell="1" on <html> so a static page matches the shell CSS without factory-md.js."""
+    if re.search(r'<html\b[^>]*\bdata-subx-shell\b', raw, re.I):
+        return raw
+    return re.sub(r'<html\b', '<html data-subx-shell="1"', raw, count=1, flags=re.I)
+
+def ensure_legal_footer(raw):
+    """A .legal-doc page with no bar gets the stamped footer, including gpchat's static pages."""
+    if 'legal-footer' in raw or 'legal-doc' not in raw:
+        return raw
+    if not re.search(r'</body>', raw, re.I):
+        return raw
+    return re.sub(r'</body>', LEGAL_FOOTER + '</body>', raw, count=1, flags=re.I)
+
+def strip_dead_bar_style(raw):
+    """Drop the old inline bar pad. The shell clears the last line itself."""
+    def repl(m):
+        body = re.sub(r'\s+', '', m.group(1))
+        if 'legal-footer{' in body or 'bottom:34px' in body:
+            return ''
+        return m.group(0)
+    return re.sub(r'[ \t]*<style\b[^>]*>(.*?)</style>\n?', repl, raw, flags=re.I | re.S)
+
 def wire_legal_pages(repo, fv):
-    """Every HTML page that has a legal footer loads factory-shell.css, same as index.html."""
+    """Every legal page, including 404.html, loads factory-shell.css and carries data-subx-shell="1"."""
     for dirpath, dirnames, filenames in os.walk(repo):
         dirnames[:] = [d for d in dirnames if d not in ('.git', 'node_modules')]
         for name in filenames:
             if not name.endswith('.html'): continue
             path = os.path.join(dirpath, name)
-            if os.path.abspath(path) == os.path.abspath(os.path.join(repo, 'index.html')): continue
             raw = open(path, encoding='utf-8').read()
-            if 'legal-footer' not in raw: continue
+            if 'legal-footer' not in raw and 'legal-doc' not in raw: continue
             href = os.path.relpath(os.path.join(repo, 'factory-shell.css'), dirpath).replace(os.sep, '/')
-            wired = wire_shell_css(raw, fv, href)
+            wired = stamp_shell_attr(wire_shell_css(ensure_legal_footer(strip_dead_bar_style(raw)), fv, href))
             if wired != raw: open(path, 'w', encoding='utf-8').write(wired)
 
 def wire_shell_css(idx, fv, href='factory-shell.css'):

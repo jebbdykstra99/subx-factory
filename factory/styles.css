@@ -497,7 +497,7 @@ html[data-subx-shell] .conv-modal-overlay {
 }
 @media (max-height: 450px) {
   html[data-subx-shell] #cv-guest-login {
-    margin-bottom: 8px;
+    margin-bottom: 16px;
   }
 }
 /* The room's own style sets body { padding-bottom: ~34px } for this bar.
@@ -510,6 +510,22 @@ html[data-subx-shell] {
 }
 html[data-subx-shell] body {
   padding-bottom: 0;
+}
+/* Static legal pages do not run factory-md.js, so the bar height is the
+   stamped 37px and the last line keeps 8px clear of it. Light is the default;
+   dark link ink stays at least 4.5:1 on black if a theme is applied later. */
+html[data-subx-shell] body.legal-page,
+html[data-subx-shell] body:has(.legal-doc) {
+  --subx-legal-footer-h: 37px;
+  padding-bottom: calc(var(--subx-legal-footer-h) + 8px);
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+html[data-subx-shell] .legal-doc a {
+  color: #9b1208 !important;
+}
+html[data-subx-shell][data-theme="dark"] .legal-doc a {
+  color: #ff6b6b !important;
 }
 html[data-subx-shell] .main {
   padding-bottom: var(--subx-legal-footer-h, 0px);

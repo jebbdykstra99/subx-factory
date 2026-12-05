@@ -75,7 +75,7 @@ NOINDEX_EXTRA = {
     'gaichat': {'appeal.html'},
 }
 # These codes cannot be waived by .room_static_baseline.json.
-UNBASELINEABLE = {'noindex', 'pii', 'path', 'lock', 'budget', 'minAge', 'legal', 'stale'}
+UNBASELINEABLE = {'noindex', 'pii', 'path', 'lock', 'budget', 'minAge', 'legal', 'stale', 'static'}
 SHELL_OPTINS = (
     'factory-md.js', 'factory-discover.js', 'factory-more.js',
     'factory-featured.js', 'factory-rail.js', 'factory-hero.js',
@@ -783,6 +783,43 @@ def external_stylesheets(html: str) -> list[str]:
     return found
 
 
+def static_legal_issues(room: Path, page: Path, text: str) -> list[str]:
+    """Static legal pages must carry the shell attribute, a real stylesheet, and light markup.
+
+    index.html is the app shell and is measured by factory-md.js. Every other page
+    with a legal document or a legal footer is checked here.
+    """
+    rel_name = page_rel(room, page)
+    if rel_name == 'index.html':
+        return []
+    if 'legal-doc' not in text and 'legal-footer' not in text:
+        return []
+    issues = []
+    if not re.search(r'<html\b[^>]*\bdata-subx-shell\s*=\s*["\']1["\']', text, re.I):
+        issues.append('%s: html lacks data-subx-shell="1"' % rel_name)
+    if re.search(r'<html\b[^>]*\bdata-theme\s*=\s*["\']dark["\']', text, re.I):
+        issues.append('%s: html defaults to dark' % rel_name)
+    for style in re.findall(r'<style\b[^>]*>(.*?)</style>', text, re.I | re.S):
+        compact = re.sub(r'\s+', '', style)
+        if 'legal-footer{' in compact or 'bottom:34px' in compact:
+            issues.append('%s: style contains a dead legal bar rule' % rel_name)
+            break
+    hrefs = re.findall(r'<link\b[^>]*href=["\']([^"\']*factory-shell\.css[^"\']*)["\']', text, re.I)
+    if not hrefs:
+        issues.append('%s: missing factory-shell.css' % rel_name)
+    else:
+        url = hrefs[0].split('?', 1)[0]
+        target = (room / url.lstrip('/')) if url.startswith('/') else (page.parent / url)
+        try:
+            target.resolve().relative_to(room.resolve())
+        except ValueError:
+            issues.append('%s: factory-shell.css escapes the room' % rel_name)
+            target = None
+        if target is not None and not target.is_file():
+            issues.append('%s: factory-shell.css does not resolve' % rel_name)
+    return issues
+
+
 def factory_head_sha(factory: Path) -> str | None:
     try:
         proc = subprocess.run(
@@ -967,6 +1004,9 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             css_text = text
         for hit in legal_css_hits(css_text):
             err('stylesheet' if hit.startswith('stylesheet') else 'legal', '%s: %s' % (rname, hit))
+        if p.suffix.lower() == '.html':
+            for issue in static_legal_issues(room, p, text):
+                err('static', issue)
 
     # 2. Sitemap + robots (lifted rooms)
     sm_path = room / 'sitemap.xml'

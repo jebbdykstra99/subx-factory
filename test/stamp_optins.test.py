@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """stamp.py needed_optins and script wiring for featured + hero, without a second Show more."""
-import os, sys, tempfile, json
+import os, shutil, sys, tempfile, json
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -161,5 +161,39 @@ console.log(JSON.stringify(out));
        'buildLegal: div role=group, aria-label More legal links, Terms Privacy Report (%s)' % (legal or lr.stderr[-200:]))
 else:
     print('skip factory-discover.js behavior check (no node)')
+
+page = '<html lang="en">\n<head>\n<link rel="stylesheet" href="styles.css">\n</head>\n<body>\n<footer class="legal-footer">x</footer>\n</body>\n</html>\n'
+stamped = S.stamp_shell_attr(page)
+ok(stamped.startswith('<html data-subx-shell="1" lang="en">'), 'stamp_shell_attr puts data-subx-shell on the html tag')
+ok(S.stamp_shell_attr(stamped) == stamped and stamped.count('data-subx-shell') == 1, 'stamp_shell_attr does not duplicate the attribute')
+td = tempfile.mkdtemp()
+try:
+    open(os.path.join(td, 'index.html'), 'w').write(page)
+    open(os.path.join(td, 'terms.html'), 'w').write(page)
+    open(os.path.join(td, 'plain.html'), 'w').write('<html lang="en"><body><p>no bar</p></body></html>\n')
+    S.wire_legal_pages(td, 4)
+    idx = open(os.path.join(td, 'index.html')).read()
+    terms = open(os.path.join(td, 'terms.html')).read()
+    plain = open(os.path.join(td, 'plain.html')).read()
+    ok('<html data-subx-shell="1"' in idx and 'factory-shell.css?v=4' in idx, 'wire_legal_pages stamps index.html')
+    ok('<html data-subx-shell="1"' in terms and 'factory-shell.css?v=4' in terms, 'wire_legal_pages stamps terms.html')
+    ok('data-subx-shell' not in plain and 'factory-shell' not in plain, 'a page without a legal footer is left alone')
+    doc = (
+        '<html lang="en">\n<head>\n<link rel="stylesheet" href="styles.css">\n</head>\n'
+        '<body class="legal-page">\n<article class="legal-doc"><p>Terms</p></article>\n'
+        '<style>\n  body{padding-bottom:34px}\n'
+        '  .sidebar,.right-panel{bottom:34px!important}\n</style>\n</body>\n</html>\n'
+    )
+    open(os.path.join(td, 'guidelines.html'), 'w').write(doc)
+    open(os.path.join(td, '404.html'), 'w').write(page)
+    S.wire_legal_pages(td, 4)
+    guide = open(os.path.join(td, 'guidelines.html')).read()
+    four = open(os.path.join(td, '404.html')).read()
+    ok('<html data-subx-shell="1"' in guide and 'legal-footer' in guide and 'factory-shell.css?v=4' in guide,
+       'a legal-doc page gets the footer, the stylesheet, and the attribute')
+    ok('bottom:34px' not in guide and 'padding-bottom:34px' not in guide, 'the dead 34px style is removed')
+    ok('<html data-subx-shell="1"' in four and 'factory-shell.css?v=4' in four, '404.html is stamped too')
+finally:
+    shutil.rmtree(td)
 
 sys.exit(0 if fails == 0 else 1)

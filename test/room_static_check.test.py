@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -791,6 +792,19 @@ try:
        'resolve step requires a 40-char SHA')
     ok('steps.factory_sha.outputs.sha' in wf_text,
        'factory checkout uses the resolved SHA')
+
+    static_dir = os.path.join(td, 'static-legal')
+    os.makedirs(static_dir)
+    open(os.path.join(static_dir, 'factory-shell.css'), 'w').write('x')
+    bare = '<html lang="en"><body><footer class="legal-footer">x</footer><style>body{padding-bottom:34px}</style></body></html>'
+    open(os.path.join(static_dir, 'terms.html'), 'w').write(bare)
+    issues = RSC.static_legal_issues(Path(static_dir), Path(static_dir) / 'terms.html', bare)
+    ok(any('data-subx-shell' in s for s in issues), 'static rule flags a legal page without data-subx-shell (%s)' % issues)
+    ok(any('factory-shell.css' in s for s in issues), 'static rule flags a missing factory-shell.css link')
+    ok(any('bottom:34px' in s or 'dead legal' in s for s in issues), 'static rule flags bottom:34px')
+    good = '<html data-subx-shell="1" lang="en"><head><link rel="stylesheet" href="factory-shell.css?v=1"></head><body class="legal-page"><footer class="legal-footer">x</footer></body></html>'
+    ok(RSC.static_legal_issues(Path(static_dir), Path(static_dir) / 'terms.html', good) == [],
+       'a stamped legal page passes the static rule')
 
 finally:
     shutil.rmtree(td, ignore_errors=True)

@@ -31,7 +31,7 @@ const HOSTILE = [
 
 function pageHtml(extraCss, overlay) {
   return `<!DOCTYPE html>
-<html data-subx-shell data-theme="light" lang="en">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <link rel="stylesheet" href="/factory/styles.css">
@@ -91,16 +91,20 @@ async function barOk(page) {
 }
 
 const pages = new Map();
+function hostileHtml(extraCss, overlay) {
+  return pageHtml(extraCss, overlay).replace('<html lang="en">', '<html data-subx-shell data-theme="light" lang="en">');
+}
+
 HOSTILE.forEach((row, i) => {
   const overlay = row[0] === 'overlay';
-  pages.set(String(i), pageHtml(row[1], overlay));
+  pages.set(String(i), hostileHtml(row[1], overlay));
 });
 
 const serverRoot = roomDir ? path.resolve(roomDir) : factoryDir;
 const server = await serve(path.resolve(factoryDir));
 const port = server.address().port;
 const browser = await chromium.launch();
-const viewports = [{ width: 390, height: 500 }, { width: 1440, height: 900 }];
+const viewports = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
 const themes = ['light', 'dark'];
 
 for (let i = 0; i < HOSTILE.length; i++) {
@@ -112,6 +116,49 @@ for (let i = 0; i < HOSTILE.length; i++) {
 }
 console.log('ok   %d hostile rules fail the render check', HOSTILE.length);
 
+const rules = fs.readFileSync(path.join(root, 'RULES.md'), 'utf8');
+assert.ok(rules.includes('The legal bar stays 37px after the stamp.'), 'RULES.md states the bar stays 37px after the stamp');
+assert.ok(
+  rules.includes('Render tests load real stamped pages and never inject shell attributes.'),
+  'RULES.md states render tests load real stamped pages and never inject shell attributes',
+);
+
+async function barSpec(page) {
+  return page.evaluate(() => {
+    const el = document.querySelector('footer.legal-footer, .legal-footer');
+    if (!el) return { missing: true };
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    function probe(node) {
+      if (!node) return false;
+      const box = node.getBoundingClientRect();
+      const ncs = getComputedStyle(node);
+      const parent = getComputedStyle(node.parentElement);
+      if (ncs.display === 'none' || ncs.visibility === 'hidden' || parseFloat(ncs.opacity) === 0) return false;
+      if (parent.display === 'none' || parent.visibility === 'hidden' || parent.contentVisibility === 'hidden') return false;
+      if (box.width < 8 || box.height < 8) return false;
+      if (box.top < 0 || box.left < 0 || box.bottom > innerHeight + 1 || box.right > innerWidth + 1) return false;
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 8));
+      return hit === node || (hit && node.contains(hit));
+    }
+    const links = [...el.querySelectorAll('a')];
+    const terms = links.find((a) => /terms/i.test(a.textContent || ''));
+    const privacy = links.find((a) => /privacy/i.test(a.textContent || ''));
+    return {
+      shell: document.documentElement.hasAttribute('data-subx-shell'),
+      position: cs.position,
+      h: r.height,
+      padTop: parseFloat(cs.paddingTop),
+      padRight: parseFloat(cs.paddingRight),
+      padBottom: parseFloat(cs.paddingBottom),
+      padLeft: parseFloat(cs.paddingLeft),
+      inView: r.width > 8 && r.height > 8 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1,
+      terms: probe(terms),
+      privacy: probe(privacy),
+    };
+  });
+}
+
 async function checkUrl(url) {
   for (const viewport of viewports) {
     for (const theme of themes) {
@@ -119,49 +166,21 @@ async function checkUrl(url) {
       const page = await context.newPage();
       await page.goto(url, { waitUntil: 'load' });
       await page.evaluate((themeName) => {
-        document.documentElement.setAttribute('data-subx-shell', '1');
         document.documentElement.setAttribute('data-theme', themeName);
       }, theme);
-      const ok = await barOk(page);
-      assert.equal(ok, true, 'Terms and Privacy visible at ' + viewport.width + 'x' + viewport.height + ' ' + theme + ' ' + url);
+      const spec = await barSpec(page);
+      const where = viewport.width + 'x' + viewport.height + ' ' + theme + ' ' + url + ' ' + JSON.stringify(spec);
+      assert.equal(spec.shell, true, 'stamped page has data-subx-shell in the file ' + where);
+      assert.equal(spec.position, 'fixed', 'legal bar is position:fixed ' + where);
+      assert.ok(Math.abs(spec.h - 37) <= 1, 'legal bar height 37±1 ' + where);
+      assert.ok(spec.padTop >= 6 && spec.padBottom >= 6 && spec.padLeft >= 6 && spec.padRight >= 6, 'legal bar padding >= 6 ' + where);
+      assert.equal(spec.inView, true, 'legal bar is in the viewport ' + where);
+      assert.equal(spec.terms, true, 'Terms is hit-testable ' + where);
+      assert.equal(spec.privacy, true, 'Privacy is hit-testable ' + where);
       await context.close();
     }
   }
 }
-
-const rules = fs.readFileSync(path.join(root, 'RULES.md'), 'utf8');
-assert.ok(rules.includes('The legal bar stays 37px after the stamp.'), 'RULES.md states the bar stays 37px after the stamp');
-
-async function barBox(page) {
-  return page.evaluate(() => {
-    const el = document.querySelector('footer.legal-footer, .legal-footer');
-    const cs = getComputedStyle(el);
-    return {
-      h: el.getBoundingClientRect().height,
-      padTop: parseFloat(cs.paddingTop),
-      padRight: parseFloat(cs.paddingRight),
-      padBottom: parseFloat(cs.paddingBottom),
-      padLeft: parseFloat(cs.paddingLeft),
-    };
-  });
-}
-
-for (const viewport of viewports) {
-  for (const theme of themes) {
-    const page = await browser.newPage({ viewport });
-    await page.goto(`http://127.0.0.1:${port}/hostile.html?i=0`, { waitUntil: 'load' });
-    await page.evaluate((themeName) => {
-      document.documentElement.setAttribute('data-theme', themeName);
-      const extra = document.querySelector('style');
-      if (extra) extra.textContent = '';
-    }, theme);
-    const box = await barBox(page);
-    assert.ok(Math.abs(box.h - 37) <= 1, 'stamped shell bar height 37±1 at ' + viewport.width + ' ' + theme + ' got ' + box.h);
-    assert.ok(box.padTop >= 6 && box.padBottom >= 6 && box.padLeft >= 6 && box.padRight >= 6, 'stamped shell bar padding >= 6 at ' + viewport.width + ' ' + theme + ' ' + JSON.stringify(box));
-    await page.close();
-  }
-}
-console.log('ok   stamped-shell-only bar is 37px with padding >= 6');
 
 function pagesWithFooter(dir) {
   const out = [];

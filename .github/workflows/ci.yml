@@ -34,6 +34,8 @@ jobs:
         run: node test/signin-modal-focus.test.js
       - name: Legal bar render, including hostile rules that must fail
         run: node test/legal-bar-render.test.js
+      - name: Static legal pages
+        run: node test/static-legal-bar.test.js
       - name: Room CI gate bypasses
         run: python3 test/room_ci_gate.test.py
       - run: python3 test/stamp_optins.test.py

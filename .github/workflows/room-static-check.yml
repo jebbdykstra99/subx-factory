@@ -108,3 +108,5 @@ jobs:
         run: npm install --no-audit --no-fund && npx playwright install chromium
       - name: Legal bar render
         run: node factory/test/legal-bar-render.test.js --room room --factory factory
+      - name: Static legal pages
+        run: node factory/test/static-legal-bar.test.js --room room --factory factory
