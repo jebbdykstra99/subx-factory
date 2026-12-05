@@ -61,6 +61,8 @@ ok(rd('factory', 'factory-rail.js') == rd('shell', 'v1.2.12', 'factory-rail.js')
 ok(rd('factory', 'styles.css') == rd('shell', 'v1.2.12', 'styles.css'), 'shell/v1.2.12/styles.css is byte-identical to factory/styles.css')
 disc = rd('factory', 'factory-discover.js').decode('utf-8')
 ok(disc.encode('utf-8') == rd('shell', 'v1.2.12', 'factory-discover.js'), 'shell/v1.2.12/factory-discover.js is byte-identical to factory/factory-discover.js')
+ok("el('footer', 'subx-disc-legal')" not in disc, 'buildLegal is not a second footer')
+ok("el('div', 'subx-disc-legal')" in disc and "setAttribute('role', 'group')" in disc and "More legal links" in disc, 'buildLegal is a div group labelled More legal links')
 ok(all(w not in disc for w in ('innerHTML', 'outerHTML', 'insertAdjacentHTML', 'document.write', 'eval(', 'localStorage', 'sessionStorage', 'indexedDB', 'document.cookie', 'sendBeacon', 'AIza')), 'factory-discover.js: no markup parsing, no storage, no beacon, no key')
 ok('http://' not in disc and re.findall(r'https://[a-z0-9.]+', disc) == ['https://subx.it'] * 1 + [], 'factory-discover.js: https://subx.it/rooms.html is the only absolute URL (first party)')
 for name in ('factory/factory-discover.js', 'factory/styles.css', 'factory/rooms-directory.json', 'hub/src/data/rooms-directory.json', 'EXCEPTIONS.md'):
@@ -127,6 +129,36 @@ console.log(JSON.stringify(out));
     res = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
     ok(res.get('n') == 5 and res.get('same') and res.get('noSelf') and res.get('topicFirst') and res.get('total') == 151, 'pickRooms: 5 rows from 151, stable, skips the current room, topic matches first (%s)' % (res or r.stderr[-200:]))
     ok(res.get('bad') is True and res.get('topicRoom') == 'soccer', 'validRoom rejects bad hosts, paths and ids; keeps /t/ rooms under subx.it; drops bad topic slugs')
+    legal_probe = r"""
+const fs = require('fs'), vm = require('vm');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+function node(tag) {
+  return { nodeType: 1, nodeName: String(tag).toUpperCase(), attrs: {}, children: [], className: '',
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
+    appendChild(c) { this.children.push(c); return c; } };
+}
+const document = {
+  readyState: 'loading', currentScript: null,
+  addEventListener() {}, getElementById() { return null; }, querySelector() { return null; },
+  createElement: node,
+  createTextNode(t) { return { nodeType: 3, textContent: String(t) }; }
+};
+const sb = { window: { location: { hostname: 'example.com', pathname: '/', search: '' }, document }, document };
+sb.window.window = sb.window;
+vm.createContext(sb); vm.runInContext(src, sb);
+const f = sb.window.SubxDiscover.buildLegal();
+const labels = f.children.filter(c => c.nodeType === 1 && c.nodeName === 'A').map(a => a.children.filter(c => c.nodeType === 3).map(c => c.textContent).join(''));
+const out = { tag: f.nodeName, role: f.getAttribute('role'), label: f.getAttribute('aria-label'),
+  discover: f.getAttribute('data-subx-discover'), cls: f.className, links: labels };
+console.log(JSON.stringify(out));
+"""
+    lr = subprocess.run([node, '-e', legal_probe, os.path.join(ROOT, 'factory', 'factory-discover.js')], capture_output=True, text=True)
+    legal = json.loads(lr.stdout) if lr.returncode == 0 and lr.stdout.strip() else {}
+    ok(legal.get('tag') == 'DIV' and legal.get('role') == 'group' and legal.get('label') == 'More legal links'
+       and legal.get('discover') == 'legal' and legal.get('cls') == 'subx-disc-legal'
+       and legal.get('links') == ['Terms', 'Privacy', 'Report'],
+       'buildLegal: div role=group, aria-label More legal links, Terms Privacy Report (%s)' % (legal or lr.stderr[-200:]))
 else:
     print('skip factory-discover.js behavior check (no node)')
 

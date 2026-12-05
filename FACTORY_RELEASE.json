@@ -53,13 +53,13 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip, including single-asterisk and underscore emphasis. Measures fixed top chrome into --subx-top-chrome-h."
     },
     "styles.css": {
-      "sha256": "fc6d75c430347e676e45c22420b8a7940f92477077d785f65480f96659dc0bb9",
-      "bytes": 58017,
+      "sha256": "652a8cfdc1af6ae39233deb3f2f3cfd6ae5893a0da31d4a5f02c22819c7fa266",
+      "bytes": 58876,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css. Offsets the shell with --subx-top-chrome-h (measured by factory-md.js)."
     },
     "factory-discover.js": {
-      "sha256": "13f27ef9a785fa4c18a2e87478bcae698e479d7139282ab691362dd898918820",
-      "bytes": 11518,
+      "sha256": "540588892e2fd09d7d0b3de41677dd16b7b0d3be8ce612a472d0eb8d3f46d487",
+      "bytes": 11587,
       "loadWhen": "Always, after factory.js, factory-md.js and factory-more.js. Fills the right rail: More SubX rooms (reads rooms-directory.json from the same origin), Active in this room, compact legal footer; sets --subx-rail-fit so the rail is bottom-anchored sticky. First party only, no storage, no markup parsing."
     },
     "rooms-directory.json": {

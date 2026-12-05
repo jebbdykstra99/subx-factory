@@ -481,7 +481,28 @@ function makeDoc() {
   assert.ok(src.indexOf('function neutralizeLegalStyles()') !== -1, 'neutralizeLegalStyles is present');
   assert.equal(css.indexOf('data-subx-rail-legal'), -1, 'styles.css does not hide the legal bar behind a rail gate');
   assert.ok(css.indexOf('scroll-padding-bottom: var(--subx-legal-footer-h, 0px)') !== -1, 'scroll-padding clears the bar');
-  assert.ok(css.indexOf('background: var(--bg) !important') !== -1 && css.indexOf('font-size: 14px') !== -1, 'the bar keeps the canvas look');
+  assert.ok(css.indexOf('background: var(--bg) !important') !== -1 && css.indexOf('font-size: 14px !important') !== -1, 'the bar keeps the canvas look');
+  const harden = [
+    'display: block !important',
+    'visibility: visible !important',
+    'opacity: 1 !important',
+    'position: fixed !important',
+    'bottom: 0 !important',
+    'z-index: 2147483000 !important',
+    'min-height: 24px !important',
+    'font-size: 14px !important',
+    'transform: none !important',
+    'clip-path: none !important',
+    'pointer-events: auto !important',
+  ];
+  const barRule = css.slice(css.indexOf('html[data-subx-shell] footer.legal-footer {'));
+  for (const decl of harden) {
+    assert.ok(barRule.indexOf(decl) !== -1, 'legal bar hardens ' + decl);
+  }
+  assert.ok(/html\[data-subx-shell\] \.conv-modal \{[^}]*padding-bottom: var\(--subx-legal-footer-h, 0px\)/.test(css), 'sign-in modal pads its bottom by the legal bar');
+  const shellNote = JSON.parse(fs.readFileSync(path.join(root, 'shell', 'v1.2.12', 'SHELL.json'), 'utf8')).note;
+  assert.equal(shellNote.indexOf('static legal footer'), -1, 'SHELL.json no longer calls the bar static');
+  assert.ok(shellNote.indexOf('fixed legal footer that stays visible') !== -1, 'SHELL.json says the bar stays visible');
   ok('the fixed legal bar is not gated');
 }
 
