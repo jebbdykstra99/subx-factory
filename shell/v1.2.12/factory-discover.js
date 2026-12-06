@@ -254,8 +254,9 @@
 
   /* ---- legal footer ---------------------------------------------------- */
   function buildLegal() {
-    var f = tag(el('footer', 'subx-disc-legal'), 'legal');
-    f.setAttribute('aria-label', 'Legal');
+    var f = tag(el('div', 'subx-disc-legal'), 'legal');
+    f.setAttribute('role', 'group');
+    f.setAttribute('aria-label', 'More legal links');
     f.appendChild(el('span', 'subx-disc-legal-line', '\u00a9 ' + new Date().getFullYear() + ' SubX, LLC'));
     var links = [['Terms', '/terms.html'], ['Privacy', '/privacy.html'], ['Report', '/report.html']];
     for (var i = 0; i < links.length; i++) {
@@ -287,7 +288,7 @@
     watchFeed();
   }
 
-  window.SubxDiscover = { pickRooms: pickRooms, validRoom: validRoom };
+  window.SubxDiscover = { pickRooms: pickRooms, validRoom: validRoom, buildLegal: buildLegal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();

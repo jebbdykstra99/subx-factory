@@ -14,6 +14,12 @@ let pass = 0;
 function ok(name) { pass += 1; console.log('ok   ' + name); }
 
 assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|new Function|eval\(/.test(src), 'no HTML or code sinks');
+assert.ok(src.split('\n').length <= 2000, 'factory-md.js stays under 2000 lines (' + src.split('\n').length + ')');
+assert.ok(src.indexOf('el.nodeType !== 1') !== -1 && src.indexOf('chromeObserved') !== -1, 'syncTopChrome does not observe a bar twice or a non-element');
+assert.ok(src.indexOf('INLINE_LINE_CAP = 2000') !== -1 && src.indexOf('line.length > INLINE_LINE_CAP') !== -1, 'a line over 2000 characters skips inline emphasis');
+assert.ok(src.indexOf('moAdd.observe(document.body, { childList: true })') !== -1, 'chrome observer uses childList on the container only');
+assert.ok(src.indexOf('subtree: true, attributes: true, attributeFilter') === -1, 'chrome observer does not watch body class and style');
+assert.ok(src.indexOf('if (bottom > cap) bottom = cap;') !== -1, 'measured top chrome is clamped');
 assert.ok(!/[\u2013\u2014]/.test(src), 'no em or en dash in the add-on');
 assert.ok(!/\bGrok\b/.test(src), 'no Grok in the add-on');
 ok('source stays on text nodes');
@@ -438,6 +444,122 @@ function makeDoc() {
   assert.equal(md.strip('*Naja sumatrana* and _also_ **bold**'), 'Naja sumatrana and also bold');
   assert.equal(md.strip('2 * 3 = 6'), '2 * 3 = 6');
   ok('strip drops emphasis markers and keeps multiplication');
+}
+
+{
+  const { md, document } = makeDoc();
+  const line = '*a '.repeat(20000);
+  assert.equal(line.length, 60000);
+  const host = document.createElement('div');
+  const t0 = performance.now();
+  md.renderInto(host, line);
+  const ms = performance.now() - t0;
+  assert.ok(ms < 100, 'pathological line took ' + ms + 'ms');
+  assert.equal(host.querySelector('em'), null);
+  assert.equal(host.querySelector('script'), null);
+  assert.equal(host.querySelector('img'), null);
+  assert.equal(host.textContent, line.replace(/\s+$/, ''));
+  assert.equal(host.textContent.length, 59999);
+  const nodes = [];
+  (function walk(n) { nodes.push(n); (n.childNodes || []).forEach(walk); })(host);
+  assert.ok(nodes.every((n) => n.nodeType === 1 || n.nodeType === 3));
+  const evil = document.createElement('div');
+  const planted = line + '<script>alert(1)</script><img src=x onerror=alert(1)>';
+  md.renderInto(evil, planted);
+  assert.equal(evil.querySelector('script'), null);
+  assert.equal(evil.querySelector('img'), null);
+  assert.equal(evil.querySelector('em'), null);
+  assert.ok(evil.textContent.indexOf('<script>alert(1)</script>') !== -1);
+  assert.ok(evil.textContent.indexOf('<img src=x onerror=alert(1)>') !== -1);
+  ok('60k marker line stays plain text under 100ms');
+}
+
+{
+  const css = fs.readFileSync(path.join(root, 'factory', 'styles.css'), 'utf8');
+  assert.equal(src.indexOf('IntersectionObserver'), -1, 'factory-md.js adds no IntersectionObserver');
+  assert.equal(src.indexOf('data-subx-rail-legal'), -1, 'factory-md.js does not gate the legal bar');
+  assert.ok(src.indexOf('function neutralizeLegalStyles()') !== -1, 'neutralizeLegalStyles is present');
+  assert.equal(css.indexOf('data-subx-rail-legal'), -1, 'styles.css does not hide the legal bar behind a rail gate');
+  assert.ok(css.indexOf('scroll-padding-bottom: var(--subx-legal-footer-h, 0px)') !== -1, 'scroll-padding clears the bar');
+  assert.ok(css.indexOf('background: var(--bg) !important') !== -1 && css.indexOf('font-size: 14px !important') !== -1, 'the bar keeps the canvas look');
+  const harden = [
+    'display: block !important',
+    'visibility: visible !important',
+    'opacity: 1 !important',
+    'position: fixed !important',
+    'bottom: 0 !important',
+    'z-index: 2147483000 !important',
+    'height: 37px !important',
+    'min-height: 37px !important',
+    'white-space: nowrap',
+    'font-size: 14px !important',
+    'transform: none !important',
+    'clip-path: none !important',
+    'pointer-events: auto !important',
+  ];
+  const barRule = css.slice(css.indexOf('html[data-subx-shell] footer.legal-footer {'));
+  for (const decl of harden) {
+    assert.ok(barRule.indexOf(decl) !== -1, 'legal bar hardens ' + decl);
+  }
+  assert.ok(/html\[data-subx-shell\] \.conv-modal-overlay \{[^}]*bottom: var\(--subx-legal-footer-h, 0px\)/.test(css), 'sign-in overlay stops above the legal bar');
+  assert.ok(!/html\[data-subx-shell\] \.conv-modal \{[^}]*padding-bottom: var\(--subx-legal-footer-h/.test(css), 'sign-in card does not add the bar height under the guest control');
+  const shellNote = JSON.parse(fs.readFileSync(path.join(root, 'shell', 'v1.2.12', 'SHELL.json'), 'utf8')).note;
+  assert.equal(shellNote.indexOf('static legal footer'), -1, 'SHELL.json no longer calls the bar static');
+  assert.ok(shellNote.indexOf('fixed legal footer that stays visible') !== -1, 'SHELL.json says the bar stays visible');
+  ok('the fixed legal bar is not gated');
+}
+
+{
+  const { md, document, sandbox } = makeDoc();
+  sandbox.innerWidth = 1440;
+  sandbox.innerHeight = 900;
+  sandbox.getComputedStyle = (el) => el._cs;
+  const foot = document.createElement('footer');
+  foot.className = 'legal-footer';
+  foot._cs = { position: 'fixed', display: 'block', visibility: 'visible' };
+  foot.getBoundingClientRect = () => ({ left: 0, top: 863, right: 1440, bottom: 900, width: 1440, height: 37 });
+  const barTerms = document.createElement('a');
+  barTerms.textContent = 'Terms';
+  barTerms.setAttribute('href', '/terms.html');
+  const barPrivacy = document.createElement('a');
+  barPrivacy.textContent = 'Privacy';
+  barPrivacy.setAttribute('href', '/privacy.html');
+  foot.appendChild(barTerms);
+  foot.appendChild(barPrivacy);
+  document.body.appendChild(foot);
+  const panel = document.createElement('aside');
+  panel.className = 'right-panel';
+  const rootNode = document.createElement('div');
+  rootNode.setAttribute('data-subx-discover', 'root');
+  const rail = document.createElement('footer');
+  rail.className = 'subx-disc-legal';
+  rail.setAttribute('data-subx-discover', 'legal');
+  const railTerms = document.createElement('a');
+  railTerms.textContent = 'Terms';
+  railTerms.setAttribute('href', '/terms.html');
+  const railPrivacy = document.createElement('a');
+  railPrivacy.textContent = 'Privacy';
+  railPrivacy.setAttribute('href', '/privacy.html');
+  rail.appendChild(railTerms);
+  rail.appendChild(railPrivacy);
+  rootNode.appendChild(rail);
+  panel.appendChild(rootNode);
+  document.body.appendChild(panel);
+  function barInView() {
+    const st = sandbox.getComputedStyle(foot);
+    const r = foot.getBoundingClientRect();
+    return st.display === 'block' && st.position === 'fixed' && r.height >= 8 && r.top < sandbox.innerHeight && r.bottom > 0;
+  }
+  md.neutralizeLegalStyles();
+  assert.equal(barInView(), true, 'bar is display:block, position:fixed, and in the viewport at first paint');
+  assert.equal(document.documentElement.style.getPropertyValue('--subx-legal-footer-h'), '37px');
+  assert.equal(document.documentElement.getAttribute('data-subx-rail-legal'), null);
+  assert.equal(rail.getAttribute('aria-hidden'), null, 'rail legal stays focusable');
+  assert.equal(rail.hasAttribute('inert'), false);
+  md.syncLegalFooter();
+  assert.equal(barInView(), true, 'bar stays fixed and in the viewport after scroll, even with rail links in view');
+  assert.equal(rail.getAttribute('aria-hidden'), null);
+  ok('fixed legal bar stays visible regardless of rail content');
 }
 
 {

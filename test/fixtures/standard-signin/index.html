@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-subx-shell>
+<head>
+  <meta charset="utf-8">
+  <title>standard room sign-in</title>
+  <style>
+    .conv-modal-overlay { position: fixed; inset: 0; display: flex; opacity: 0; pointer-events: none; }
+    .conv-modal-overlay.open { opacity: 1; pointer-events: auto; }
+    .legal-footer { position: fixed; left: 0; right: 0; bottom: 0; }
+    .legal-footer a { display: inline-block; min-width: 24px; min-height: 24px; }
+    #cv-panel-register { display: none; }
+  </style>
+</head>
+<body>
+  <nav id="room-nav"><a href="/about.html">About</a></nav>
+  <main id="main">
+    <button id="auth-signin" type="button">Sign in</button>
+    <button type="button" id="cv-pre-inert" inert>Already inert</button>
+  </main>
+  <footer class="legal-footer" role="contentinfo" aria-label="Legal">
+    <a href="/terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+  </footer>
+  <div class="conv-modal-overlay" id="cv-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="conv-modal">
+      <button type="button" class="conv-modal-close" id="cv-modal-close">Close</button>
+      <h2 id="auth-title">Join the room</h2>
+      <button class="conv-google-btn" id="cv-google-login" type="button">Continue with Google</button>
+      <input id="cv-login-email" type="email" aria-label="Email">
+      <button class="conv-modal-submit" id="cv-login-btn" type="button">Sign In</button>
+      <button class="conv-guest-btn" id="cv-guest-login" type="button">Continue as guest</button>
+      <div id="cv-panel-register">
+        <button type="button" id="cv-reg-btn">Create Account</button>
+        <input id="cv-reg-email" type="email" aria-label="Register email">
+      </div>
+    </div>
+  </div>
+  <script>
+    window.__subxSigninHost = { install: function () {} };
+    document.getElementById('auth-signin').addEventListener('click', function () {
+      document.getElementById('cv-auth-overlay').classList.add('open');
+      document.getElementById('cv-google-login').focus();
+    });
+    document.getElementById('cv-modal-close').addEventListener('click', function () {
+      document.getElementById('cv-auth-overlay').classList.remove('open');
+    });
+  </script>
+  <script src="../../../factory/factory-signin.js"></script>
+</body>
+</html>

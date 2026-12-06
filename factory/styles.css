@@ -1,5 +1,5 @@
 /* SubX Shared Shell polish (v1.2.12). Load after the room styles.css as factory-shell.css.
-   Centered 3-column measure, tone harmony, media caps, static legal footer, rail wrap. */
+   Centered 3-column measure, tone harmony, media caps, fixed legal footer, rail wrap. */
 
 html[data-subx-shell] {
   color-scheme: light;
@@ -195,7 +195,9 @@ html[data-subx-shell] article.post:hover {
      is pinned under the preview banner and is only as tall as the space left below it. */
   html[data-subx-shell] .sidebar {
     top: var(--subx-rail-base, 0px);
-    height: calc(100vh - var(--subx-rail-base, 0px));
+    /* The rail stops above the fixed legal bar. Body padding stays 0 so a
+       full-height sticky rail does not slide under the top bar on scroll. */
+    height: calc(100vh - var(--subx-rail-base, 0px) - var(--subx-legal-footer-h, 0px));
   }
   html[data-subx-shell] .sidebar {
     width: 240px;
@@ -440,18 +442,96 @@ html[data-subx-shell] .subx-more-collapsed.is-over .post-image video {
   }
 }
 
-/* Legal footer: never a floating overlay */
+/* The fixed legal bar is always visible. It uses the page canvas: background,
+   muted link ink, and a 1px hairline. No dark slab. A hidden kill/preview
+   bar must stay hidden: a room rule of display:flex on .preview-banner
+   beats the user-agent [hidden] rule and would paint an empty bar over
+   the logo. */
 html[data-subx-shell] .legal-footer,
 html[data-subx-shell] footer.legal-footer {
-  position: static !important;
-  left: auto !important;
-  right: auto !important;
-  bottom: auto !important;
-  z-index: auto !important;
-  display: none;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: fixed !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 2147483000 !important;
+  box-sizing: border-box !important;
+  height: 37px !important;
+  min-height: 37px !important;
+  max-height: 37px !important;
+  padding: 6px 10px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  background: var(--bg) !important;
+  color: var(--text-muted) !important;
+  border-top: 1px solid var(--border) !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  line-height: 24px;
+  transform: none !important;
+  translate: none;
+  margin: 0;
+  content-visibility: visible;
+  clip-path: none !important;
+  pointer-events: auto !important;
+}
+html[data-subx-shell] .legal-footer a,
+html[data-subx-shell] footer.legal-footer a {
+  color: var(--text-muted) !important;
+  font-size: 14px !important;
+  line-height: 24px;
+  min-height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  pointer-events: auto;
+}
+/* Sign-in is taller than a 390x500 viewport. The overlay stops on top of
+   the fixed bar, so Continue as guest scrolls clear of it. The card keeps
+   its own padding; it does not add the bar height again. */
+html[data-subx-shell] .conv-modal-overlay {
+  box-sizing: border-box;
+  bottom: var(--subx-legal-footer-h, 0px);
+  overflow-y: auto;
+  align-items: safe center;
+}
+@media (max-height: 450px) {
+  html[data-subx-shell] #cv-guest-login {
+    margin-bottom: 16px;
+  }
+}
+/* The room's own style sets body { padding-bottom: ~34px } for this bar.
+   That inset is what yanks a full-height sticky rail up under the top banner
+   once the page scrolls, so body padding stays 0. The feed clears the bar
+   with padding on .main, and scrollIntoView({block:'end'}) uses the same
+   height as scroll-padding. */
+html[data-subx-shell] {
+  scroll-padding-bottom: var(--subx-legal-footer-h, 0px);
 }
 html[data-subx-shell] body {
   padding-bottom: 0;
+}
+/* Static legal pages do not run factory-md.js, so the bar height is the
+   stamped 37px and the last line keeps 8px clear of it. Light is the default;
+   dark link ink stays at least 4.5:1 on black if a theme is applied later. */
+html[data-subx-shell] body.legal-page,
+html[data-subx-shell] body:has(.legal-doc) {
+  --subx-legal-footer-h: 37px;
+  padding-bottom: calc(var(--subx-legal-footer-h) + 8px);
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+html[data-subx-shell] .legal-doc a {
+  color: #9b1208 !important;
+}
+html[data-subx-shell][data-theme="dark"] .legal-doc a {
+  color: #ff6b6b !important;
+}
+html[data-subx-shell] .main {
+  padding-bottom: var(--subx-legal-footer-h, 0px);
 }
 html[data-subx-shell] .sidebar,
 html[data-subx-shell] .right-panel,
@@ -461,39 +541,22 @@ html[data-subx-shell] .notif-overlay,
 html[data-subx-shell] .explore-overlay {
   bottom: 0 !important;
 }
-@media (max-width: 900px) {
-  html[data-subx-shell] .legal-footer,
-  html[data-subx-shell] footer.legal-footer {
-    display: block;
-    position: static !important;
-    z-index: auto !important;
-    margin: 1.2rem 0 0;
-    padding: 10px 12px 16px;
-    text-align: center;
-    background: transparent;
-    border-top: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-    color: var(--text-muted, #536471);
-    font-size: 13px;
-    line-height: 1.45;
-  }
-  html[data-subx-shell] .legal-footer a,
-  html[data-subx-shell] footer.legal-footer a {
-    color: var(--text-muted, #536471) !important;
-    font-size: 13px;
-    text-decoration: none !important;
-  }
-  html[data-subx-shell][data-theme="dark"] .legal-footer a,
-  html[data-subx-shell][data-theme="dark"] footer.legal-footer a {
-    color: var(--text-muted, #8b98a5) !important;
-  }
-  html[data-subx-shell] .legal-footer a:hover,
-  html[data-subx-shell] footer.legal-footer a:hover,
-  html[data-subx-shell] .legal-footer a:focus-visible,
-  html[data-subx-shell] footer.legal-footer a:focus-visible {
-    text-decoration: underline !important;
+/* Below the sticky-rail breakpoint the left rail is position:fixed and
+   stretches to bottom. Stop it above the fixed legal bar. At >= 1101px the
+   rail keeps bottom: 0 and its height already subtracts the bar, so sticky
+   top does not collapse on scroll. */
+@media (max-width: 1100px) {
+  html[data-subx-shell] .sidebar,
+  html[data-subx-shell] .right-panel {
+    bottom: var(--subx-legal-footer-h, 0px) !important;
   }
 }
-
+html[data-subx-shell] .profile-overlay,
+html[data-subx-shell] .chat-overlay,
+html[data-subx-shell] .notif-overlay,
+html[data-subx-shell] .explore-overlay {
+  bottom: var(--subx-legal-footer-h, 0px) !important;
+}
 /* Right rail: no clipped links or titles */
 .right-panel,
 .right-panel-body,
@@ -610,7 +673,7 @@ html[data-subx-shell][data-theme="dark"] .post-steward-pill.post-hybrid-pill {
     position: fixed !important;
     top: var(--subx-top-chrome-h, 0px);
     left: 0;
-    bottom: 0;
+    bottom: var(--subx-legal-footer-h, 0px) !important;
     width: min(300px, 88vw) !important;
     transform: translateX(-100%);
     z-index: 400;
@@ -816,7 +879,7 @@ html[data-subx-shell] .post-header {
    room adds a second honesty line). --subx-top-chrome-h is the offset used by
    the sticky left nav, right rail, and center headers: it starts equal to the
    banner token, grows when a room also has a full-width fixed bar under the
-   banner (popechat .onetap-listen), and is replaced by a measured pixel value
+   banner (a full-width listen bar), and is replaced by a measured pixel value
    from factory-md.js (syncTopChrome) so zoom and wrap stay exact. The banner
    stays position:fixed (set in room styles.css) because body is a horizontal
    flex row at desktop; putting the bar in normal flow would turn it into a
@@ -824,6 +887,7 @@ html[data-subx-shell] .post-header {
 html[data-subx-shell] {
   --subx-preview-banner-h: 0px;
   --subx-top-chrome-h: var(--subx-preview-banner-h);
+  --subx-legal-footer-h: 0px;
 }
 html[data-subx-shell]:has(.preview-banner:not([hidden])) {
   --subx-preview-banner-h: 2.6rem;
@@ -843,6 +907,11 @@ html[data-subx-shell]:has(.preview-banner:not([hidden]) .honesty-line) {
 }
 html[data-subx-shell]:has(.onetap-listen:not([hidden])) {
   --subx-top-chrome-h: calc(var(--subx-preview-banner-h) + 3.4rem);
+}
+html[data-subx-shell] .preview-banner[hidden],
+html[data-subx-shell] #kill-banner[hidden],
+html[data-subx-shell] .onetap-listen[hidden] {
+  display: none !important;
 }
 html[data-subx-shell] .preview-banner {
   padding: 0.55rem 1.25rem;
@@ -984,7 +1053,7 @@ html[data-subx-shell] .rail-overlay-cta:hover {
     margin-inline: 0;
   }
   /* Wave 4: the full-width shell puts the left rail flush against the window edge, so the room
-     name and the nest links ("buffetchat", "Vegas") lost their first letter when anything pushed
+     name and the nest links lost their first letter when anything pushed
      the rail a few pixels past it. The rail keeps its 240px but sizes its padding inside it and
      starts its content on an explicit inset (never less than a notch's safe area). */
   html[data-subx-shell] .sidebar {
@@ -1557,7 +1626,7 @@ html[data-subx-shell]:has(#kill-banner:not([hidden])) {
     bottom: auto !important;
     align-self: flex-start;
     height: auto;
-    max-height: calc(100vh - var(--subx-rail-base, 0px));
+    max-height: calc(100vh - var(--subx-rail-base, 0px) - var(--subx-legal-footer-h, 0px));
     overflow-y: auto;
   }
   html[data-subx-shell][data-subx-rail-sticky] .right-panel {
@@ -1567,8 +1636,7 @@ html[data-subx-shell]:has(#kill-banner:not([hidden])) {
 }
 
 /* A2. Room Brief intro card (factory.js appends #rail-overlay to .right-panel for ~7s on the first
-   view of a session, rooms with rail.overlay.enabled: 311chat, 415chat, 808chat, samochat and
-   others). Room styles.css paints it as an absolute inset:0 scrim over the panel, which only
+   view of a session, on rooms with rail.overlay.enabled). Room styles.css paints it as an absolute inset:0 scrim over the panel, which only
    worked while the panel was a viewport-high fixed box. The rail is now a sticky box as tall as
    its content, so the scrim covered More SubX rooms, Active in this room and the legal footer,
    and the centered card landed on top of them. At the sticky widths the intro card is a plain
@@ -1592,13 +1660,9 @@ html[data-subx-shell]:has(#kill-banner:not([hidden])) {
     background-color: transparent !important;
     box-shadow: none;
   }
-  html[data-subx-shell] .right-panel > .rail-overlay:focus,
-  html[data-subx-shell] .right-panel > .rail-overlay:focus-visible {
-    outline: none !important;
-  }
   /* The card uses the same surface tokens as the discover cards, so Light is white and Lights Out
      is black, and the kicker (accent ink, checked against these surfaces) is readable. Rooms whose
-     styles.css has no overlay rules (808chat) get the same card. */
+     styles.css has no overlay rules get the same card. */
   html[data-subx-shell] .right-panel > .rail-overlay .rail-overlay-card {
     box-sizing: border-box;
     width: 100%;

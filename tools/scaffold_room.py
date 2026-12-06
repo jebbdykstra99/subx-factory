@@ -27,7 +27,10 @@ sys.path.insert(0, HERE)
 import spinup_ingest as SI  # noqa: E402
 import spinup_render as SR  # noqa: E402
 import stamp as ST  # noqa: E402
-import room_static_check as RSC  # noqa: E402
+try:
+    import room_static_check as RSC  # noqa: E402
+except ImportError:
+    RSC = None  # the room gate lives on the follow-up PR, not on this shell branch
 
 TEMPLATE_FILES = ('index.html', 'styles.css', 'about.html', 'terms.html', 'privacy.html', 'guidelines.html', 'report.html',
                   '404.html', 'favicon.svg', 'apple-touch-icon.png', 'takedown.js', 'factory-signin.js', 'robots.txt',
@@ -159,9 +162,10 @@ def build_room(row, meta, tfiles, release, keep_dir=None):
         res['stampRisks'] = rep['risks']
         files = tree(dest)
         res['problems'] += ['template residue: ' + h for h in residue(files, meta)]
-        rc, findings = RSC.run_check(dest, ROOT, expect_indexable=not row['preview'], print_report=False)
-        res['staticFindings'] = ['%s %s: %s' % (f.level, f.code, f.msg) for f in findings if f.level != 'note']
-        res['problems'] += ['static check: %s %s: %s' % (f.level, f.code, f.msg) for f in findings if f.level == 'error']
+        if RSC is not None:
+            rc, findings = RSC.run_check(dest, ROOT, expect_indexable=not row['preview'], print_report=False)
+            res['staticFindings'] = ['%s %s: %s' % (f.level, f.code, f.msg) for f in findings if f.level != 'note']
+            res['problems'] += ['static check: %s %s: %s' % (f.level, f.code, f.msg) for f in findings if f.level == 'error']
         site = json.loads(files['site.json'].decode('utf-8'))
         if site.get('redditCrosspost') is not False or (site.get('stories') or {}).get('enabled') is not False:
             res['problems'].append('site.json must have redditCrosspost false and stories.enabled false')

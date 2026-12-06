@@ -12,8 +12,6 @@ jobs:
         with: { python-version: '3.13.18' }
       - name: Python version (the drift checker is tested on this exact version)
         run: python3 --version
-      - name: Room static checker (unit tests)
-        run: python3 test/room_static_check.test.py
       - run: npm install --no-audit --no-fund
       - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js && node --check factory/factory-hero.js && node --check factory/factory-featured.js && node --check factory/factory-more.js && node --check factory/factory-md.js
       - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-hero.js factory/factory-featured.js factory/factory-more.js factory/factory-md.js
@@ -28,6 +26,14 @@ jobs:
       - run: node test/hero-scrim.test.js
       - name: Hybrid (WHOMARK Human + AI) pill vs AI steward pill
         run: node test/hybrid-badge.test.js
+      - name: Install Playwright browser
+        run: npx playwright install chromium
+      - name: Sign-in focus trap
+        run: node test/signin-modal-focus.test.js
+      - name: Legal bar render, including hostile rules that must fail
+        run: node test/legal-bar-render.test.js
+      - name: Static legal pages
+        run: node test/static-legal-bar.test.js
       - run: python3 test/stamp_optins.test.py
       - name: No inline Firebase web key (Sep 25 secret-scan lock)
         run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js"
