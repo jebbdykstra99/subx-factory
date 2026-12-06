@@ -341,6 +341,22 @@ head, mid, tail = t[:nf_s], t[nf_s:nf_e], t[nf_e:]
 t = re.sub(r'\n\n', '\n', head) + mid + re.sub(r'\n\n', '\n', tail)
 p.write_text(t)
 APPLY_CAT
+  # Email sign-up: applyFbUser uses the typed display name stashed on
+  # window.__subxPendingName by factory-signin.js before createUser. Otherwise
+  # onAuthStateChanged races ahead, mints Fan NNNN, and persistMintedName wins.
+  python3 -c '
+import pathlib, sys
+p = pathlib.Path("factory.js")
+t = p.read_text()
+old = "    var idn = memberIdentity(user);"
+new = "    var idn = memberIdentity(user, window.__subxPendingName);\n    window.__subxPendingName = " + chr(39) + chr(39) + ";"
+if new in t:
+    pass
+elif old in t:
+    p.write_text(t.replace(old, new, 1))
+else:
+    sys.exit("rebuild: applyFbUser memberIdentity(user) did not match; cannot keep pending display name")
+'
   local f
   for f in "${OUT[@]}"; do node --check "$f"; done
   if [ "$mode" = check ]; then

@@ -319,7 +319,7 @@
       "partners/dogacademy/articles/short-daily-lessons.html"
     ],
     "file": "shell/v1.2.10/factory.js",
-    "sha256": "e8d8518ff4b0b7ce3f79393e82d3f19fc72275c6cd11eeb412a7e3a0e636a74f",
+    "sha256": "67f207345fcb8d7403f8b1b7a670d2dcb49b355f9af30e09ea7ec4c314ea7de8",
     "reason": "Self-hosted hub fork of shell/v1.2.10/factory.js: header source line only, new SRI; static pages are self only, the shell page adds only the Firebase Auth origins",
     "exception": "E21"
   }

@@ -1635,7 +1635,8 @@
     if (!user) return;
     var draft = peekCompose();
     var shouldLand = consumeAuthLand();
-    var idn = memberIdentity(user);
+    var idn = memberIdentity(user, window.__subxPendingName);
+    window.__subxPendingName = '';
     currentUser = {
       uid: user.uid,
       name: idn.name,
