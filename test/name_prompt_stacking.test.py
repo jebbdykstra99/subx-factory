@@ -38,4 +38,21 @@ for path in ('hub/site/hub.css', 'factory/styles.css', 'shell/v1.2.12/styles.css
     ok(bool(rules) and int(rules[-1]) > overlay_z, '%s .name-prompt z-index %s > overlay z-index %d' % (path, rules[-1] if rules else '-', overlay_z))
 
 ok(read('factory/styles.css') == read('shell/v1.2.12/styles.css'), 'shell/v1.2.12/styles.css == factory/styles.css')
+
+# S2 (Aegis, #114): the display-name dialog must stay below the legal footer
+# (z-index 2147483000) so the legal bar is never covered.
+legal = None
+for path in ('hub/site/hub.css', 'factory/styles.css', 'hub/site/styles.css'):
+    m = re.search(r'\.legal-footer\s*\{[^}]*?z-index:\s*(\d+)', read(path))
+    if m:
+        legal = int(m.group(1))
+        break
+ok(legal is not None, 'legal footer z-index is declared')
+if legal is not None:
+    ok(legal >= 2147483000, 'legal footer is at or above the recorded bar (%d >= 2147483000)' % legal)
+    for path in ('hub/site/hub.css', 'factory/styles.css', 'shell/v1.2.12/styles.css'):
+        css = read(path)
+        rules = re.findall(r'html body \.name-prompt\s*\{\s*z-index:\s*(\d+)\s*;?\s*\}', css)
+        ok(bool(rules) and int(rules[-1]) < legal, '%s .name-prompt z-index %s is below the legal bar %d' % (path, rules[-1] if rules else '-', legal))
+
 sys.exit(1 if fails else 0)

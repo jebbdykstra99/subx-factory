@@ -55,7 +55,7 @@ sd = open(os.path.join(ROOT, 'tools', 'shell_drift.py')).read()
 ok("'factory-discover.js'" in re.search(r'^SHELL_FILES = .*$', sd, re.M).group(0), 'shell_drift SHELL_FILES lists factory-discover.js')
 
 core = rd('factory', 'factory.js')
-ok(len(core) == 254932 and hashlib.sha256(core).hexdigest() == '158234498149f86390e9210d50f0225b054ad86fae88b8ebae941b0c511db1d5', 'factory.js is the Hybrid pill build (254932 B, sha256 15823449; was 254995 B, 92f1f39d)')
+ok(len(core) == 254989 and hashlib.sha256(core).hexdigest() == '541e5ef91c232d2bc9dcbb064aa82490dd4df636f5ab038e8717a9698638e1ae', 'factory.js is the signup display-name fix (254989 B, sha256 541e5ef9; reserved-name check, closure _pn)')
 ok(core == rd('shell', 'v1.2.12', 'factory.js'), 'shell/v1.2.12/factory.js is byte-identical to factory/factory.js')
 ok(rd('factory', 'factory-rail.js') == rd('shell', 'v1.2.12', 'factory-rail.js') and hashlib.sha256(rd('factory', 'factory-rail.js')).hexdigest() == '6bc26e77f6f616db1aed6ce8b64d5b59f54f90ab48531ac0464e804f5cbd64f0', 'factory-rail.js is untouched')
 ok(rd('factory', 'styles.css') == rd('shell', 'v1.2.12', 'styles.css'), 'shell/v1.2.12/styles.css is byte-identical to factory/styles.css')
