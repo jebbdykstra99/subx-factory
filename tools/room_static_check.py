@@ -35,12 +35,74 @@ DASH_RE = re.compile(r'[\u2012\u2013\u2014\u2015]')
 DASH_ENTITY_RE = re.compile(r'&(?:[nN][dD]ash|[mM][dD]ash);|&#(?:8210|8211|8212|8213|x201[2-5X]|X201[2-5]);', re.I)
 GROK_WORD_RE = re.compile(r'(?<![A-Za-z0-9])Grok(?![A-Za-z0-9])')
 EMAIL_RE = re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
-# Phone numbers in public copy are checked structurally: nothing is stored about any private
-# number. Any phone number fails unless it is on the allowlist (digits, 10-digit national form).
-# Formatted numbers (+1 650 ..., (650) ..., 650.xxx.xxxx, 650-xxx-xxxx) and tel: links are caught in
-# every scanned text file; bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and Markdown only
-# (CSS and JS carry z-index, hash and size constants).
-PHONE_ALLOWLIST = {'6505395005'}
+# Phone numbers in public copy fail unless they are on PHONE_ALLOWLIST
+# (10-digit national form). Each entry is public and auditable: digits, a
+# non-empty label, and an https source URL. Nothing about any private number
+# is stored. Formatted numbers and tel: links are caught in every scanned text
+# file; bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and
+# Markdown only (CSS and JS carry z-index, hash and size constants).
+# 6505395005 is the SubX public contact. The other entries are third-party
+# public-resource numbers that are page content, not SubX contacts (NCMEC
+# CyberTipline on report pages, and 311chat city service lines). Remove an
+# entry to block it.
+PHONE_ALLOWLIST = {
+    '6505395005': {
+        'label': 'SubX public contact (Google Voice)',
+        'source': 'https://subx.it/about',
+    },
+    '8008435678': {
+        'label': 'NCMEC CyberTipline (1-800-THE-LOST)',
+        'source': 'https://www.missingkids.org/gethelpnow/cybertipline',
+    },
+    '4087773200': {
+        'label': 'Cupertino 311',
+        'source': 'https://www.cupertino.gov/Residents/Cupertino-311',
+    },
+    '7209131311': {
+        'label': 'Denver 311 (from outside the city)',
+        'source': 'https://www.denvergov.org/311',
+    },
+    '6503306600': {
+        'label': 'ACT Menlo Park',
+        'source': 'https://www.menlopark.gov/Services/ACT-Menlo-Park',
+    },
+    '6509036300': {
+        'label': 'Ask Mountain View',
+        'source': 'https://www.mountainview.gov/our-city/departments/information-technology/ask-mountain-view',
+    },
+    '6503292100': {
+        'label': 'Palo Alto 311',
+        'source': 'https://www.paloalto.gov/Residents/Services/Report-an-Issue/Palo-Alto-311',
+    },
+    '6022627844': {
+        'label': 'Phoenix 311',
+        'source': 'https://www.phoenix.gov/cityclerk/public-records/311',
+    },
+    '6507807000': {
+        'label': 'Redwood City myRWC',
+        'source': 'https://www.redwoodcity.org/myrwc',
+    },
+    '4157012311': {
+        'label': 'SF 311 (from outside the city)',
+        'source': 'https://sf311.org/',
+    },
+    '4085353500': {
+        'label': 'San Jose 311',
+        'source': 'https://311.sanjoseca.gov/',
+    },
+    '4086153080': {
+        'label': 'MySantaClara',
+        'source': 'https://www.santaclaraca.gov/services/make-a-service-request',
+    },
+    '2066842489': {
+        'label': 'Seattle Customer Service Bureau',
+        'source': 'https://www.seattle.gov/customer-service-bureau',
+    },
+    '4087307500': {
+        'label': 'MySunnyvale',
+        'source': 'https://www.sunnyvale.ca.gov/city-services/online-services/mysunnyvale',
+    },
+}
 _SEP = r'[\s.\-\u2011\u2013]'
 PHONE_RE = re.compile(
     r'(?<![\w.])(?:\+?1' + _SEP + r'?)?(?:\(([2-9]\d{2})\)|([2-9]\d{2}))' + _SEP + r'?\d{3}' + _SEP + r'\d{4}(?![\w])')
@@ -48,24 +110,6 @@ PHONE_PLUS_RE = re.compile(r'(?<![\w.])\+1' + _SEP + r'?\(?[2-9]\d{2}\)?' + _SEP
 PHONE_TEL_RE = re.compile(r'tel:\s*\+?[\d\-\s.()]+', re.I)
 PHONE_BARE_RE = re.compile(r'(?<![\w.\-:=#/])1?[2-9]\d{2}[2-9]\d{2}\d{4}(?![\w\-.])')
 PHONE_BARE_EXT = {'.html', '.txt', '.xml', '.json', '.md'}
-# Third-party public-resource numbers that are page content, not SubX contacts (the child-safety
-# CyberTipline on report pages and city 311 service lines in 311chat). sha256 of the 10 digits.
-# This is not a contact allowlist for SubX or anyone's private number; remove an entry to block it.
-PUBLIC_RESOURCE_PHONE_HASHES = {
-    '0e203055cda5321ad87316dcfe51d101b8ec758212cdba540f88c6116ba7a230',
-    '14401add4307023f250611677c2a3ab79af006cd8faed5fde21ac93b7a837f2f',
-    '2833f54f509f08a483a2c2b2be7c974e7f9cc209c7094f5def383649e1184a25',
-    '2a1ba1ea860b6f22b3ad50d2b579d2aa4bc3d3cf785edeca50697812bc9438e0',
-    '40209c0889dadcbadcbce5e02bacd68e116deedee3b884d89600d9c79c780c57',
-    '6506e3add07cd1e30b96f74f79be31eca2560131d2e3fd3778834835ecb8656d',
-    '71889bccc3b97f6eccc40811a9fa60615e80ec033dbbd0e7cc879f260784ad59',
-    '7af774d231d41f2177ec58c291336a4842ae96788b5d9505c056ae08f7e76719',
-    '911787e0be9e2e751173966708fd5e143b76dc65a1fe19c61c9673746ae35641',
-    'c8b7516ba01bdd9ae402cbf7dd9354dde0cebad649680dcc9fd12831c41cb37e',
-    'e701c611afe131365ecce6d0518bfd25fbdb16b6ed465f6cb9f9f058e5f92d12',
-    'f1760f366fab6d64fd475b15fed43b9a23ece70b5843ed554a4c027e4f63ad1d',
-    'f25c5443a97c23904e631a04fbf6be161078d1eb03291e790f02b2afed740601',
-}
 
 
 def phone_numbers(line: str, suffix: str):
@@ -82,6 +126,7 @@ def phone_numbers(line: str, suffix: str):
             d = d[1:]
         if len(d) == 10:
             yield d
+
 DENVER_RE = re.compile(r'\bDenver\b.{0,40}\b(?:CO|Colorado)\b|\b(?:CO|Colorado)\b.{0,40}\bDenver\b|\b802\d{2}\b', re.I)
 NOINDEX_META_RE = re.compile(r'<meta\b[^>]*\brobots\b[^>]*>', re.I)
 PREVIEW_WORD_RE = re.compile(r'\bPreview\b')
@@ -784,7 +829,7 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                 elif digest in START_ONLY_EMAIL_HASHES and not is_start_path(room, p):
                     err('pii', '%s:%d: operator email is only allowed on /start' % (rname, i))
             for digits in phone_numbers(line, p.suffix):
-                if digits in PHONE_ALLOWLIST or sha256_text(digits) in PUBLIC_RESOURCE_PHONE_HASHES:
+                if digits in PHONE_ALLOWLIST:
                     continue
                 err('pii', '%s:%d: phone number is not on the allowlist' % (rname, i))
             if DENVER_RE.search(line):

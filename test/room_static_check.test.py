@@ -160,6 +160,38 @@ def has_stale(findings, substr=None):
     return False
 
 
+
+# Deny-check only: sha256 of digit forms that must never appear on the phone
+# allowlist. This is not a stored contact; values are not in this file.
+FORBIDDEN_DIGIT_HASHES = {
+    'a581f7cd3985be994e0e03db59c7877728c75bf0d0e741e6ccf2fe490a486d7f',
+    'db2eb141f529992d56d16434db65f96cc89ffb654ea367d9024054d49ba56803',
+}
+
+
+# ---- phone allowlist structure (no room fixture) ----
+ok(isinstance(RSC.PHONE_ALLOWLIST, dict) and len(RSC.PHONE_ALLOWLIST) > 0,
+   'PHONE_ALLOWLIST is a non-empty dict')
+ok(not hasattr(RSC, 'PUBLIC_RESOURCE_PHONE_HASHES'),
+   'PUBLIC_RESOURCE_PHONE_HASHES was replaced by the plaintext allowlist')
+ok('6505395005' in RSC.PHONE_ALLOWLIST
+   and (RSC.PHONE_ALLOWLIST['6505395005'] or {}).get('label') == 'SubX public contact (Google Voice)',
+   'SubX public contact is on the allowlist with the required label')
+for digits, rec in RSC.PHONE_ALLOWLIST.items():
+    ok(isinstance(digits, str) and digits.isdigit() and len(digits) == 10,
+       'every allowlist key is a 10-digit national number')
+    ok(isinstance(rec, dict), 'every allowlist entry is a record')
+    label = rec.get('label') if isinstance(rec, dict) else ''
+    source = rec.get('source') if isinstance(rec, dict) else ''
+    ok(isinstance(label, str) and bool(label.strip()),
+       'every allowlisted entry has a non-empty label')
+    ok(isinstance(source, str) and source.startswith('https://'),
+       'every allowlisted entry has an https source URL')
+    ok(RSC.sha256_text(digits) not in FORBIDDEN_DIGIT_HASHES
+       and RSC.sha256_text('1' + digits) not in FORBIDDEN_DIGIT_HASHES,
+       'allowlist does not contain a forbidden private number')
+
+
 td = tempfile.mkdtemp(prefix='room-static-check-')
 try:
     # ---- good room ----
