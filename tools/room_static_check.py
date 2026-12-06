@@ -7,8 +7,8 @@ room checkout.
 
 Checks: HTML structure and internal links; sitemap coverage and robots Allow
 for lifted rooms; site.json schema (redditCrosspost must be false); typography
-(no en/em dashes, no word Grok) in public copy; private-contact hashes (values
-never printed); noindex/banner vs expect_indexable; factory.js byte budget via
+(no en/em dashes, no word Grok) in public copy; private-contact checks (email
+hashes, and a phone allowlist; values never printed); noindex/banner vs expect_indexable; factory.js byte budget via
 tools/check_budget.sh; FACTORY.lock sha256 vs the room tree and vs this
 factory release (STALE is a warning unless --fail-on-stale).
 """
@@ -35,7 +35,53 @@ DASH_RE = re.compile(r'[\u2012\u2013\u2014\u2015]')
 DASH_ENTITY_RE = re.compile(r'&(?:[nN][dD]ash|[mM][dD]ash);|&#(?:8210|8211|8212|8213|x201[2-5X]|X201[2-5]);', re.I)
 GROK_WORD_RE = re.compile(r'(?<![A-Za-z0-9])Grok(?![A-Za-z0-9])')
 EMAIL_RE = re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
-PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.\-]*)?(?:\(?\d{3}\)?[\s.\-]*)\d{3}[\s.\-]*\d{4}(?!\d)')
+# Phone numbers in public copy are checked structurally: nothing is stored about any private
+# number. Any phone number fails unless it is on the allowlist (digits, 10-digit national form).
+# Formatted numbers (+1 650 ..., (650) ..., 650.xxx.xxxx, 650-xxx-xxxx) and tel: links are caught in
+# every scanned text file; bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and Markdown only
+# (CSS and JS carry z-index, hash and size constants).
+PHONE_ALLOWLIST = {'6505395005'}
+_SEP = r'[\s.\-\u2011\u2013]'
+PHONE_RE = re.compile(
+    r'(?<![\w.])(?:\+?1' + _SEP + r'?)?(?:\(([2-9]\d{2})\)|([2-9]\d{2}))' + _SEP + r'?\d{3}' + _SEP + r'\d{4}(?![\w])')
+PHONE_PLUS_RE = re.compile(r'(?<![\w.])\+1' + _SEP + r'?\(?[2-9]\d{2}\)?' + _SEP + r'?\d{3}' + _SEP + r'?\d{4}(?!\d)')
+PHONE_TEL_RE = re.compile(r'tel:\s*\+?[\d\-\s.()]+', re.I)
+PHONE_BARE_RE = re.compile(r'(?<![\w.\-:=#/])1?[2-9]\d{2}[2-9]\d{2}\d{4}(?![\w\-.])')
+PHONE_BARE_EXT = {'.html', '.txt', '.xml', '.json', '.md'}
+# Third-party public-resource numbers that are page content, not SubX contacts (the child-safety
+# CyberTipline on report pages and city 311 service lines in 311chat). sha256 of the 10 digits.
+# This is not a contact allowlist for SubX or anyone's private number; remove an entry to block it.
+PUBLIC_RESOURCE_PHONE_HASHES = {
+    '0e203055cda5321ad87316dcfe51d101b8ec758212cdba540f88c6116ba7a230',
+    '14401add4307023f250611677c2a3ab79af006cd8faed5fde21ac93b7a837f2f',
+    '2833f54f509f08a483a2c2b2be7c974e7f9cc209c7094f5def383649e1184a25',
+    '2a1ba1ea860b6f22b3ad50d2b579d2aa4bc3d3cf785edeca50697812bc9438e0',
+    '40209c0889dadcbadcbce5e02bacd68e116deedee3b884d89600d9c79c780c57',
+    '6506e3add07cd1e30b96f74f79be31eca2560131d2e3fd3778834835ecb8656d',
+    '71889bccc3b97f6eccc40811a9fa60615e80ec033dbbd0e7cc879f260784ad59',
+    '7af774d231d41f2177ec58c291336a4842ae96788b5d9505c056ae08f7e76719',
+    '911787e0be9e2e751173966708fd5e143b76dc65a1fe19c61c9673746ae35641',
+    'c8b7516ba01bdd9ae402cbf7dd9354dde0cebad649680dcc9fd12831c41cb37e',
+    'e701c611afe131365ecce6d0518bfd25fbdb16b6ed465f6cb9f9f058e5f92d12',
+    'f1760f366fab6d64fd475b15fed43b9a23ece70b5843ed554a4c027e4f63ad1d',
+    'f25c5443a97c23904e631a04fbf6be161078d1eb03291e790f02b2afed740601',
+}
+
+
+def phone_numbers(line: str, suffix: str):
+    """Yield 10-digit national forms of every phone-like number on a line (no values leave this function)."""
+    found = []
+    for rx in (PHONE_RE, PHONE_PLUS_RE, PHONE_TEL_RE):
+        for m in rx.finditer(line):
+            found.append(m.group(0))
+    if suffix.lower() in PHONE_BARE_EXT:
+        found.extend(m.group(0) for m in PHONE_BARE_RE.finditer(line))
+    for raw in found:
+        d = re.sub(r'\D', '', raw)
+        if len(d) == 11 and d.startswith('1'):
+            d = d[1:]
+        if len(d) == 10:
+            yield d
 DENVER_RE = re.compile(r'\bDenver\b.{0,40}\b(?:CO|Colorado)\b|\b(?:CO|Colorado)\b.{0,40}\bDenver\b|\b802\d{2}\b', re.I)
 NOINDEX_META_RE = re.compile(r'<meta\b[^>]*\brobots\b[^>]*>', re.I)
 PREVIEW_WORD_RE = re.compile(r'\bPreview\b')
@@ -51,10 +97,6 @@ PRIVATE_EMAIL_HASHES = {
 # Operator mailbox allowed only on start.html / /start (hash only; value is never printed).
 START_ONLY_EMAIL_HASHES = {
     '35105d77a479aace5aa5f2d685ee60fa64b813016b6f1668d762e4d680ef5b80',
-}
-PRIVATE_PHONE_HASHES = {
-    'a581f7cd3985be994e0e03db59c7877728c75bf0d0e741e6ccf2fe490a486d7f',
-    'db2eb141f529992d56d16434db65f96cc89ffb654ea367d9024054d49ba56803',
 }
 
 DEFAULT_BUDGET = 255000
@@ -741,13 +783,10 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
                     err('pii', '%s:%d: private email' % (rname, i))
                 elif digest in START_ONLY_EMAIL_HASHES and not is_start_path(room, p):
                     err('pii', '%s:%d: operator email is only allowed on /start' % (rname, i))
-            for m in PHONE_RE.finditer(line):
-                digits = re.sub(r'\D', '', m.group(0))
-                forms = {digits}
-                if len(digits) == 11 and digits.startswith('1'):
-                    forms.add(digits[1:])
-                if any(sha256_text(d) in PRIVATE_PHONE_HASHES for d in forms):
-                    err('pii', '%s:%d: private phone' % (rname, i))
+            for digits in phone_numbers(line, p.suffix):
+                if digits in PHONE_ALLOWLIST or sha256_text(digits) in PUBLIC_RESOURCE_PHONE_HASHES:
+                    continue
+                err('pii', '%s:%d: phone number is not on the allowlist' % (rname, i))
             if DENVER_RE.search(line):
                 err('pii', '%s:%d: Denver address pattern' % (rname, i))
 

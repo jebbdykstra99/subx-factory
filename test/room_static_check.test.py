@@ -216,11 +216,8 @@ try:
 
     # ---- PII via canary hashes (no real contacts in this file) ----
     saved_email = set(RSC.PRIVATE_EMAIL_HASHES)
-    saved_phone = set(RSC.PRIVATE_PHONE_HASHES)
     canary_email = 'canary@example.invalid'
-    canary_phone = '9995550100'
     RSC.PRIVATE_EMAIL_HASHES = set(saved_email) | {RSC.sha256_text(canary_email)}
-    RSC.PRIVATE_PHONE_HASHES = set(saved_phone) | {RSC.sha256_text(canary_phone)}
     try:
         pdir = os.path.join(td, 'pii-email')
         shutil.copytree(room, pdir)
@@ -234,13 +231,35 @@ try:
         ok(all(canary_email not in f.msg for f in findings),
            'PII finding does not include the email value')
 
-        pdir2 = os.path.join(td, 'pii-phone')
-        shutil.copytree(room, pdir2)
-        with open(os.path.join(pdir2, 'llms.txt'), 'a', encoding='utf-8') as f:
-            f.write('call 999-555-0100\n')
-        rc, findings = run(pdir2)
-        ok(rc == 1 and has_error(findings, 'pii', 'private phone'),
-           'canary phone is reported as private phone')
+        # Phone numbers are checked structurally: only the allowlisted number passes.
+        def phone_case(name, text, suffix_file='llms.txt'):
+            d = os.path.join(td, name)
+            shutil.copytree(room, d)
+            with open(os.path.join(d, suffix_file), 'a', encoding='utf-8') as f:
+                f.write(text + '\n')
+            return run(d)
+
+        rc, findings = phone_case('pii-phone', 'call 212-555-0142')
+        ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
+           'a non-allowlisted phone (fictional 555-01xx) fails the check')
+        ok(all('555' not in f.msg for f in findings), 'phone finding does not include the number')
+        rc, findings = phone_case('pii-phone-paren', 'call (212) 555-0143 today')
+        ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
+           'parenthesized non-allowlisted phone fails')
+        rc, findings = phone_case('pii-phone-tel', '<a href="tel:+12125550144">call</a>', 'about.html')
+        ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
+           'tel: link to a non-allowlisted phone fails')
+        rc, findings = phone_case('pii-phone-bare', 'call 2125550145 now')
+        ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
+           'bare 10-digit non-allowlisted phone fails in text files')
+        for i, good in enumerate(['+1-650-539-5005', '(650) 539-5005', '650.539.5005', '16505395005', '6505395005',
+                                  '+1 650 539 5005']):
+            rc, findings = phone_case('phone-ok-%d' % i, 'Phone: ' + good)
+            ok(not has_error(findings, 'pii', 'phone number'), 'allowlisted phone passes as written: ' + good)
+        rc, findings = phone_case('phone-ok-tel', '<a href="tel:+16505395005">call</a>', 'about.html')
+        ok(not has_error(findings, 'pii', 'phone number'), 'allowlisted tel: link passes')
+        rc, findings = phone_case('phone-ok-zindex', '<p style="z-index:2147483000">x</p>', 'about.html')
+        ok(not has_error(findings, 'pii', 'phone number'), 'z-index constants are not mistaken for phones')
 
         pdir3 = os.path.join(td, 'pii-denver')
         shutil.copytree(room, pdir3)
@@ -253,7 +272,6 @@ try:
            'Denver, CO ZIP pattern fails the PII check')
     finally:
         RSC.PRIVATE_EMAIL_HASHES = saved_email
-        RSC.PRIVATE_PHONE_HASHES = saved_phone
 
     # ---- missing sitemap entry ----
     sdir = os.path.join(td, 'sitemap')
