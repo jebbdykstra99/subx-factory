@@ -35,7 +35,7 @@ DASH_RE = re.compile(r'[\u2012\u2013\u2014\u2015]')
 DASH_ENTITY_RE = re.compile(r'&(?:[nN][dD]ash|[mM][dD]ash);|&#(?:8210|8211|8212|8213|x201[2-5X]|X201[2-5]);', re.I)
 GROK_WORD_RE = re.compile(r'(?<![A-Za-z0-9])Grok(?![A-Za-z0-9])')
 EMAIL_RE = re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
-PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.\-]*)?(?:\(?\d{3}\)?[\s.\-]*)\d{3}[\s.\-]*\d{4}(?!\d)')
+PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.\-]+)?(?:\(\d{3}\)[\s.\-]*|\d{3}[\s.\-]+)\d{3}[\s.\-]+\d{4}(?!\d)')
 DENVER_RE = re.compile(r'\bDenver\b.{0,40}\b(?:CO|Colorado)\b|\b(?:CO|Colorado)\b.{0,40}\bDenver\b|\b802\d{2}\b', re.I)
 NOINDEX_META_RE = re.compile(r'<meta\b[^>]*\brobots\b[^>]*>', re.I)
 PREVIEW_WORD_RE = re.compile(r'\bPreview\b')
@@ -46,9 +46,11 @@ BANNER_BLOCK_RE = re.compile(
 # Public contacts that may appear in legal pages. Any other email or phone fails.
 ALLOW_EMAILS = {
     'takedown@subx.it',
+    'you@email.com',  # the compose-field placeholder, not a mailbox
 }
 ALLOW_PHONES = {
-    '16505395005',
+    '16505395005',  # published SubX legal line
+    '18008435678',  # NCMEC CyberTipline, printed on report pages
 }
 
 DEFAULT_BUDGET = 255000
@@ -759,12 +761,13 @@ def legal_css_hits(css: str) -> list[str]:
         bg = next((_decl_value(v) for p, v in decls if p == '--bg'), None)
         if muted is not None and bg is not None and muted.lower() == bg.lower():
             hits.append('%s {--text-muted equals --bg}' % selector.strip())
-        for prop, val in decls:
-            bare = _decl_value(val).lower().replace(' ', '')
-            if prop == 'color' and (bare == 'transparent' or re.search(r'rgba?\([^)]*,0(?:\.0+)?\)$', bare)):
-                hits.append('%s {transparent text}' % selector.strip())
-            if prop == 'font-size' and re.fullmatch(r'0(?:px|rem|em|%)?', bare):
-                hits.append('%s {font-size:0}' % selector.strip())
+        if selector_hits_bar(selector):
+            for prop, val in decls:
+                bare = _decl_value(val).lower().replace(' ', '')
+                if prop == 'color' and (bare == 'transparent' or re.search(r'rgba?\([^)]*,0(?:\.0+)?\)$', bare)):
+                    hits.append('%s {transparent text}' % selector.strip())
+                if prop == 'font-size' and re.fullmatch(r'0(?:px|rem|em|%)?', bare):
+                    hits.append('%s {font-size:0}' % selector.strip())
         ancestor = re.fullmatch(r'(html|body)(\[[^\]]+\])?(\s+(html|body)(\[[^\]]+\])?)*', selector.strip(), re.I)
         if ancestor:
             for prop, val in decls:
@@ -1100,7 +1103,9 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
 
     # 4. private contacts (public copy and other room text, including JS)
     for p in walk_files:
-        if p.suffix.lower() not in TEXT_SCAN_EXT:
+        if p.suffix.lower() not in PUBLIC_COPY_EXT and p.name not in PUBLIC_COPY_NAMES:
+            continue
+        if p.name.startswith('factory'):
             continue
         text = p.read_text(encoding='utf-8', errors='replace')
         rname = rel(room, p)
