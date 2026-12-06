@@ -1128,3 +1128,9 @@ html[data-theme="dark"] .hub-status-live {
 :root .main p a:not([class]) {
   color: var(--accent-ink);
 }
+
+/* Display-name dialog (shell openDisplayNamePrompt) is injected on <body> with z-index:80 by factory.js.
+   The Profile/Chat/Notifications/Explore overlays sit at z-index:300, so tapping "Edit profile" opened the
+   dialog BEHIND the Profile page and nothing appeared to happen. Lift it above every overlay.
+   Specificity (html body) beats the shell's late-injected .name-prompt rule. */
+html body .name-prompt { z-index: 3800; }
