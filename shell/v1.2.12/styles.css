@@ -1757,3 +1757,7 @@ html[data-subx-shell] .subx-disc-legal-link:hover {
     padding-inline: 4px;
   }
 }
+
+/* Display-name dialog (openDisplayNamePrompt) is injected on <body> at z-index:80 by factory.js, below the
+   z-index:300 Profile/Chat/Notifications/Explore overlays, so "Edit profile" opened it out of sight. */
+html body .name-prompt { z-index: 3800; }
