@@ -29,22 +29,28 @@ service firebase.storage {
       return uploadsAllowed(siteId);
     }
 
+    // EMAIL VERIFY GATE (2026-12-06, draft, NOT published): uploads and deletes need a verified email
+    // or a Google sign-in, matching emailVerified() in the Firestore rules.
+    function emailVerified() {
+      return request.auth != null && (request.auth.token.email_verified == true
+        || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com');
+    }
+
     match /posts/{siteId}/{uid}/{allPaths=**} {
       allow read: if true;
-      allow create, update: if request.auth != null
-        && request.auth.token.email_verified == true
+      allow create, update: if emailVerified()
         && request.auth.uid == uid
         && uploadSiteId(siteId)
         && request.resource.contentType.matches('image/.*')
         && request.resource.size < 5 * 1024 * 1024;
-      allow delete: if request.auth != null
+      allow delete: if emailVerified()
         && request.auth.uid == uid
         && factorySiteId(siteId);
     }
 
     match /stories/{siteId}/{userId}/{fileName} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create, update: if emailVerified()
         && request.auth.uid == userId
         && uploadSiteId(siteId)
         && request.resource.size < 8 * 1024 * 1024
@@ -53,7 +59,7 @@ service firebase.storage {
           || request.resource.contentType == 'video/mp4'
           || request.resource.contentType == 'video/webm'
         );
-      allow delete: if request.auth != null
+      allow delete: if emailVerified()
         && request.auth.uid == userId
         && factorySiteId(siteId);
     }

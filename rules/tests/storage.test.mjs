@@ -53,6 +53,13 @@ for (const a of ALIASES) {
 await t("hub id 'subx' upload denied", assertFails(up(st('u1'), 'posts/subx/u1/1.jpg', 100, 'image/png')));
 await t('public read of a post image ok', assertSucceeds(env.unauthenticatedContext().storage().ref('posts/27chat/u1/1.jpg').getMetadata()));
 await t('own file delete ok', assertSucceeds(st('u1').ref('posts/27chat/u1/1.jpg').delete()));
+if (!BASELINE) {
+  // EMAIL VERIFY GATE (rules_unverified_write_denied): stories and deletes need a verified email or Google too.
+  await t('verify gate: unverified story upload denied', assertFails(up(st('u6', false), 'stories/samochat/u6/s1.mp4', 100, 'video/mp4')));
+  await t('verify gate: verified story upload ok', assertSucceeds(up(st('u7'), 'stories/samochat/u7/s1.mp4', 100, 'video/mp4')));
+  await t('verify gate: Google sign-in post image ok', assertSucceeds(up(env.authenticatedContext('u8', { firebase: { sign_in_provider: 'google.com' } }).storage(), 'posts/27chat/u8/1.jpg', 100, 'image/png')));
+  await t('verify gate: unverified own file delete denied', assertFails(st('u7', false).ref('stories/samochat/u7/s1.mp4').delete()));
+}
 
 if (!BASELINE) {
   // Allowlist behavior (proposed only): fail closed on a missing or disabled doc.

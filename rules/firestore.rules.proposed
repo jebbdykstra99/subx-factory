@@ -18,11 +18,15 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null;
     }
+    // EMAIL VERIFY GATE (2026-12-06, draft, NOT published): every client write needs a verified email,
+    // or a Google sign-in (Google has verified the address). Unverified email/password accounts can read only.
+    // Test: rules/tests/verify-gate.test.mjs (check rules_unverified_write_denied).
     function emailVerified() {
-      return signedIn() && request.auth.token.email_verified == true;
+      return signedIn() && (request.auth.token.email_verified == true
+        || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com');
     }
     function isAdmin() {
-      return signedIn() && request.auth.uid == 'o774wL9hUVSi19EkDCgLqQomP8i2';
+      return emailVerified() && request.auth.uid == 'o774wL9hUVSi19EkDCgLqQomP8i2';
     }
     // GROWTH CONSOLE (2026-10-22): authorType is 'human' or 'steward'; only the admin may write 'steward'.
     // Omitted is still allowed (rooms on factory <= v1.2.0 do not send it).
@@ -323,7 +327,7 @@ service cloud.firestore {
         && notSuspended()                                      // GPCHAT LIFT R2
         && postThrottled(request.resource.data.siteId);        // PREVIEW-LIFT GUARD
       // PREVIEW-LIFT GUARD: admin takedown from the app (was author-only).
-      allow delete: if isAdmin() || (signedIn()
+      allow delete: if isAdmin() || (emailVerified()
         && resource.data.authorUid == request.auth.uid);
       allow update: if emailVerified() && notKilled(resource.data.siteId) && (
         onlyReplyCountBump()
@@ -341,7 +345,7 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow list: if isAdmin();
-      allow create, update: if signedIn()
+      allow create, update: if emailVerified()
         && request.auth.uid == uid
         && request.resource.data.keys().hasAll(['siteId'])
         && factorySite(request.resource.data)
@@ -356,7 +360,7 @@ service cloud.firestore {
           && request.resource.data.blockerUid == uid
           && request.resource.data.targetUid == targetUid
           && factorySite(request.resource.data);
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
       }
       match /following/{targetUid} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -368,7 +372,7 @@ service cloud.firestore {
           && factorySite(request.resource.data)
           && (!request.resource.data.keys().hasAny(['followerUid']) || request.resource.data.followerUid == uid)
           && request.resource.data.targetUid == targetUid;
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
       }
       match /mutes/{targetUid} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -378,7 +382,7 @@ service cloud.firestore {
           && factorySite(request.resource.data)
           && request.resource.data.muterUid == uid
           && request.resource.data.targetUid == targetUid;
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
       }
       match /bookmarks/{postId} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -387,7 +391,7 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.postId == postId
           && factorySite(request.resource.data);
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
       }
       match /hidden/{postId} {
         allow read: if signedIn() && request.auth.uid == uid;
@@ -396,14 +400,14 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.postId == postId
           && factorySite(request.resource.data);
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
       }
       // In-app notifications inbox (Chat stretch / Notifs MVP)
       match /notifications/{notifId} {
         allow read: if signedIn() && request.auth.uid == uid;
-        allow update: if signedIn() && request.auth.uid == uid
+        allow update: if emailVerified() && request.auth.uid == uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
-        allow delete: if signedIn() && request.auth.uid == uid;
+        allow delete: if emailVerified() && request.auth.uid == uid;
         allow create: if emailVerified()
           && request.resource.data.toUid == uid
           && request.resource.data.fromUid == request.auth.uid
@@ -511,7 +515,7 @@ service cloud.firestore {
           && request.resource.data.nav == true
           && request.resource.data.parent == null
           && request.resource.data.kind == 'user';
-        allow update, delete: if signedIn()
+        allow update, delete: if emailVerified()
           && request.auth.uid == uid
           && resource.data.ownerUid == uid;
       }
@@ -537,7 +541,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
           && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.siteId == 'upsetchat';
         allow update: if false;
-        allow delete: if signedIn()
+        allow delete: if emailVerified()
           && siteId == 'upsetchat'
           && request.auth.uid == resource.data.uid;
       }
@@ -593,13 +597,13 @@ service cloud.firestore {
         return after.diff(before).affectedKeys();
       }
       allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid
+      allow create: if emailVerified() && request.auth.uid == uid
         && rlKeysOk(request.resource.data)
         && request.resource.data.keys().hasAny(['lastPostAt', 'lastMsgAt', 'lastHideAt'])
         && (!request.resource.data.keys().hasAny(['lastPostAt']) || postBump({}, request.resource.data))
         && (!request.resource.data.keys().hasAny(['lastMsgAt']) || msgBump({}, request.resource.data))
         && (!request.resource.data.keys().hasAny(['lastHideAt']) || hideBump({}, request.resource.data));
-      allow update: if signedIn() && request.auth.uid == uid
+      allow update: if emailVerified() && request.auth.uid == uid
         && rlKeysOk(request.resource.data)
         && (
           (changed(resource.data, request.resource.data).hasOnly(['lastPostAt', 'day', 'dayCount', 'burstStart', 'burstCount'])
@@ -633,7 +637,7 @@ service cloud.firestore {
         && authorTypeOk(request.resource.data);                 // GROWTH CONSOLE
       allow update: if false;
       allow delete: if isAdmin()
-        || (signedIn() && resource.data.authorUid == request.auth.uid);
+        || (emailVerified() && resource.data.authorUid == request.auth.uid);
     }
 
     // Factory-wide DMs (was gpchat-only in subx-og), block-aware
