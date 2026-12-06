@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,17 @@ ok('factory/tools/room_ci_gate.py' in wf, 'room CI runs the factory gate')
 ok('room/.github/scripts' not in wf, 'room CI does not run a PR-editable gate script')
 ok('MIN_FACTORY_SHA' in wf, 'room CI rejects a factory checkout older than the minimum SHA')
 ok('legal-bar-render.test.js' in wf, 'room CI runs the legal bar render check')
+ok('args+=(--pull-request --base "$BASE_PATH")' in wf,
+   'room workflow passes --pull-request and --base on pull_request events')
+ok('if [ "${IS_PR:-}" = "true" ]; then' in wf,
+   'those flags are added only when the job is a pull_request')
+
+ci = open(os.path.join(ROOT, '.github', 'workflows', 'ci.yml'), encoding='utf-8').read()
+ok('fetch-depth: 0' in ci, 'factory CI check job fetches full history for the minimum SHA test')
+ok('\n      - run: npm ci --no-audit --no-fund\n' in ci, 'factory CI root install uses npm ci')
+uses = re.findall(r'uses:\s*(\S+)', ci)
+ok(uses and all(re.search(r'@[0-9a-f]{40}$', u.split('#')[0].strip()) for u in uses),
+   'every factory CI action is pinned to a 40-char SHA (%s)' % uses)
 
 rules = open(os.path.join(ROOT, 'RULES.md'), encoding='utf-8').read()
 ok('fixed legal bar has 0 tab stops' in rules, 'RULES.md bars tab stops on the legal bar while a dialog is open')
