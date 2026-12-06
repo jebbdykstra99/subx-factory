@@ -1047,8 +1047,7 @@
   function showAuthUnavailable() {
     composeErr('Sign-in is unavailable right now. Please reload.');
   }
-  var signinApi = null;
-  var signinP = null;
+  var signinApi=null,signinP=null,_pn='';
   function loadSigninModule() {
     if (signinApi) return Promise.resolve(signinApi);
     if (signinP) return signinP;
@@ -1069,7 +1068,7 @@
         composeErr: composeErr,
         isLiveUser: isLiveUser,
         closeAuth: closeAuth,
-        setAuthOpenWhenReady: function(v) { authOpenWhenReady = !!v; }
+        setPendingName:function(n){_pn=n||''},setAuthOpenWhenReady:function(v){authOpenWhenReady=!!v}
       };
       var s = document.createElement('script');
       s.src = FACTORY_SRC ? FACTORY_SRC.replace(/factory\.js(\?[^#]*)?(#.*)?$/i, 'factory-signin.js$1$2') : 'factory-signin.js';
@@ -1635,8 +1634,7 @@
     if (!user) return;
     var draft = peekCompose();
     var shouldLand = consumeAuthLand();
-    var idn = memberIdentity(user, window.__subxPendingName);
-    window.__subxPendingName = '';
+    var p=_pn;_pn='';var idn=memberIdentity(user,nameOk(p)?p:'');
     currentUser = {
       uid: user.uid,
       name: idn.name,

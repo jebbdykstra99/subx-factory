@@ -341,22 +341,36 @@ head, mid, tail = t[:nf_s], t[nf_s:nf_e], t[nf_e:]
 t = re.sub(r'\n\n', '\n', head) + mid + re.sub(r'\n\n', '\n', tail)
 p.write_text(t)
 APPLY_CAT
-  # Email sign-up: applyFbUser uses the typed display name stashed on
-  # window.__subxPendingName by factory-signin.js before createUser. Otherwise
-  # onAuthStateChanged races ahead, mints Fan NNNN, and persistMintedName wins.
-  python3 -c '
-import pathlib, sys
-p = pathlib.Path("factory.js")
+  # Email sign-up: stash the typed name in closure _pn (via host.setPendingName).
+  # applyFbUser reads it, clears it immediately, and passes it to memberIdentity
+  # only if nameOk(pend) is true, else Fan NNNN. A window global would skip that
+  # check and could be set by any script.
+  python3 - << 'PATCH_PENDING_NAME'
+from pathlib import Path
+p = Path("factory.js")
 t = p.read_text()
-old = "    var idn = memberIdentity(user);"
-new = "    var idn = memberIdentity(user, window.__subxPendingName);\n    window.__subxPendingName = " + chr(39) + chr(39) + ";"
-if new in t:
-    pass
-elif old in t:
-    p.write_text(t.replace(old, new, 1))
-else:
-    sys.exit("rebuild: applyFbUser memberIdentity(user) did not match; cannot keep pending display name")
-'
+reps = [
+    (
+        "  var signinApi = null;\n  var signinP = null;\n",
+        "  var signinApi=null,signinP=null,_pn='';\n",
+    ),
+    (
+        "        setAuthOpenWhenReady: function(v) { authOpenWhenReady = !!v; }\n",
+        "        setPendingName:function(n){_pn=n||''},setAuthOpenWhenReady:function(v){authOpenWhenReady=!!v}\n",
+    ),
+    (
+        "    var idn = memberIdentity(user);\n",
+        "    var p=_pn;_pn='';var idn=memberIdentity(user,nameOk(p)?p:'');\n",
+    ),
+]
+for old, new in reps:
+    if new in t:
+        continue
+    if old not in t:
+        raise SystemExit("rebuild: pending-name patch did not match: %r" % old[:60])
+    t = t.replace(old, new, 1)
+p.write_text(t)
+PATCH_PENDING_NAME
   local f
   for f in "${OUT[@]}"; do node --check "$f"; done
   if [ "$mode" = check ]; then

@@ -1,8 +1,8 @@
 {
   "version": "v1.2.12",
   "factory.js": {
-    "sha256": "f97dc467fea3e86d4a8221efd1e8046cbfb33444d63cf848768bb984f1a8b56b",
-    "bytes": 254993
+    "sha256": "541e5ef91c232d2bc9dcbb064aa82490dd4df636f5ab038e8717a9698638e1ae",
+    "bytes": 254989
   },
   "sources": {
     "template": "build/sources/template_factory_660144d1886e.js (T0 pin, nest-feed query edited in place)",
