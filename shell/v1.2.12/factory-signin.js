@@ -567,7 +567,7 @@
       err.textContent = '';
       host.markAuthLand();
       fbAuth.createUserWithEmailAndPassword(email, pw).then(function (cred) {
-        cred.user.sendEmailVerification().catch(function () {});
+        if (!isVerifiedUser(cred.user)) return holdUntilVerified(cred.user, name);  // EMAIL VERIFY GATE
         return host.ensurePublicProfile(cred.user, name, {
           createdAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(function () {
@@ -584,6 +584,148 @@
     });
   }
 
+  // ===== EMAIL VERIFY GATE (2026-12-06) =====
+  // The rules deny every write until the email is verified (or the sign-in is Google). So an unverified
+  // email/password account reserves no profile or handle: the typed name waits in this browser and is
+  // written after verification. Resend is client-throttled to 3 per hour. The verify link only returns
+  // to subx.it or a room origin (VERIFY_HOSTS); any other page sends no continueUrl.
+  var VERIFY_HOSTS = ['subx.it', '27chat.com', '311chat.com', '415chat.com', '808chat.com', 'airlineschat.com',
+    'amachat.com', 'atmchat.com', 'bartchat.com', 'behindtheblackwall.com', 'boozechat.com', 'boyfriendchat.com',
+    'buffetchat.com', 'buffettchat.com', 'ciachat.com', 'cobrachat.com', 'faachat.com', 'gaichat.com', 'gpchat.com',
+    'popechat.com', 'recruitchat.com', 'samochat.com', 'upsetchat.com'];
+  var VERIFY_SENDS_KEY = 'subx.verifySends';
+  var VERIFY_MAX = 3;
+  var VERIFY_WINDOW_MS = 60 * 60 * 1000;
+  var PENDING_NAME_KEY = 'subx.pendingName.';
+  function isVerifiedUser(user) {
+    if (!user) return false;
+    if (user.emailVerified) return true;
+    return (user.providerData || []).some(function (p) { return p && p.providerId === 'google.com'; });
+  }
+  function verifyContinueSettings(loc) {
+    loc = loc || window.location;
+    var h = String(loc.hostname || '').toLowerCase().replace(/^www\./, '');
+    if (loc.protocol !== 'https:' || VERIFY_HOSTS.indexOf(h) === -1) return null;
+    return { url: 'https://' + loc.hostname + '/', handleCodeInApp: false };
+  }
+  function recentSends(now) {
+    var list = [];
+    try { list = JSON.parse(storageGet(localStorage, VERIFY_SENDS_KEY) || '[]'); } catch (e) { list = []; }
+    if (!Array.isArray(list)) list = [];
+    return list.filter(function (t) { return typeof t === 'number' && now - t >= 0 && now - t < VERIFY_WINDOW_MS; });
+  }
+  function sendVerify(user) {
+    var now = Date.now();
+    var sends = recentSends(now);
+    if (!user || typeof user.sendEmailVerification !== 'function') return Promise.reject(new Error('unavailable'));
+    if (sends.length >= VERIFY_MAX) return Promise.reject(Object.assign(new Error('throttled'), { code: 'subx/verify-throttled' }));
+    sends.push(now);
+    storageSet(localStorage, VERIFY_SENDS_KEY, JSON.stringify(sends));
+    var acs = verifyContinueSettings();
+    return acs ? user.sendEmailVerification(acs) : user.sendEmailVerification();
+  }
+  function resendVerify() {
+    var u = host.fbAuth && host.fbAuth.currentUser;
+    return sendVerify(u).then(function () { setVerifyNote('Sent. Check your inbox and spam folder.'); }, function (e) {
+      var c = (e && e.code) || '';
+      setVerifyNote(c === 'subx/verify-throttled' || c === 'auth/too-many-requests'
+        ? 'You can resend up to 3 times an hour. Try again later.' : 'Could not send. Try again.');
+    });
+  }
+  function holdUntilVerified(user, name) {
+    if (name) {
+      storageSet(localStorage, PENDING_NAME_KEY + user.uid, name);
+      if (typeof user.updateProfile === 'function') user.updateProfile({ displayName: name }).catch(function () {});
+    }
+    return sendVerify(user).catch(function () {}).then(function () {
+      showVerifyBanner(user);
+      host.composeErr('Account created. Check your email to verify it before you post.');
+    });
+  }
+  function ensureVerifyCss() {
+    if (document.getElementById('verify-banner-css')) return;
+    var st = document.createElement('style');
+    st.id = 'verify-banner-css';
+    st.textContent = '.verify-banner{margin:0.75rem 1rem;padding:0.85rem 1rem;border:1px solid var(--border,#cfd9de);' +
+      'border-radius:12px;background:var(--card,#fff);color:var(--text,#0f1419);font-size:15px;line-height:1.5;}' +
+      '.verify-banner[hidden]{display:none!important;}.verify-banner p{margin:0 0 0.5rem;}' +
+      '.verify-banner-actions{display:flex;flex-wrap:wrap;gap:0.5rem;}' +
+      '.verify-banner button{min-height:44px;min-width:44px;padding:0.4rem 1rem;border-radius:9999px;font:inherit;font-weight:700;' +
+      'cursor:pointer;background:transparent;color:var(--text,#0f1419);border:1px solid var(--text-muted,#536471);}' +
+      '.verify-banner button:focus-visible{outline:3px solid #1d9bf0;outline-offset:2px;}' +
+      '.verify-banner-note{min-height:1.5em;margin:0.5rem 0 0;color:var(--text,#0f1419);font-size:14px;}';
+    (document.head || document.documentElement).appendChild(st);
+  }
+  function setVerifyNote(msg) {
+    var n = document.getElementById('verify-banner-note');
+    if (n) n.textContent = msg;
+  }
+  function showVerifyBanner(user) {
+    ensureVerifyCss();
+    var el = document.getElementById('verify-banner');
+    if (!el) {
+      el = document.createElement('section');
+      el.id = 'verify-banner';
+      el.className = 'verify-banner';
+      el.setAttribute('aria-labelledby', 'verify-banner-title');
+      el.innerHTML = '<p id="verify-banner-title"><strong>Check your email</strong></p>' +
+        '<p>We sent a link to <span id="verify-banner-email"></span>. Until you verify it, you can read but not post, ' +
+        'follow, message, or set up your profile.</p>' +
+        '<div class="verify-banner-actions"><button type="button" id="verify-banner-done">I verified my email</button>' +
+        '<button type="button" id="verify-banner-resend">Resend email</button></div>' +
+        '<p class="verify-banner-note" id="verify-banner-note" role="status" aria-live="polite"></p>';
+      var anchor = document.getElementById('thoughts-compose-wrap');
+      if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(el, anchor);
+      else (document.querySelector('main') || document.body).insertBefore(el, (document.querySelector('main') || document.body).firstChild);
+      document.getElementById('verify-banner-resend').addEventListener('click', function () { resendVerify(); });
+      document.getElementById('verify-banner-done').addEventListener('click', function () { confirmVerified(); });
+    }
+    var em = document.getElementById('verify-banner-email');
+    if (em) em.textContent = (user && user.email) || 'your email';
+    el.hidden = false;
+  }
+  function hideVerifyBanner() {
+    var el = document.getElementById('verify-banner');
+    if (el) el.hidden = true;
+  }
+  function confirmVerified() {
+    var u = host.fbAuth && host.fbAuth.currentUser;
+    if (!u || typeof u.reload !== 'function') return Promise.resolve(false);
+    return u.reload().then(function () {
+      u = host.fbAuth.currentUser;
+      if (!isVerifiedUser(u)) { setVerifyNote('Not verified yet. Open the link in the email, then try again.'); return false; }
+      return u.getIdToken(true).then(function () {
+        var key = PENDING_NAME_KEY + u.uid;
+        var name = storageGet(localStorage, key) || '';
+        return host.ensurePublicProfile(u, name, { createdAt: firebase.firestore.FieldValue.serverTimestamp() }).then(function () {
+          storageDel(localStorage, key);
+          hideVerifyBanner();
+          window.location.reload();
+          return true;
+        });
+      });
+    }).catch(function () { setVerifyNote('Could not check right now. Try again.'); return false; });
+  }
+  function watchVerify(tries) {
+    var fbAuth = host.fbAuth;
+    if (!fbAuth) {
+      if ((tries || 0) < 120) setTimeout(function () { watchVerify((tries || 0) + 1); }, 500);
+      return;
+    }
+    if (typeof fbAuth.onAuthStateChanged !== 'function') return;
+    fbAuth.onAuthStateChanged(function (user) {
+      if (user && !user.isAnonymous && !isVerifiedUser(user)) showVerifyBanner(user);
+      else hideVerifyBanner();
+    });
+  }
+  if (typeof window !== 'undefined' && window.__subxVerifyTest) {
+    window.__subxVerifyTest.api = { verifyContinueSettings: verifyContinueSettings, sendVerify: sendVerify,
+      isVerifiedUser: isVerifiedUser, VERIFY_HOSTS: VERIFY_HOSTS };
+  } else {
+    watchVerify(0);
+  }
+  // ===== END EMAIL VERIFY GATE =====
+
   host._installed = true;
   host.install({
     ensureJoinAuthLayout: ensureJoinAuthLayout,
@@ -592,6 +734,8 @@
     onEmailLogin: onEmailLogin,
     onRegister: onRegister,
     onGoogleClick: onGoogleClick,
-    handleRedirectResult: handleRedirectResult
+    handleRedirectResult: handleRedirectResult,
+    resendVerify: resendVerify,
+    confirmVerified: confirmVerified
   });
 })();

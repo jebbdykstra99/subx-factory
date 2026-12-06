@@ -26,6 +26,8 @@ jobs:
       - run: node test/md.test.js
       - run: node test/featured.test.js
       - run: node test/hero-scrim.test.js
+      - name: Email verify gate, client half (continueUrl allowlist == rooms.json, resend throttle)
+        run: node test/verify-gate.test.js && node --check tools/count_verified_accounts.mjs && node --check tools/delete_unverified_accounts.mjs
       - name: Hybrid (WHOMARK Human + AI) pill vs AI steward pill
         run: node test/hybrid-badge.test.js
       - run: python3 test/stamp_optins.test.py
@@ -97,3 +99,12 @@ jobs:
       - name: Proposed Storage rules (cross-service allowlist read)
         working-directory: rules/tests
         run: npm run test:storage
+      - name: rules_unverified_write_denied (hub sign-in file, DM toggle OFF)
+        working-directory: rules/tests
+        run: npm run test:verify
+      - name: rules_unverified_write_denied (hub sign-in file, DM toggle ON)
+        working-directory: rules/tests
+        run: npm run test:verify:dm-on
+      - name: rules_unverified_write_denied (rooms file, firestore.rules.proposed)
+        working-directory: rules/tests
+        run: npm run test:verify:rooms
