@@ -2,9 +2,11 @@
 """Unit tests for tools/room_static_check.py. Fixtures live in a temp dir only."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -161,14 +163,6 @@ def has_stale(findings, substr=None):
 
 
 
-# Deny-check only: sha256 of digit forms that must never appear on the phone
-# allowlist. This is not a stored contact; values are not in this file.
-FORBIDDEN_DIGIT_HASHES = {
-    'a581f7cd3985be994e0e03db59c7877728c75bf0d0e741e6ccf2fe490a486d7f',
-    'db2eb141f529992d56d16434db65f96cc89ffb654ea367d9024054d49ba56803',
-}
-
-
 # ---- phone allowlist structure (no room fixture) ----
 ok(isinstance(RSC.PHONE_ALLOWLIST, dict) and len(RSC.PHONE_ALLOWLIST) > 0,
    'PHONE_ALLOWLIST is a non-empty dict')
@@ -187,10 +181,60 @@ for digits, rec in RSC.PHONE_ALLOWLIST.items():
        'every allowlisted entry has a non-empty label')
     ok(isinstance(source, str) and source.startswith('https://'),
        'every allowlisted entry has an https source URL')
-    ok(RSC.sha256_text(digits) not in FORBIDDEN_DIGIT_HASHES
-       and RSC.sha256_text('1' + digits) not in FORBIDDEN_DIGIT_HASHES,
-       'allowlist does not contain a forbidden private number')
 
+# A 10-digit phone hash is brute-forceable, so these two files must not store
+# 64-hex-character constants except inside the two existing email-hash sets
+# in tools/room_static_check.py. The email check itself is unchanged.
+HEX64_RE = re.compile(r'\b[0-9a-fA-F]{64}\b')
+EMAIL_HASH_SET_NAMES = ('PRIVATE_EMAIL_HASHES', 'START_ONLY_EMAIL_HASHES')
+
+
+def literal_set_spans(source, names):
+    """Character spans of top-level set literals assigned to the given names."""
+    tree = ast.parse(source)
+    lines = source.splitlines(keepends=True)
+
+    def pos(lineno, col):
+        return sum(len(line) for line in lines[:lineno - 1]) + col
+
+    spans = {}
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Set):
+            continue
+        if node.value.end_lineno is None or node.value.end_col_offset is None:
+            continue
+        for target in node.targets:
+            if isinstance(target, ast.Name) and target.id in names:
+                start = pos(node.value.lineno, node.value.col_offset)
+                end = pos(node.value.end_lineno, node.value.end_col_offset)
+                spans[target.id] = (start, end)
+    return spans
+
+
+def hex64_outside_allowed_sets(source, names):
+    """Yield 64-hex matches that do not lie inside the named set literals."""
+    spans = list(literal_set_spans(source, names).values())
+    for m in HEX64_RE.finditer(source):
+        if not any(start <= m.start() and m.end() <= end for start, end in spans):
+            yield m.start()
+
+
+checker_src = open(os.path.join(ROOT, 'tools/room_static_check.py'), encoding='utf-8').read()
+test_src = open(os.path.join(ROOT, 'test/room_static_check.test.py'), encoding='utf-8').read()
+email_spans = literal_set_spans(checker_src, EMAIL_HASH_SET_NAMES)
+ok(set(email_spans) == set(EMAIL_HASH_SET_NAMES),
+   'both existing email-hash set literals were found by name')
+ok(len(list(hex64_outside_allowed_sets(checker_src, EMAIL_HASH_SET_NAMES))) == 0,
+   'tools/room_static_check.py has no 64-hex constants outside the email-hash sets')
+ok(len(list(hex64_outside_allowed_sets(test_src, ()))) == 0,
+   'test/room_static_check.test.py contains no 64-hex-character constants')
+
+# Negative self-test: a 64-hex string built at runtime, so this file holds no literal,
+# placed outside the allowed sets, must be flagged.
+probe = '0' * 64
+injected = checker_src + '\nOTHER_HASHES = {\n    %r,\n}\n' % probe
+ok(len(list(hex64_outside_allowed_sets(injected, EMAIL_HASH_SET_NAMES))) == 1,
+   'a 64-hex string outside the allowed sets is flagged')
 
 td = tempfile.mkdtemp(prefix='room-static-check-')
 try:
