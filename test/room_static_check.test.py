@@ -344,7 +344,7 @@ for _name, _text, _sfx in [
         ('hash seed in js', 'var h = 2166136261;', '.js'),
         ('quoted constant in js', "t.indexOf('2147483000')", '.js'),
         ('bare in css', '.a{width:3035550142px}', '.css'),
-        ('sha256 hex with digit runs', 'sha256: ' + ('1234567890' * 3 + 'abcdef0123456789abcdef'), '.json'),
+        ('sha256 hex with digit runs', 'sha256: ' + ''.join(['23456', '78901', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcd']), '.json'),
         ('cik style id', 'CIK <code>0001067983</code> accession 0001067983-26-000012', '.html'),
         ('decimal coordinates', 'd="M12345,678.9012 345.6789"', '.svg'),
         ('url path', 'https://example.org/files/303/555/0142/doc.pdf', '.html'),
@@ -393,6 +393,50 @@ ok(sorted((k, v['label'], v['source']) for k, v in RSC.PHONE_ALLOWLIST.items()) 
    'PHONE_ALLOWLIST matches the pinned %d approved entries exactly' % len(ALLOWLIST_PIN))
 ok(len(ALLOWLIST_PIN) == 14, 'allowlist pin has 14 entries')
 
+
+# ---- Aegis re-key (head 2b8d8903): M1 JS/CSS bare runs, M2 file types, M3 split lines, lows ----
+M1_MATRIX = [
+    ('var x="..."', 'var x="2125550143";', '.js'),
+    ('phoneNumber=', 'phoneNumber=2125550143;', '.js'),
+    ('owner:', 'const o = {owner: 2125550143};', '.js'),
+    ('wa.me/', 'const u = "https://wa.me/2125550143";', '.js'),
+    ('callto:', 'const u = "callto:2125550143";', '.js'),
+    ('+1 run', 'const p = "+12125550143";', '.js'),
+    ('line comment', '// my cell is 2125550143', '.js'),
+    ('block comment', '/* 2125550143 */', '.js'),
+    ('second array element', 'const t = ["tel:6505395005", "2125550143"];', '.js'),
+    ('css content', 'a::after{content:"2125550143"}', '.css'),
+    ('css custom property', ':root{--x:2125550143}', '.css'),
+    ('mjs', 'export const n = 2125550143;', '.mjs'),
+]
+for _name, _text, _sfx in M1_MATRIX:
+    ok('2125550143' in flagged(_text, _sfx), 'M1 JS/CSS matrix: %s %s is flagged' % (_sfx, _name))
+for _name, _text, _sfx in [
+        ('z-index', '.a{z-index:2147483000}', '.css'),
+        ('hash seed', 'var h = 2166136261;', '.js'),
+        ('int32 max', 'const MAX = 2147483647;', '.js')]:
+    ok(not flagged(_text, _sfx), 'M1 guard keeps constant unflagged: %s' % _name)
+
+# L2: skip words only hide a bare run in code/data files, never in prose.
+for _text in ('phone length: 2125550143', 'call timeout=2125550143', 'Call bytes 2125550143'):
+    ok('2125550143' in flagged(_text, '.txt'), 'L2 prose is not hidden by a skip word: %s' % _text.split()[1])
+
+# L3: a hex string touching a number does not swallow it, but an exact-length digest stays masked.
+_hex = 'abcdef' * 6
+ok('2125550143' in flagged('2125550143' + _hex + 'ab', '.html'), 'L3 number followed by hex text is flagged')
+ok('2125550143' in flagged(_hex + 'ab' + '2125550143', '.html'), 'L3 hex text followed by number is flagged')
+
+# L5: CSS hex escapes are decoded in CSS files.
+ok('2125550143' in flagged('a::after{content:"\\32 \\31 \\32 -555-0143"}', '.css'), 'L5 CSS hex escapes decoded')
+ok('2125550143' in flagged('a::after{content:"\\32\\31\\32-555-0143"}', '.css'), 'L5 CSS hex escapes without spaces decoded')
+
+# L4: a > inside a quoted attribute does not break tag stripping.
+ok('2125550143' in flagged('212-<b class="a>b">555</b>-0143', '.html'), 'L4 tag with > in attribute does not hide number')
+
+# L1: header comment no longer says bare runs are skipped in CSS and JS.
+_hdr = open(os.path.join(ROOT, 'tools/room_static_check.py'), encoding='utf-8').read()
+ok('bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and' not in _hdr,
+   'L1 stale header comment about bare runs is gone')
 
 td = tempfile.mkdtemp(prefix='room-static-check-')
 try:
@@ -527,7 +571,8 @@ try:
     rc, findings = write_pii_file('contact', 'Reach us at (212) 5550145\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in an extensionless text file fails')
     rc, findings = write_pii_file('blob', b'\x00\x01\x02 212-555-0146 \x00\xff', binary=True)
-    ok(not has_error(findings, 'pii', PHONE_ERR), 'extensionless binary file is not scanned as text')
+    ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR),
+       'extensionless file with NUL bytes is still scanned (M2: NULs do not hide a number)')
     rc, findings = write_pii_file('page.htm', '<p>Call 212.555.0147</p>\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in a .htm file fails')
     for _label, _enc, _bom in [('utf16le-bom', 'utf-16-le', b'\xff\xfe'), ('utf16be-bom', 'utf-16-be', b'\xfe\xff'),
@@ -543,6 +588,42 @@ try:
     rc, findings = write_pii_file('notes2.html', '<p>2&#x31;2&nbsp;555&#8209;0150</p>\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'entity-encoded number in a .html file fails end to end')
     ok(all('212' not in f.msg and '555' not in f.msg for f in findings), 'findings never print the number')
+
+    # ---- M2: every non-binary file type is scanned; unreadable files fail loudly ----
+    for _name in ('a.mjs', 'a.jsonld', 'a.map', 'a.ts', 'a.php', 'a.xhtml', 'a.toml', 'a.py', 'a.rss'):
+        rc, findings = write_pii_file(_name, 'contact 212-555-0144\n')
+        ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'M2 fictional number in %s fails' % _name)
+    rc, findings = write_pii_file('pic.png', b'\x89PNG\r\n\x1a\n 212-555-0144 ', binary=True)
+    ok(not has_error(findings, 'pii', PHONE_ERR), 'M2 binary-extension file (.png) is not scanned')
+    rc, findings = write_pii_file('nul.txt', b'\x00contact 212-555-0145\x00\n', binary=True)
+    ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'M2 file with NUL bytes and no binary extension is scanned')
+    if os.geteuid() != 0:
+        write_pii_file.n += 1
+        _ud = os.path.join(td, 'pii-unreadable')
+        shutil.copytree(room, _ud)
+        _uf = os.path.join(_ud, 'secret.txt')
+        with open(_uf, 'w', encoding='utf-8') as f:
+            f.write('x\n')
+        os.chmod(_uf, 0)
+        try:
+            rc, findings = run(_ud)
+        finally:
+            os.chmod(_uf, 0o644)
+        ok(has_error(findings, 'pii', 'could not be read'), 'M2 unreadable file is reported as an error')
+
+    # ---- M3: numbers split across lines ----
+    for _name, _body in [
+            ('dash split', 'Call 212-555-\n0146 today\n'),
+            ('paren split', 'Call (212)\n555-0147\n'),
+            ('three lines', '212\n555\n0148\n'),
+            ('br split', '<p>212-<br>\n555-<br>\n0149</p>\n'),
+            ('u2028', 'Call 212-555-\u20280150 today\n')]:
+        rc, findings = write_pii_file('split-' + _name.replace(' ', '-') + '.html', _body)
+        _n = sum(1 for f in findings if f.level == 'error' and f.code == 'pii' and PHONE_ERR in f.msg)
+        ok(rc == 1 and _n >= 1, 'M3 split number is flagged: %s' % _name)
+    rc, findings = write_pii_file('split-dedupe.html', '<p>Call 212-555-0151 today</p>\n<p>next</p>\n<p>third</p>\n')
+    _n = sum(1 for f in findings if f.level == 'error' and f.code == 'pii' and PHONE_ERR in f.msg)
+    ok(_n == 1, 'M3 a number found on one line is reported once, not again by the window (got %d)' % _n)
 
     # ---- missing sitemap entry ----
     sdir = os.path.join(td, 'sitemap')

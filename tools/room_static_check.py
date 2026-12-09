@@ -40,9 +40,14 @@ EMAIL_RE = re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
 # Phone numbers in public copy fail unless they are on PHONE_ALLOWLIST
 # (10-digit national form). Each entry is public and auditable: digits, a
 # non-empty label, and an https source URL. Nothing about any private number
-# is stored. Formatted numbers and tel: links are caught in every scanned text
-# file; bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and
-# Markdown only (CSS and JS carry z-index, hash and size constants).
+# is stored. Every file except those with a binary extension is scanned, and a
+# NUL byte inside an otherwise text file does not hide anything; an unreadable
+# file is reported as an error. Each line and each 3-line joined window is
+# normalized first. Formatted numbers and tel: links are caught everywhere. A
+# bare 10 or 11 digit run is caught when it is US-shaped, in every file type
+# including JS and CSS, unless a skip word (z-index, size, seed and similar)
+# comes right before it in a code or data file (.css, .js and its variants,
+# .json, .map).
 # 6505395005 is the SubX public contact. The other entries are third-party
 # public-resource numbers that are page content, not SubX contacts (NCMEC
 # CyberTipline on report pages, and 311chat city service lines). Remove an
@@ -109,33 +114,55 @@ PHONE_ALLOWLIST = {
 # Every line is normalized first (HTML entities, \uXXXX and \xXX escapes, percent-encoding, NFKC,
 # non-ASCII digits, zero-width and soft-hyphen characters), then matched with a regex that is at
 # least as broad as the earlier PHONE_RE (optional +1, optional parentheses, any run of separators,
-# no word-boundary lookbehind, so tel303-..., _303-..., phone:3035550142 and extensions all match).
+# no word-boundary lookbehind, so telNNN-..., _NNN-..., phone:NNNNNNNNNN and extensions all match).
 # A second view with tags removed catches numbers split by markup. UTF-16 files are decoded by BOM.
-PII_SCAN_EXT = TEXT_SCAN_EXT | {'.htm', '.svg', '.webmanifest', '.yml', '.yaml', '.csv', '.vcf', '.ics'}
+# Binary extensions are never scanned; every other file is (M2).
+BINARY_EXT = {
+    '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp', '.tif', '.tiff', '.ico', '.icns', '.psd',
+    '.woff', '.woff2', '.ttf', '.otf', '.eot',
+    '.zip', '.gz', '.tgz', '.bz2', '.xz', '.7z', '.rar', '.tar', '.br',
+    '.mp3', '.mp4', '.m4a', '.m4v', '.mov', '.avi', '.webm', '.mkv', '.wav', '.ogg', '.ogv', '.flac', '.aac',
+    '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+    '.wasm', '.bin', '.exe', '.dll', '.so', '.dylib', '.class', '.jar', '.pyc', '.sqlite', '.db',
+}
 _PSEP = r'[\s.\-\u2010-\u2015\u2212\u00b7\u2022]*'
 # Digits must not continue a longer decimal or comma-grouped number (coordinates, 1,234.5678 and the like).
 _PEDGE_L = r'(?<!\d)(?<!\d[.,])'
 _PEDGE_R = r'(?!\d)(?![.,]\d)'
 PHONE_CAND_RE = re.compile(
     _PEDGE_L + r'(?:\+?1' + _PSEP + r')?(?:\(\s*\d{3}\s*\)|\d{3})' + _PSEP + r'\d{3}' + _PSEP + r'\d{4}' + _PEDGE_R)
-# Slash-separated numbers (303/555/0142) only in the exact 3/3/4 shape, so URLs, paths and dates do not match.
+# Slash-separated numbers (NNN/NNN/NNNN) only in the exact 3/3/4 shape, so URLs, paths and dates do not match.
 PHONE_SLASH_RE = re.compile(r'(?<![\w/.])(?:\+?1[ /])?\(?\d{3}\)?/\d{3}/\d{4}(?![\w/])')
 # A bare run of digits must also look like a NANP number (area code and exchange start 2-9, after an
 # optional 1), so ten-digit IDs such as SEC CIKs and accession numbers do not match.
 _BARE_NANP_RE = re.compile(r'\+?1?[2-9]\d{2}[2-9]\d{6}')
 _ZERO_WIDTH_RE = re.compile('[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f'
                             '\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]')
+_CSS_ESC_RE = re.compile(r'\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\n\r\f])?')
 _UNICODE_ESC_RE = re.compile(r'\\{1,2}u\{([0-9a-fA-F]{1,6})\}|\\{1,2}u([0-9a-fA-F]{4})|\\{1,2}x([0-9a-fA-F]{2})')
-_TAG_RE = re.compile(r'<[^<>]*>')
+_TAG_RE = re.compile(r'<(?:[^<>"\']|"[^"]*"|\'[^\']*\')*>')
+# A 32+ hex token is masked only when it contains a hex letter, and a leading or trailing US-shaped
+# 10/11-digit run of the token is kept, so a phone number touching the token is not swallowed (L3).
 _HEX_TOKEN_RE = re.compile(r'(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])')
 _NONPHONE_CTX_RE = re.compile(r'(?:z-?index|etag|bytes|size|width|height|length|seed|timeout|offset)\W{0,8}(?:W/\W{0,3})?$', re.I)
+_ASSIGN_CTX_RE = re.compile(r'=[\s(\-]*$')
+_ZINDEX_CTX_RE = re.compile(r'z-?index\W{0,6}$', re.I)
 _PHONE_CTX_RE = re.compile(r'(?:tel|sms|phone|mobile|cell|fax|whatsapp|call|contact)\W{0,8}$', re.I)
-# Bare 10 or 11 digit runs are checked in text-like files. CSS and JS carry sizes, hash seeds and
-# z-index constants, so there a bare run counts only right after tel:, sms:, phone, call and similar.
-_BARE_STRICT_EXT = {'.js', '.css'}
+# Skip words (z-index, size, seed ...) right before a bare run mark it as a constant, only in code/data files.
+_SKIPWORD_EXT = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.json', '.jsonld', '.map'}
 
 
-def _unescape_once(s: str) -> str:
+def _u_css(m):
+    try:
+        code = int(m.group(1), 16)
+    except ValueError:
+        return m.group(0)
+    if code == 0 or code > 0x10FFFF:
+        return m.group(0)
+    return chr(code)
+
+
+def _unescape_once(s: str, suffix_css: bool = False) -> str:
     if '&' in s:
         s = html.unescape(s)
     if '\\' in s:
@@ -146,15 +173,17 @@ def _unescape_once(s: str) -> str:
             except (ValueError, OverflowError):
                 return m.group(0)
         s = _UNICODE_ESC_RE.sub(_u, s)
+        if suffix_css:
+            s = _CSS_ESC_RE.sub(_u_css, s)
     if '%' in s:
         s = unquote(s)
     return s
 
 
-def normalize_phone_text(s: str) -> str:
+def normalize_phone_text(s: str, suffix_css: bool = False) -> str:
     """Return a line with encodings undone and look-alike digits and invisible characters folded."""
     for _ in range(3):
-        t = _unescape_once(s)
+        t = _unescape_once(s, suffix_css)
         if t == s:
             break
         s = t
@@ -189,10 +218,45 @@ def looks_like_text(b: bytes) -> bool:
     return b'\x00' not in head
 
 
+_DIGEST_LENS = {32, 40, 64, 96, 128}  # md5, sha1, sha256, sha384, sha512 hex lengths
+_CODE_EXT = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.py', '.sh', '.rb', '.go', '.java'}
+_CSS_EXT = {'.css', '.scss'}
+# Programming constants that are bare 10-digit runs: 2^31-1, 2^31, 2^32-2, 2^32-1, legal-bar z-index
+# values, the FNV-1a 32-bit offset basis, and the decimal form of 192.168.1.1. Code files only.
+_CODE_CONSTANTS = {str(v) for v in (
+    2 ** 31 - 1, 2 ** 31, 2 ** 32 - 2, 2 ** 32 - 1, 2 ** 32,   # integer limits
+    0x7FFFFD78, 0x7FFFFD79,                                      # legal-bar z-index values
+    0x811C9DC5,                                                  # FNV-1a 32-bit offset basis
+    (192 << 24) | (168 << 16) | (1 << 8) | 1,                    # 192.168.1.1 as one decimal number
+)}
+_CODE_CONSTANTS |= {''.join(str(i % 10) for i in range(1, n + 1)) for n in (10, 11)}  # ascending digit runs
+
+
+
+def _mask_hex(m):
+    """Mask a 32+ hex token that contains a hex letter, keeping a leading or trailing US-shaped 10/11-digit
+    run when the token is not exactly a digest length (L3)."""
+    tok = m.group(0)
+    if not re.search(r'[a-fA-F]', tok):
+        return tok
+    if len(tok) in _DIGEST_LENS:
+        return 'X' * len(tok)
+    head = tail = 0
+    for n in (11, 10):
+        if len(tok) > n and tok[:n].isdigit() and _BARE_NANP_RE.fullmatch(tok[:n]):
+            head = n
+            break
+    for n in (11, 10):
+        if len(tok) - head > n and tok[-n:].isdigit() and _BARE_NANP_RE.fullmatch(tok[-n:]):
+            tail = n
+            break
+    return tok[:head] + 'X' * (len(tok) - head - tail) + tok[len(tok) - tail:]
+
+
 def phone_numbers(line: str, suffix: str):
     """Yield 10-digit national forms of every phone-like number on a line (no values leave this function)."""
     suffix = suffix.lower()
-    norm = normalize_phone_text(line)
+    norm = normalize_phone_text(line, suffix in _CSS_EXT)
     views = [norm]
     if '<' in norm:
         stripped = _TAG_RE.sub('', norm)
@@ -200,21 +264,34 @@ def phone_numbers(line: str, suffix: str):
             views.append(stripped)
     seen = set()
     for view in views:
-        view = _HEX_TOKEN_RE.sub(lambda m: 'X' * len(m.group(0)), view)
+        view = _HEX_TOKEN_RE.sub(_mask_hex, view)
         matches = list(PHONE_CAND_RE.finditer(view)) + list(PHONE_SLASH_RE.finditer(view))
         for m in matches:
             raw = m.group(0)
             d = re.sub(r'\D', '', raw)
+            full_digits = d
             if len(d) == 11 and d.startswith('1'):
                 d = d[1:]
             if len(d) != 10:
                 continue
             if re.fullmatch(r'\+?\d+', raw):  # bare digit run
                 before = view[max(0, m.start() - 24):m.start()]
-                if _NONPHONE_CTX_RE.search(before) or not _BARE_NANP_RE.fullmatch(raw):
+                if not _BARE_NANP_RE.fullmatch(raw):
                     continue
-                if suffix in _BARE_STRICT_EXT and not _PHONE_CTX_RE.search(before):
+                # Skip words apply only in code/data files (L2); a phone word in the same lookback wins.
+                if ((_ZINDEX_CTX_RE.search(before) or
+                        (suffix in _SKIPWORD_EXT and _NONPHONE_CTX_RE.search(before)))
+                        and not _PHONE_CTX_RE.search(before)):
                     continue
+            if suffix in _CODE_EXT and (d in _CODE_CONSTANTS or full_digits in _CODE_CONSTANTS) and re.fullmatch(r'\+?\d+', raw):
+                continue
+            # A decimal literal (one digit, a dot, 10 fraction digits) inside an arithmetic expression
+            # or assignment, e.g. colour-matrix coefficients. Code files only.
+            if (suffix in _CODE_EXT and re.fullmatch(r'\d\.\d{10}', raw)
+                    and (_ASSIGN_CTX_RE.search(view[max(0, m.start() - 16):m.start()])
+                         or re.match(r'\s*[-+*/]\s', view[m.end():m.end() + 4]))):
+                continue
+
             if d not in seen:
                 seen.add(d)
                 yield d
@@ -900,7 +977,11 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             continue
         if p.name == 'styles.css':
             continue
-        text = p.read_text(encoding='utf-8', errors='replace')
+        try:
+            text = p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            err('pii', '%s: file could not be read, so it was not scanned for private contacts' % rel(room, p))
+            continue
         rname = rel(room, p)
         for i, line in enumerate(text.splitlines(), 1):
             if DASH_RE.search(line) or DASH_ENTITY_RE.search(line):
@@ -911,29 +992,48 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
     # 4. private contacts (public copy and other room text, including JS)
     for p in walk_files:
         suffix = p.suffix.lower()
-        if suffix not in PII_SCAN_EXT and suffix != '':
+        if suffix in BINARY_EXT:
             continue
+        rname = rel(room, p)
         try:
             raw_bytes = p.read_bytes()
         except OSError:
+            err('pii', '%s: file could not be read, so it was not scanned for private contacts' % rname)
             continue
-        if suffix == '' and not looks_like_text(raw_bytes):
-            continue
-        text = decode_scan_bytes(raw_bytes)
-        rname = rel(room, p)
-        for i, line in enumerate(text.splitlines(), 1):
+        text = decode_scan_bytes(raw_bytes).replace('\x00', '')
+        # Lines split on \n and \r only, so U+2028, \x0b and similar stay inside a line as separators.
+        lines = re.split(r'\r\n|\r|\n', text)
+        seen_at = []  # per line: set of non-allowlisted phone digits found on that line alone
+        for i, line in enumerate(lines, 1):
             for em in EMAIL_RE.findall(line):
                 digest = sha256_text(em.lower())
                 if digest in PRIVATE_EMAIL_HASHES:
                     err('pii', '%s:%d: private email' % (rname, i))
                 elif digest in START_ONLY_EMAIL_HASHES and not is_start_path(room, p):
                     err('pii', '%s:%d: operator email is only allowed on /start' % (rname, i))
+            here = set()
             for digits in phone_numbers(line, p.suffix):
                 if digits in PHONE_ALLOWLIST:
                     continue
+                here.add(digits)
                 err('pii', '%s:%d: phone number is not on the allowlist' % (rname, i))
+            seen_at.append(here)
             if DENVER_RE.search(line):
                 err('pii', '%s:%d: Denver address pattern' % (rname, i))
+        # 4b. numbers split across up to 3 adjacent lines (M3). A hit already reported on one of the
+        # window's own lines is not reported again.
+        reported = set()
+        for i in range(len(lines) - 1):
+            window = ' '.join(lines[i:i + 3])
+            own = set().union(*seen_at[i:i + 3])
+            for digits in phone_numbers(window, p.suffix):
+                if digits in PHONE_ALLOWLIST or digits in own:
+                    continue
+                # Overlapping windows (start i-1, i-2) see the same split number; report it once.
+                if any((i - k, digits) in reported for k in (1, 2)):
+                    continue
+                reported.add((i, digits))
+                err('pii', '%s:%d: phone number is not on the allowlist (split across lines)' % (rname, i + 1))
 
     # 5. noindex / banner
     if expect_indexable:
