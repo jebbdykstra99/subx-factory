@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -103,29 +105,120 @@ PHONE_ALLOWLIST = {
         'source': 'https://www.sunnyvale.ca.gov/city-services/online-services/mysunnyvale',
     },
 }
-_SEP = r'[\s.\-\u2011\u2013]'
-PHONE_RE = re.compile(
-    r'(?<![\w.])(?:\+?1' + _SEP + r'?)?(?:\(([2-9]\d{2})\)|([2-9]\d{2}))' + _SEP + r'?\d{3}' + _SEP + r'\d{4}(?![\w])')
-PHONE_PLUS_RE = re.compile(r'(?<![\w.])\+1' + _SEP + r'?\(?[2-9]\d{2}\)?' + _SEP + r'?\d{3}' + _SEP + r'?\d{4}(?!\d)')
-PHONE_TEL_RE = re.compile(r'tel:\s*\+?[\d\-\s.()]+', re.I)
-PHONE_BARE_RE = re.compile(r'(?<![\w.\-:=#/])1?[2-9]\d{2}[2-9]\d{2}\d{4}(?![\w\-.])')
-PHONE_BARE_EXT = {'.html', '.txt', '.xml', '.json', '.md'}
+# --- phone detection -------------------------------------------------------
+# Every line is normalized first (HTML entities, \uXXXX and \xXX escapes, percent-encoding, NFKC,
+# non-ASCII digits, zero-width and soft-hyphen characters), then matched with a regex that is at
+# least as broad as the earlier PHONE_RE (optional +1, optional parentheses, any run of separators,
+# no word-boundary lookbehind, so tel303-..., _303-..., phone:3035550142 and extensions all match).
+# A second view with tags removed catches numbers split by markup. UTF-16 files are decoded by BOM.
+PII_SCAN_EXT = TEXT_SCAN_EXT | {'.htm', '.svg', '.webmanifest', '.yml', '.yaml', '.csv', '.vcf', '.ics'}
+_PSEP = r'[\s.\-\u2010-\u2015\u2212\u00b7\u2022]*'
+# Digits must not continue a longer decimal or comma-grouped number (coordinates, 1,234.5678 and the like).
+_PEDGE_L = r'(?<!\d)(?<!\d[.,])'
+_PEDGE_R = r'(?!\d)(?![.,]\d)'
+PHONE_CAND_RE = re.compile(
+    _PEDGE_L + r'(?:\+?1' + _PSEP + r')?(?:\(\s*\d{3}\s*\)|\d{3})' + _PSEP + r'\d{3}' + _PSEP + r'\d{4}' + _PEDGE_R)
+# Slash-separated numbers (303/555/0142) only in the exact 3/3/4 shape, so URLs, paths and dates do not match.
+PHONE_SLASH_RE = re.compile(r'(?<![\w/.])(?:\+?1[ /])?\(?\d{3}\)?/\d{3}/\d{4}(?![\w/])')
+# A bare run of digits must also look like a NANP number (area code and exchange start 2-9, after an
+# optional 1), so ten-digit IDs such as SEC CIKs and accession numbers do not match.
+_BARE_NANP_RE = re.compile(r'\+?1?[2-9]\d{2}[2-9]\d{6}')
+_ZERO_WIDTH_RE = re.compile('[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f'
+                            '\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]')
+_UNICODE_ESC_RE = re.compile(r'\\{1,2}u\{([0-9a-fA-F]{1,6})\}|\\{1,2}u([0-9a-fA-F]{4})|\\{1,2}x([0-9a-fA-F]{2})')
+_TAG_RE = re.compile(r'<[^<>]*>')
+_HEX_TOKEN_RE = re.compile(r'(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])')
+_NONPHONE_CTX_RE = re.compile(r'(?:z-?index|etag|bytes|size|width|height|length|seed|timeout|offset)\W{0,8}(?:W/\W{0,3})?$', re.I)
+_PHONE_CTX_RE = re.compile(r'(?:tel|sms|phone|mobile|cell|fax|whatsapp|call|contact)\W{0,8}$', re.I)
+# Bare 10 or 11 digit runs are checked in text-like files. CSS and JS carry sizes, hash seeds and
+# z-index constants, so there a bare run counts only right after tel:, sms:, phone, call and similar.
+_BARE_STRICT_EXT = {'.js', '.css'}
+
+
+def _unescape_once(s: str) -> str:
+    if '&' in s:
+        s = html.unescape(s)
+    if '\\' in s:
+        def _u(m):
+            code = m.group(1) or m.group(2) or m.group(3)
+            try:
+                return chr(int(code, 16))
+            except (ValueError, OverflowError):
+                return m.group(0)
+        s = _UNICODE_ESC_RE.sub(_u, s)
+    if '%' in s:
+        s = unquote(s)
+    return s
+
+
+def normalize_phone_text(s: str) -> str:
+    """Return a line with encodings undone and look-alike digits and invisible characters folded."""
+    for _ in range(3):
+        t = _unescape_once(s)
+        if t == s:
+            break
+        s = t
+    s = _ZERO_WIDTH_RE.sub('', s)
+    s = unicodedata.normalize('NFKC', s)
+    s = _ZERO_WIDTH_RE.sub('', s)
+    return ''.join(str(unicodedata.digit(c)) if c.isdigit() and not c.isascii() else c for c in s)
+
+
+def decode_scan_bytes(b: bytes) -> str:
+    """Decode file bytes for scanning: BOM aware, and UTF-16 without a BOM is detected by NUL bytes."""
+    if b.startswith((b'\xff\xfe\x00\x00', b'\x00\x00\xfe\xff')):
+        return b.decode('utf-32', errors='replace')
+    if b.startswith((b'\xff\xfe', b'\xfe\xff')):
+        return b.decode('utf-16', errors='replace')
+    if b.startswith(b'\xef\xbb\xbf'):
+        return b[3:].decode('utf-8', errors='replace')
+    head = b[:4096]
+    if len(head) >= 4 and head.count(b'\x00') * 4 >= len(head):
+        even = head[0::2].count(b'\x00')
+        odd = head[1::2].count(b'\x00')
+        return b.decode('utf-16-be' if even > odd else 'utf-16-le', errors='replace')
+    return b.decode('utf-8', errors='replace')
+
+
+def looks_like_text(b: bytes) -> bool:
+    if b.startswith((b'\xff\xfe', b'\xfe\xff', b'\xef\xbb\xbf')):
+        return True
+    head = b[:4096]
+    if head.count(b'\x00') * 4 >= len(head) > 3:
+        return True
+    return b'\x00' not in head
 
 
 def phone_numbers(line: str, suffix: str):
     """Yield 10-digit national forms of every phone-like number on a line (no values leave this function)."""
-    found = []
-    for rx in (PHONE_RE, PHONE_PLUS_RE, PHONE_TEL_RE):
-        for m in rx.finditer(line):
-            found.append(m.group(0))
-    if suffix.lower() in PHONE_BARE_EXT:
-        found.extend(m.group(0) for m in PHONE_BARE_RE.finditer(line))
-    for raw in found:
-        d = re.sub(r'\D', '', raw)
-        if len(d) == 11 and d.startswith('1'):
-            d = d[1:]
-        if len(d) == 10:
-            yield d
+    suffix = suffix.lower()
+    norm = normalize_phone_text(line)
+    views = [norm]
+    if '<' in norm:
+        stripped = _TAG_RE.sub('', norm)
+        if stripped != norm:
+            views.append(stripped)
+    seen = set()
+    for view in views:
+        view = _HEX_TOKEN_RE.sub(lambda m: 'X' * len(m.group(0)), view)
+        matches = list(PHONE_CAND_RE.finditer(view)) + list(PHONE_SLASH_RE.finditer(view))
+        for m in matches:
+            raw = m.group(0)
+            d = re.sub(r'\D', '', raw)
+            if len(d) == 11 and d.startswith('1'):
+                d = d[1:]
+            if len(d) != 10:
+                continue
+            if re.fullmatch(r'\+?\d+', raw):  # bare digit run
+                before = view[max(0, m.start() - 24):m.start()]
+                if _NONPHONE_CTX_RE.search(before) or not _BARE_NANP_RE.fullmatch(raw):
+                    continue
+                if suffix in _BARE_STRICT_EXT and not _PHONE_CTX_RE.search(before):
+                    continue
+            if d not in seen:
+                seen.add(d)
+                yield d
+
 
 DENVER_RE = re.compile(r'\bDenver\b.{0,40}\b(?:CO|Colorado)\b|\b(?:CO|Colorado)\b.{0,40}\bDenver\b|\b802\d{2}\b', re.I)
 NOINDEX_META_RE = re.compile(r'<meta\b[^>]*\brobots\b[^>]*>', re.I)
@@ -134,7 +227,7 @@ BANNER_BLOCK_RE = re.compile(
     r'<([A-Za-z][A-Za-z0-9]*)\b[^>]*class=["\'][^"\']*preview-banner[^"\']*["\'][^>]*>(.*?)</\1>',
     re.I | re.S,
 )
-# sha256 of known private emails (lowercase) and phone digit forms. Not the values.
+# sha256 of known private emails (lowercase). Not the values. Phone numbers use PHONE_ALLOWLIST.
 PRIVATE_EMAIL_HASHES = {
     '67780f8474807c9cebdc1f89fa17a4dc8c7c29fa8a9036f34ed378dc0214b267',
     '4e5fa5feb3efc43eb6526cedf6a2036afbc25862a581cae8d5cfd7acbbe8a1ee',
@@ -817,9 +910,16 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
 
     # 4. private contacts (public copy and other room text, including JS)
     for p in walk_files:
-        if p.suffix.lower() not in TEXT_SCAN_EXT:
+        suffix = p.suffix.lower()
+        if suffix not in PII_SCAN_EXT and suffix != '':
             continue
-        text = p.read_text(encoding='utf-8', errors='replace')
+        try:
+            raw_bytes = p.read_bytes()
+        except OSError:
+            continue
+        if suffix == '' and not looks_like_text(raw_bytes):
+            continue
+        text = decode_scan_bytes(raw_bytes)
         rname = rel(room, p)
         for i, line in enumerate(text.splitlines(), 1):
             for em in EMAIL_RE.findall(line):
