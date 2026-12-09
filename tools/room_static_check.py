@@ -126,8 +126,9 @@ BINARY_EXT = {
     '.wasm', '.bin', '.exe', '.dll', '.so', '.dylib', '.class', '.jar', '.pyc', '.sqlite', '.db',
 }
 _PSEP = r'[\s.\-\u2010-\u2015\u2212\u00b7\u2022]*'
-# Digits must not continue a longer decimal or comma-grouped number (coordinates, 1,234.5678 and the like).
-_PEDGE_L = r'(?<!\d)(?<!\d[.,])'
+# Digits must not continue a longer comma-grouped number (1,2345678902 and the like). A digit plus a dot
+# before a number does not hide it: only the comma lookbehind is kept.
+_PEDGE_L = r'(?<!\d)(?<!\d,)'
 _PEDGE_R = r'(?!\d)(?![.,]\d)'
 PHONE_CAND_RE = re.compile(
     _PEDGE_L + r'(?:\+?1' + _PSEP + r')?(?:\(\s*\d{3}\s*\)|\d{3})' + _PSEP + r'\d{3}' + _PSEP + r'\d{4}' + _PEDGE_R)
@@ -145,7 +146,6 @@ _TAG_RE = re.compile(r'<(?:[^<>"\']|"[^"]*"|\'[^\']*\')*>')
 # 10/11-digit run of the token is kept, so a phone number touching the token is not swallowed (L3).
 _HEX_TOKEN_RE = re.compile(r'(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])')
 _NONPHONE_CTX_RE = re.compile(r'(?:z-?index|etag|bytes|size|width|height|length|seed|timeout|offset)\W{0,8}(?:W/\W{0,3})?$', re.I)
-_ASSIGN_CTX_RE = re.compile(r'=[\s(\-]*$')
 _ZINDEX_CTX_RE = re.compile(r'z-?index\W{0,6}$', re.I)
 _PHONE_CTX_RE = re.compile(r'(?:tel|sms|phone|mobile|cell|fax|whatsapp|call|contact)\W{0,8}$', re.I)
 # Skip words (z-index, size, seed ...) right before a bare run mark it as a constant, only in code/data files.
@@ -253,6 +253,12 @@ def _mask_hex(m):
     return tok[:head] + 'X' * (len(tok) - head - tail) + tok[len(tok) - tail:]
 
 
+def is_reserved_fictional(d: str) -> bool:
+    """True for the reserved fictional range NXX-555-0100 through NXX-555-0199 (any area code).
+    These are not private numbers. This is not an allowlist entry and not a path exemption."""
+    return len(d) == 10 and d[3:6] == '555' and d[6:8] == '01'
+
+
 def phone_numbers(line: str, suffix: str):
     """Yield 10-digit national forms of every phone-like number on a line (no values leave this function)."""
     suffix = suffix.lower()
@@ -285,13 +291,8 @@ def phone_numbers(line: str, suffix: str):
                     continue
             if suffix in _CODE_EXT and (d in _CODE_CONSTANTS or full_digits in _CODE_CONSTANTS) and re.fullmatch(r'\+?\d+', raw):
                 continue
-            # A decimal literal (one digit, a dot, 10 fraction digits) inside an arithmetic expression
-            # or assignment, e.g. colour-matrix coefficients. Code files only.
-            if (suffix in _CODE_EXT and re.fullmatch(r'\d\.\d{10}', raw)
-                    and (_ASSIGN_CTX_RE.search(view[max(0, m.start() - 16):m.start()])
-                         or re.match(r'\s*[-+*/]\s', view[m.end():m.end() + 4]))):
+            if is_reserved_fictional(d):
                 continue
-
             if d not in seen:
                 seen.add(d)
                 yield d

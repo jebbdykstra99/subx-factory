@@ -241,7 +241,7 @@ ok(len(list(hex64_outside_allowed_sets(injected, EMAIL_HASH_SET_NAMES))) == 1,
 # flag everything it flagged for NANP-shaped numbers. Bare ID-like digit runs that are not NANP-shaped
 # (SEC CIKs, accession numbers, byte sizes) are deliberately not flagged any more.
 OLD_PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.\-]*)?(?:\(?\d{3}\)?[\s.\-]*)\d{3}[\s.\-]*\d{4}(?!\d)')
-FICT = '3035550142'  # fictional 555-01xx number, not allowlisted
+FICT = '3035550242'  # test number 555-0242, outside the reserved fictional 555-0100..0199 range, not allowlisted
 
 
 def flagged(text, suffix='.html'):
@@ -259,7 +259,7 @@ for _p in _pre:
             for _s2 in _seps:
                 for _q in _post:
                     area = '(303)' if _paren else '303'
-                    text = _p + area + _s1 + '555' + _s2 + '0142' + _q
+                    text = _p + area + _s1 + '555' + _s2 + '0242' + _q
                     om = OLD_PHONE_RE.search(text)
                     if not om or re.sub(r'\D', '', om.group(0))[-10:] in RSC.PHONE_ALLOWLIST:
                         continue
@@ -272,21 +272,21 @@ ok(not parity_missed, 'new detector flags everything the old regex flagged (miss
     len(parity_missed), parity_missed[:3]))
 
 FORMAT_TABLE = [
-    ('double space', '303  555  0142'), ('double dash', '303--555--0142'),
-    ('no last separator', '303-5550142'), ('paren no last separator', '(303) 5550142'),
-    ('paren plain', '(303) 555-0142'), ('paren tight', '(303)555-0142'),
-    ('letters stuck to front', 'tel303-555-0142'), ('underscore stuck to front', '_303-555-0142'),
-    ('bare after colon', 'phone:3035550142'), ('bare after equals', 'phone=3035550142'),
-    ('extension x12', '303-555-0142x12'), ('extension ext.', '303-555-0142 ext. 12'),
-    ('fullwidth digits', '\uff13\uff10\uff13-\uff15\uff15\uff15-\uff10\uff11\uff14\uff12'),
-    ('fullwidth bare', '\uff13\uff10\uff13\uff15\uff15\uff15\uff10\uff11\uff14\uff12'),
-    ('dots', '303.555.0142'), ('slashes', '303/555/0142'), ('plus one', '+1 303 555 0142'),
-    ('plus one dashes', '+1-303-555-0142'), ('one dash', '1-303-555-0142'),
-    ('bullets', '303\u2022555\u20220142'), ('middle dots', '303\u00b7555\u00b70142'),
-    ('en dashes', '303\u2013555\u20130142'), ('non-breaking hyphen', '303\u2011555\u20110142'),
-    ('minus sign', '303\u2212555\u22120142'), ('nbsp', '303\u00a0555\u00a00142'),
-    ('tel link', 'tel:+13035550142'), ('tel link dashes', 'tel:303-555-0142'),
-    ('bare ten digits', '3035550142'), ('bare eleven digits', '13035550142'),
+    ('double space', '303  555  0242'), ('double dash', '303--555--0242'),
+    ('no last separator', '303-5550242'), ('paren no last separator', '(303) 5550242'),
+    ('paren plain', '(303) 555-0242'), ('paren tight', '(303)555-0242'),
+    ('letters stuck to front', 'tel303-555-0242'), ('underscore stuck to front', '_303-555-0242'),
+    ('bare after colon', 'phone:3035550242'), ('bare after equals', 'phone=3035550242'),
+    ('extension x12', '303-555-0242x12'), ('extension ext.', '303-555-0242 ext. 12'),
+    ('fullwidth digits', '\uff13\uff10\uff13-\uff15\uff15\uff15-\uff10\uff12\uff14\uff12'),
+    ('fullwidth bare', '\uff13\uff10\uff13\uff15\uff15\uff15\uff10\uff12\uff14\uff12'),
+    ('dots', '303.555.0242'), ('slashes', '303/555/0242'), ('plus one', '+1 303 555 0242'),
+    ('plus one dashes', '+1-303-555-0242'), ('one dash', '1-303-555-0242'),
+    ('bullets', '303\u2022555\u20220242'), ('middle dots', '303\u00b7555\u00b70242'),
+    ('en dashes', '303\u2013555\u20130242'), ('non-breaking hyphen', '303\u2011555\u20110242'),
+    ('minus sign', '303\u2212555\u22120242'), ('nbsp', '303\u00a0555\u00a00242'),
+    ('tel link', 'tel:+13035550242'), ('tel link dashes', 'tel:303-555-0242'),
+    ('bare ten digits', '3035550242'), ('bare eleven digits', '13035550242'),
 ]
 for _name, _text in FORMAT_TABLE:
     for _sfx, _wrap in (('.html', '<p>Call %s today</p>'), ('.txt', 'Call %s today'),
@@ -296,30 +296,30 @@ for _name, _text in FORMAT_TABLE:
 # Zero-width and invisible characters hide nothing (U+200B, 200C, 200D, 2060, FEFF, 00AD).
 for _zc in ('\u200b', '\u200c', '\u200d', '\u2060', '\ufeff', '\u00ad'):
     _cp = 'U+%04X' % ord(_zc)
-    ok(flagged('303%s-555-0142' % _zc) == [FICT], 'zero-width %s before a separator is flagged' % _cp)
-    ok(flagged('30%s3-555-0142' % _zc) == [FICT], 'zero-width %s inside a group is flagged' % _cp)
-    ok(flagged('303-%s555-0142' % _zc) == [FICT], 'zero-width %s after a separator is flagged' % _cp)
-    ok(flagged('3%s0%s3%s5%s5%s5%s0%s1%s4%s2' % ((_zc,) * 9) , '.txt') == [FICT],
+    ok(flagged('303%s-555-0242' % _zc) == [FICT], 'zero-width %s before a separator is flagged' % _cp)
+    ok(flagged('30%s3-555-0242' % _zc) == [FICT], 'zero-width %s inside a group is flagged' % _cp)
+    ok(flagged('303-%s555-0242' % _zc) == [FICT], 'zero-width %s after a separator is flagged' % _cp)
+    ok(flagged('3%s0%s3%s5%s5%s5%s0%s2%s4%s2' % ((_zc,) * 9) , '.txt') == [FICT],
        'zero-width %s between every digit is flagged' % _cp)
 
 # Normalization before scanning.
 NORM_CASES = [
-    ('html entity nbsp', '303&nbsp;555&nbsp;0142'),
-    ('html entity numeric hyphen', '303&#8209;555&#8209;0142'),
-    ('html entity hex hyphen', '303&#x2011;555&#x2011;0142'),
-    ('html entity digits', '&#51;&#48;&#51;-555-0142'),
-    ('html entity double encoded', '303&amp;#8209;555&amp;#8209;0142'),
-    ('html entity shy', '303&shy;-555-0142'),
-    ('js unicode escapes', '\\u0033\\u0030\\u0033-555-0142'),
-    ('js braces escapes', '\\u{33}\\u{30}\\u{33}-555-0142'),
-    ('js hex escapes', '\\x33\\x30\\x33-555-0142'),
-    ('json double-backslash escapes', '\\\\u0033\\\\u0030\\\\u0033-555-0142'),
-    ('percent encoding', '%33%30%33-555-0142'),
-    ('percent encoded separators', '303%2D555%2D0142'),
-    ('tags between groups', '303-<span>555</span>-0142'),
-    ('tags between digit groups no separator', '<b>303</b><b>555</b><b>0142</b>'),
-    ('arabic-indic digits', '\u0663\u0660\u0663-\u0665\u0665\u0665-\u0660\u0661\u0664\u0662'),
-    ('nfkc circled/superscript style digits', '303-555-014\u00b2'),
+    ('html entity nbsp', '303&nbsp;555&nbsp;0242'),
+    ('html entity numeric hyphen', '303&#8209;555&#8209;0242'),
+    ('html entity hex hyphen', '303&#x2011;555&#x2011;0242'),
+    ('html entity digits', '&#51;&#48;&#51;-555-0242'),
+    ('html entity double encoded', '303&amp;#8209;555&amp;#8209;0242'),
+    ('html entity shy', '303&shy;-555-0242'),
+    ('js unicode escapes', '\\u0033\\u0030\\u0033-555-0242'),
+    ('js braces escapes', '\\u{33}\\u{30}\\u{33}-555-0242'),
+    ('js hex escapes', '\\x33\\x30\\x33-555-0242'),
+    ('json double-backslash escapes', '\\\\u0033\\\\u0030\\\\u0033-555-0242'),
+    ('percent encoding', '%33%30%33-555-0242'),
+    ('percent encoded separators', '303%2D555%2D0242'),
+    ('tags between groups', '303-<span>555</span>-0242'),
+    ('tags between digit groups no separator', '<b>303</b><b>555</b><b>0242</b>'),
+    ('arabic-indic digits', '\u0663\u0660\u0663-\u0665\u0665\u0665-\u0660\u0662\u0664\u0662'),
+    ('nfkc circled/superscript style digits', '303-555-024\u00b2'),
 ]
 for _name, _text in NORM_CASES:
     for _sfx in ('.html', '.txt'):
@@ -343,14 +343,14 @@ for _name, _text, _sfx in [
         ('z-index in css', '.a{z-index: 2147483000}', '.css'),
         ('hash seed in js', 'var h = 2166136261;', '.js'),
         ('quoted constant in js', "t.indexOf('2147483000')", '.js'),
-        ('bare in css', '.a{width:3035550142px}', '.css'),
-        ('sha256 hex with digit runs', 'sha256: ' + ''.join(['23456', '78901', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcdef0123', 'abcd']), '.json'),
+        ('bare in css', '.a{width:3035550242px}', '.css'),
+        ('sha256 hex with digit runs', 'sha256: ' + ''.join(['23456', '78901', 'abcdef0223', 'abcdef0223', 'abcdef0223', 'abcdef0223', 'abcdef0223', 'abcd']), '.json'),
         ('cik style id', 'CIK <code>0001067983</code> accession 0001067983-26-000012', '.html'),
         ('decimal coordinates', 'd="M12345,678.9012 345.6789"', '.svg'),
-        ('url path', 'https://example.org/files/303/555/0142/doc.pdf', '.html'),
+        ('url path', 'https://example.org/files/303/555/0242/doc.pdf', '.html'),
         ('date and version', 'Filed 2026-12-09 v1.2.12', '.txt'),
-        ('etag', '"etag": "W/\\"3035550142\\""', '.json'),
-        ('bytes', '"roomStopBytes": 3035550142', '.json')]:
+        ('etag', '"etag": "W/\\"3035550242\\""', '.json'),
+        ('bytes', '"roomStopBytes": 3035550242', '.json')]:
     ok(not flagged(_text, _sfx), 'no false positive: %s' % _name)
 
 # Stale comment is gone and no phone hash names remain.
@@ -396,21 +396,21 @@ ok(len(ALLOWLIST_PIN) == 14, 'allowlist pin has 14 entries')
 
 # ---- Aegis re-key (head 2b8d8903): M1 JS/CSS bare runs, M2 file types, M3 split lines, lows ----
 M1_MATRIX = [
-    ('var x="..."', 'var x="2125550143";', '.js'),
-    ('phoneNumber=', 'phoneNumber=2125550143;', '.js'),
-    ('owner:', 'const o = {owner: 2125550143};', '.js'),
-    ('wa.me/', 'const u = "https://wa.me/2125550143";', '.js'),
-    ('callto:', 'const u = "callto:2125550143";', '.js'),
-    ('+1 run', 'const p = "+12125550143";', '.js'),
-    ('line comment', '// my cell is 2125550143', '.js'),
-    ('block comment', '/* 2125550143 */', '.js'),
-    ('second array element', 'const t = ["tel:6505395005", "2125550143"];', '.js'),
-    ('css content', 'a::after{content:"2125550143"}', '.css'),
-    ('css custom property', ':root{--x:2125550143}', '.css'),
-    ('mjs', 'export const n = 2125550143;', '.mjs'),
+    ('var x="..."', 'var x="2125550243";', '.js'),
+    ('phoneNumber=', 'phoneNumber=2125550243;', '.js'),
+    ('owner:', 'const o = {owner: 2125550243};', '.js'),
+    ('wa.me/', 'const u = "https://wa.me/2125550243";', '.js'),
+    ('callto:', 'const u = "callto:2125550243";', '.js'),
+    ('+1 run', 'const p = "+12125550243";', '.js'),
+    ('line comment', '// my cell is 2125550243', '.js'),
+    ('block comment', '/* 2125550243 */', '.js'),
+    ('second array element', 'const t = ["tel:6505395005", "2125550243"];', '.js'),
+    ('css content', 'a::after{content:"2125550243"}', '.css'),
+    ('css custom property', ':root{--x:2125550243}', '.css'),
+    ('mjs', 'export const n = 2125550243;', '.mjs'),
 ]
 for _name, _text, _sfx in M1_MATRIX:
-    ok('2125550143' in flagged(_text, _sfx), 'M1 JS/CSS matrix: %s %s is flagged' % (_sfx, _name))
+    ok('2125550243' in flagged(_text, _sfx), 'M1 JS/CSS matrix: %s %s is flagged' % (_sfx, _name))
 for _name, _text, _sfx in [
         ('z-index', '.a{z-index:2147483000}', '.css'),
         ('hash seed', 'var h = 2166136261;', '.js'),
@@ -418,25 +418,45 @@ for _name, _text, _sfx in [
     ok(not flagged(_text, _sfx), 'M1 guard keeps constant unflagged: %s' % _name)
 
 # L2: skip words only hide a bare run in code/data files, never in prose.
-for _text in ('phone length: 2125550143', 'call timeout=2125550143', 'Call bytes 2125550143'):
-    ok('2125550143' in flagged(_text, '.txt'), 'L2 prose is not hidden by a skip word: %s' % _text.split()[1])
+for _text in ('phone length: 2125550243', 'call timeout=2125550243', 'Call bytes 2125550243'):
+    ok('2125550243' in flagged(_text, '.txt'), 'L2 prose is not hidden by a skip word: %s' % _text.split()[1])
 
 # L3: a hex string touching a number does not swallow it, but an exact-length digest stays masked.
 _hex = 'abcdef' * 6
-ok('2125550143' in flagged('2125550143' + _hex + 'ab', '.html'), 'L3 number followed by hex text is flagged')
-ok('2125550143' in flagged(_hex + 'ab' + '2125550143', '.html'), 'L3 hex text followed by number is flagged')
+ok('2125550243' in flagged('2125550243' + _hex + 'ab', '.html'), 'L3 number followed by hex text is flagged')
+ok('2125550243' in flagged(_hex + 'ab' + '2125550243', '.html'), 'L3 hex text followed by number is flagged')
 
 # L5: CSS hex escapes are decoded in CSS files.
-ok('2125550143' in flagged('a::after{content:"\\32 \\31 \\32 -555-0143"}', '.css'), 'L5 CSS hex escapes decoded')
-ok('2125550143' in flagged('a::after{content:"\\32\\31\\32-555-0143"}', '.css'), 'L5 CSS hex escapes without spaces decoded')
+ok('2125550243' in flagged('a::after{content:"\\32 \\31 \\32 -555-0243"}', '.css'), 'L5 CSS hex escapes decoded')
+ok('2125550243' in flagged('a::after{content:"\\32\\31\\32-555-0243"}', '.css'), 'L5 CSS hex escapes without spaces decoded')
 
 # L4: a > inside a quoted attribute does not break tag stripping.
-ok('2125550143' in flagged('212-<b class="a>b">555</b>-0143', '.html'), 'L4 tag with > in attribute does not hide number')
+ok('2125550243' in flagged('212-<b class="a>b">555</b>-0243', '.html'), 'L4 tag with > in attribute does not hide number')
 
 # L1: header comment no longer says bare runs are skipped in CSS and JS.
 _hdr = open(os.path.join(ROOT, 'tools/room_static_check.py'), encoding='utf-8').read()
 ok('bare 10 or 11 digit runs are caught in HTML, text, XML, JSON and' not in _hdr,
    'L1 stale header comment about bare runs is gone')
+
+# ---- Condition 1: a digit plus a dot before a number must not hide it (e.g. 9.2125550242) ----
+for _sfx in ('.txt', '.html', '.js'):
+    for _lead in ('9.', '0.', '3.', '12.'):
+        _t = _lead + '2125550242'
+        ok('2125550242' in flagged(_t, _sfx), 'leading digit-dot %s does not hide the number in %s' % (_lead, _sfx))
+    ok('2125550242' in flagged('value = 9.212-555-0242', _sfx), 'leading digit-dot with dashes is flagged in %s' % _sfx)
+ok(not flagged('1,2345678902', '.txt'), 'comma-grouped digits are still not a phone')
+
+# ---- Condition 2: reserved fictional range NXX-555-0100..0199 is not private; 0099 and 0200 are ----
+for _n in range(100, 200):
+    _num = '212555%04d' % _n
+    ok(flagged('call ' + _num, '.txt') == [] and flagged('call 212-555-%04d' % _n, '.html') == [],
+       'reserved fictional 555-%04d is ignored' % _n)
+for _n in (99, 200, 201, 999):
+    _num = '212555%04d' % _n
+    ok('212555%04d' % _n in flagged('call ' + _num, '.txt'),
+       '555-%04d is outside the reserved fictional range and is flagged' % _n)
+ok(flagged('call 415-555-0150', '.txt') == [] and '4155550250' in flagged('call 415-555-0250', '.txt'),
+   'reserved fictional range applies with any area code')
 
 td = tempfile.mkdtemp(prefix='room-static-check-')
 try:
@@ -517,17 +537,17 @@ try:
                 f.write(text + '\n')
             return run(d)
 
-        rc, findings = phone_case('pii-phone', 'call 212-555-0142')
+        rc, findings = phone_case('pii-phone', 'call 212-555-0242')
         ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
            'a non-allowlisted phone (fictional 555-01xx) fails the check')
         ok(all('555' not in f.msg for f in findings), 'phone finding does not include the number')
-        rc, findings = phone_case('pii-phone-paren', 'call (212) 555-0143 today')
+        rc, findings = phone_case('pii-phone-paren', 'call (212) 555-0243 today')
         ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
            'parenthesized non-allowlisted phone fails')
-        rc, findings = phone_case('pii-phone-tel', '<a href="tel:+12125550144">call</a>', 'about.html')
+        rc, findings = phone_case('pii-phone-tel', '<a href="tel:+12125550244">call</a>', 'about.html')
         ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
            'tel: link to a non-allowlisted phone fails')
-        rc, findings = phone_case('pii-phone-bare', 'call 2125550145 now')
+        rc, findings = phone_case('pii-phone-bare', 'call 2125550245 now')
         ok(rc == 1 and has_error(findings, 'pii', 'phone number is not on the allowlist'),
            'bare 10-digit non-allowlisted phone fails in text files')
         for i, good in enumerate(['+1-650-539-5005', '(650) 539-5005', '650.539.5005', '16505395005', '6505395005',
@@ -562,40 +582,40 @@ try:
 
     write_pii_file.n = 0
     PHONE_ERR = 'phone number is not on the allowlist'
-    rc, findings = write_pii_file('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><text>Call 212-555-0143</text></svg>\n')
+    rc, findings = write_pii_file('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><text>Call 212-555-0243</text></svg>\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in a .svg fails')
     rc, findings = write_pii_file('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><text>Call 650-539-5005</text></svg>\n')
     ok(not has_error(findings, 'pii', PHONE_ERR), 'approved number in a .svg passes')
-    rc, findings = write_pii_file('site.webmanifest', '{"name": "x", "description": "call 212-555-0144"}\n')
+    rc, findings = write_pii_file('site.webmanifest', '{"name": "x", "description": "call 212-555-0244"}\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in a .webmanifest fails')
-    rc, findings = write_pii_file('contact', 'Reach us at (212) 5550145\n')
+    rc, findings = write_pii_file('contact', 'Reach us at (212) 5550245\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in an extensionless text file fails')
-    rc, findings = write_pii_file('blob', b'\x00\x01\x02 212-555-0146 \x00\xff', binary=True)
+    rc, findings = write_pii_file('blob', b'\x00\x01\x02 212-555-0246 \x00\xff', binary=True)
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR),
        'extensionless file with NUL bytes is still scanned (M2: NULs do not hide a number)')
-    rc, findings = write_pii_file('page.htm', '<p>Call 212.555.0147</p>\n')
+    rc, findings = write_pii_file('page.htm', '<p>Call 212.555.0247</p>\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in a .htm file fails')
     for _label, _enc, _bom in [('utf16le-bom', 'utf-16-le', b'\xff\xfe'), ('utf16be-bom', 'utf-16-be', b'\xfe\xff'),
                                ('utf16le-nobom', 'utf-16-le', b''), ('utf16be-nobom', 'utf-16-be', b''),
                                ('utf8-bom', 'utf-8', b'\xef\xbb\xbf')]:
-        data = _bom + ('<p>Call 212-555-0148 now, this line is padded so the file is clearly text.</p>\n' * 3).encode(_enc)
+        data = _bom + ('<p>Call 212-555-0248 now, this line is padded so the file is clearly text.</p>\n' * 3).encode(_enc)
         rc, findings = write_pii_file('about-' + _label + '.txt', data, binary=True)
         ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'fictional number in a %s file fails' % _label)
     rc, findings = write_pii_file('about-utf16.html', b'\xff\xfe' + '<p>Call 650-539-5005</p>\n'.encode('utf-16-le'), binary=True)
     ok(not has_error(findings, 'pii', PHONE_ERR), 'approved number in a UTF-16 file passes')
-    rc, findings = write_pii_file('notes.js', 'var phone = "\\u0032\\u0031\\u0032-555-0149";\n')
+    rc, findings = write_pii_file('notes.js', 'var phone = "\\u0032\\u0031\\u0032-555-0249";\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'escaped number in a .js file fails end to end')
-    rc, findings = write_pii_file('notes2.html', '<p>2&#x31;2&nbsp;555&#8209;0150</p>\n')
+    rc, findings = write_pii_file('notes2.html', '<p>2&#x31;2&nbsp;555&#8209;0250</p>\n')
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'entity-encoded number in a .html file fails end to end')
     ok(all('212' not in f.msg and '555' not in f.msg for f in findings), 'findings never print the number')
 
     # ---- M2: every non-binary file type is scanned; unreadable files fail loudly ----
     for _name in ('a.mjs', 'a.jsonld', 'a.map', 'a.ts', 'a.php', 'a.xhtml', 'a.toml', 'a.py', 'a.rss'):
-        rc, findings = write_pii_file(_name, 'contact 212-555-0144\n')
+        rc, findings = write_pii_file(_name, 'contact 212-555-0244\n')
         ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'M2 fictional number in %s fails' % _name)
-    rc, findings = write_pii_file('pic.png', b'\x89PNG\r\n\x1a\n 212-555-0144 ', binary=True)
+    rc, findings = write_pii_file('pic.png', b'\x89PNG\r\n\x1a\n 212-555-0244 ', binary=True)
     ok(not has_error(findings, 'pii', PHONE_ERR), 'M2 binary-extension file (.png) is not scanned')
-    rc, findings = write_pii_file('nul.txt', b'\x00contact 212-555-0145\x00\n', binary=True)
+    rc, findings = write_pii_file('nul.txt', b'\x00contact 212-555-0245\x00\n', binary=True)
     ok(rc == 1 and has_error(findings, 'pii', PHONE_ERR), 'M2 file with NUL bytes and no binary extension is scanned')
     if os.geteuid() != 0:
         write_pii_file.n += 1
@@ -613,15 +633,15 @@ try:
 
     # ---- M3: numbers split across lines ----
     for _name, _body in [
-            ('dash split', 'Call 212-555-\n0146 today\n'),
-            ('paren split', 'Call (212)\n555-0147\n'),
-            ('three lines', '212\n555\n0148\n'),
-            ('br split', '<p>212-<br>\n555-<br>\n0149</p>\n'),
-            ('u2028', 'Call 212-555-\u20280150 today\n')]:
+            ('dash split', 'Call 212-555-\n0246 today\n'),
+            ('paren split', 'Call (212)\n555-0247\n'),
+            ('three lines', '212\n555\n0248\n'),
+            ('br split', '<p>212-<br>\n555-<br>\n0249</p>\n'),
+            ('u2028', 'Call 212-555-\u20280250 today\n')]:
         rc, findings = write_pii_file('split-' + _name.replace(' ', '-') + '.html', _body)
         _n = sum(1 for f in findings if f.level == 'error' and f.code == 'pii' and PHONE_ERR in f.msg)
         ok(rc == 1 and _n >= 1, 'M3 split number is flagged: %s' % _name)
-    rc, findings = write_pii_file('split-dedupe.html', '<p>Call 212-555-0151 today</p>\n<p>next</p>\n<p>third</p>\n')
+    rc, findings = write_pii_file('split-dedupe.html', '<p>Call 212-555-0251 today</p>\n<p>next</p>\n<p>third</p>\n')
     _n = sum(1 for f in findings if f.level == 'error' and f.code == 'pii' and PHONE_ERR in f.msg)
     ok(_n == 1, 'M3 a number found on one line is reported once, not again by the window (got %d)' % _n)
 
