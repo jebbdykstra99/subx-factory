@@ -14,7 +14,7 @@ const st = (uid, verified = true) => env.authenticatedContext(uid, { email_verif
 const bytes = (n) => new Uint8Array(n);
 const MB = 1024 * 1024;
 const DOCS = allowedDocs();
-// Canonical room siteIds (each room's site.json siteId) from the seed plan: 22 rooms.
+// Canonical room siteIds (each room's site.json siteId) from the seed plan: 23 rooms.
 const ROOMS = DOCS.filter((d) => d.source === 'rooms.json').map((d) => d.siteId);
 const ALIASES = DOCS.filter((d) => d.source === 'alias').map((d) => d.siteId);
 // Baseline (deployed box copy) hardcodes 15 rooms and has no uploads-off list.
@@ -31,7 +31,7 @@ const setSite = (sid, data) => env.withSecurityRulesDisabled((c) => c.firestore(
 await env.clearFirestore();
 await env.clearStorage();
 await seedAllowed(env, DOCS);
-if (ROOMS.length !== 22) { failN++; results.push('FAIL seed plan has ' + ROOMS.length + ' canonical rooms, expected 22'); }
+if (ROOMS.length !== 23) { failN++; results.push('FAIL seed plan has ' + ROOMS.length + ' canonical rooms, expected 23'); }
 
 for (const sid of ROOMS) {
   const ok = canUpload(sid);
