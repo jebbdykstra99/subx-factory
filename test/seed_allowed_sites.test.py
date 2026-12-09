@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Room allowlist seed (tools/seed_allowed_sites.py): dry run by default, the exact 26 siteIds, aliases, the hub id
+"""Room allowlist seed (tools/seed_allowed_sites.py): dry run by default, the exact 27 siteIds, aliases, the hub id
 'subx' refused, bad input refused, --apply guards, idempotency, and the proposed rules no longer hardcode the list.
 Python stdlib only. Never touches Firestore."""
 import argparse, copy, json, os, re, subprocess, sys, tempfile
@@ -27,11 +27,11 @@ def run(*args, env=None):
 
 EXPECTED = {'samochat', 'bartchat', '415chat', 'gpchat', '27chat', '808chat', 'buffettchat', 'gaichat', 'popechat',
             'recruitchat', '311chat', 'booze', 'buffet', 'boyfriend', 'cia', 'cobra', 'airlines', 'airlineschat', 'ama',
-            'amachat', 'atm', 'atmchat', 'behindtheblackwall', 'btbw', 'faachat', 'upsetchat'}
+            'amachat', 'atm', 'atmchat', 'behindtheblackwall', 'btbw', 'faachat', 'upsetchat', 'praychat'}
 rooms_cfg = json.load(open(S.ROOMS, encoding='utf-8'))
 docs = S.build_docs()
 ids = [d['siteId'] for d in docs]
-ok(len(ids) == 26 and set(ids) == EXPECTED, 'plan is exactly the 26 siteIds (22 rooms.json + 4 aliases): %s' % sorted(set(ids) ^ EXPECTED))
+ok(len(ids) == 27 and set(ids) == EXPECTED, 'plan is exactly the 27 siteIds (23 rooms.json + 4 aliases): %s' % sorted(set(ids) ^ EXPECTED))
 ok(len(ids) == len(set(ids)), 'no siteId twice')
 ok({r['siteId'] for r in rooms_cfg['rooms']} <= set(ids), 'every rooms.json siteId is seeded (blocked and preview rooms included)')
 ok('subx' not in ids, "hub id 'subx' is not seeded")
@@ -67,14 +67,14 @@ before = subprocess.run(['git', '-C', ROOT, 'status', '--porcelain'], capture_ou
 r = run()
 ok(r.returncode == 0 and 'DRY RUN' in r.stderr and 'Nothing was written' in r.stderr, 'no flags = dry run')
 p = json.loads(r.stdout)
-ok(p['siteIdCount'] == 26 and p['canonical'] == 22 and p['aliases'] == 4 and p['collection'] == 'config/allowedSites/sites',
+ok(p['siteIdCount'] == 27 and p['canonical'] == 23 and p['aliases'] == 4 and p['collection'] == 'config/allowedSites/sites',
    'dry-run plan counts and collection path')
 r2 = run('--print-docs')
 ok(r2.returncode == 0 and json.loads(r2.stdout) == json.loads(run('--print-docs').stdout), '--print-docs is stable across runs (idempotent plan)')
-ok(r2.returncode == 0 and sorted(d['siteId'] for d in json.loads(r2.stdout)) == sorted(EXPECTED), '--print-docs lists the 26 docs')
+ok(r2.returncode == 0 and sorted(d['siteId'] for d in json.loads(r2.stdout)) == sorted(EXPECTED), '--print-docs lists the 27 docs')
 out = os.path.join(tempfile.mkdtemp(), 'plan.json')
 r3 = run('--json', out)
-ok(r3.returncode == 0 and json.load(open(out))['siteIdCount'] == 26, '--json writes the plan outside the repo')
+ok(r3.returncode == 0 and json.load(open(out))['siteIdCount'] == 27, '--json writes the plan outside the repo')
 r4 = run('--json', os.path.join(ROOT, 'plan.json'))
 ok(r4.returncode == 2 and not os.path.exists(os.path.join(ROOT, 'plan.json')), '--json inside the repo is refused')
 after = subprocess.run(['git', '-C', ROOT, 'status', '--porcelain'], capture_output=True, text=True).stdout
