@@ -435,7 +435,7 @@ for t in STUB_TOPICS:
     ok(('Browse %s' % brand['roomNoun']['many']) in h, '%s: live-rooms link keeps %s' % (pg, brand['roomNoun']['many']))
 
 # ---- the ten open wave-1 topic rooms: real Shared Shell rooms (feed, composer, own site.json), still noindex ----
-_room_rules = {'jokes': "Clean jokes only. No jokes about real private people, and no copying other comedians' published material."}
+_room_rules = {'pets': 'No medical advice, no ESA letters, and no lost-pet personal info.', 'jokes': "Clean jokes only. No jokes about real private people, and no copying other comedians' published material."}
 for t in OPEN_TOPICS:
     pg = brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.html'
     h = read(os.path.join(SITE, pg))
@@ -456,7 +456,7 @@ for t in OPEN_TOPICS:
     ok('<title>%s · %s</title>' % (BR.html_attr(t['title']), brand['name']) in h, '%s: title from the seed' % pg)
     want_rule = _room_rules.get(t['slug'])
     got_rule = re.findall(r'<p class="topic-room-rule">([^<]*)</p>', h)
-    ok(got_rule == ([BR.html_attr(want_rule)] if want_rule else []) , '%s: room rule line is %s' % (pg, 'exactly the Portia-cleared jokes rule' if want_rule else 'absent'))
+    ok(got_rule == ([BR.html_attr(want_rule)] if want_rule else []) , '%s: room rule line is %s' % (pg, 'exactly the cleared rule' if want_rule else 'absent'))
     ok(('21+ only.' in h) is False and t.get('legalProfile') not in ('alcohol-21',), '%s: no 21+ topic is opened without a gate' % pg)
     ok((brand['notAdvice'] in h) == (t.get('legalProfile') == 'sensitive-18'), '%s: not-advice line only for sensitive-18 (%s)' % (pg, t.get('legalProfile')))
     ok(not [m for m in re.findall(r'font-size:\s*(\d+(?:\.\d+)?)px', h) if float(m) < 11], '%s: no sub-11px inline font sizes' % pg)
@@ -527,6 +527,28 @@ ok(len(_o['kinds']) == 12 and _o['kinds'][:4] == ['domain', 'topic', 'domain', '
 ok(not {'gpchat', 'popechat', 'gaichat'} & set(_o['names']), 'rail mix: the hero and Also featured rooms are not repeated in the rail')
 ok(_o['html'].count('Domain room</div>') == 6 and _o['html'].count('Topic room</div>') == 6 and 'is-topic' in _o['html'] and 'is-domain' in _o['html'], 'rail mix: every item is tagged Domain room or Topic room')
 ok(_o['html'].count('target="_blank"') == 6 and re.search(r'<a class="news-item" data-rail-mix="topic" href="/t/[a-z-]+/">', _o['html']) is not None, 'rail mix: topic rooms open in the same tab, domain rooms keep target=_blank')
+# Juno K2 catch on #119 (2026-12-10): the documented rollback (topics.openSlugs = []) must render with exit 0 and keep the
+# shell's own Suggested rooms rail, and drop the Popular rooms section and the phone chips.
+with tempfile.TemporaryDirectory() as t:
+    src = os.path.join(t, 'src'); shutil.copytree(SRC, src)
+    out = os.path.join(t, 'site')
+    cfgp = os.path.join(src, 'config.json'); c0 = json.load(open(cfgp, encoding='utf-8'))
+    c0['topics']['openSlugs'] = []; json.dump(c0, open(cfgp, 'w', encoding='utf-8'))
+    rr = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'brand_render.py'), '--src', src, '--out', out], capture_output=True, text=True)
+    ok(rr.returncode == 0, 'rollback (openSlugs []): brand_render exits 0 (%s)' % (rr.stderr or rr.stdout).strip()[-160:])
+    if rr.returncode == 0:
+        hj = read(os.path.join(out, 'hub.js')); ix = read(os.path.join(out, 'index.html'))
+        ok(re.search(r'var RAIL_MIX = \{\};', hj) is not None, 'rollback: hub.js RAIL_MIX is {} so paintRailMix falls back to filterSuggestedRail (old rail)')
+        ok('id="hub-rooms-balance"' not in ix and 'class="rb-chips"' not in ix and '<!--if:' not in ix, 'rollback: Popular rooms section and phone chips are gone from the home')
+        ok(not [f for f in files(out) if f.startswith('t/') and f.endswith('/site.json')], 'rollback: no topic room site.json is written')
+        ok(all('data-topic-state="not-live"' in read(os.path.join(out, 't', x, 'index.html')) for x in OPEN_SLUGS), 'rollback: the ten wave-1 topics are static not-live stubs again')
+        ok(all('<meta name="robots" content="noindex,nofollow">' in read(os.path.join(out, 't', x, 'index.html')) for x in OPEN_SLUGS), 'rollback: the ten wave-1 topics stay noindex,nofollow')
+    # a half-open wave (1 to 5 open topic rooms) also falls back to the old rail instead of failing the build
+    for n_open in (1, 5):
+        c1 = json.loads(json.dumps(c0)); c1['topics']['openSlugs'] = OPEN_SLUGS[:n_open]; json.dump(c1, open(cfgp, 'w', encoding='utf-8'))
+        rr = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'brand_render.py'), '--src', src, '--out', os.path.join(t, 'site%d' % n_open)], capture_output=True, text=True)
+        ok(rr.returncode == 0 and re.search(r'var RAIL_MIX = \{\};', read(os.path.join(t, 'site%d' % n_open, 'hub.js'))) is not None,
+           'openSlugs with %d topics: build exits 0 and the rail falls back to the old rail' % n_open)
 sm = read(os.path.join(SITE, 'sitemap.xml'))
 locs = re.findall(r'<loc>([^<]*)</loc>', sm)
 want_locs = sorted('https://%s/%s' % (brand['primaryDomain'], '' if p == 'index.html' else p) for p in PUBLIC_PAGES)

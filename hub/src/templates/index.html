@@ -603,7 +603,9 @@
           <span class="hub-search-field-label">Search rooms</span>
         </button>
       </div>
+      <!--if:topics-open-->
       <nav aria-label="{{brand.topicNoun.One}} {{brand.roomNoun.many}}" class="rb-chips"><span class="rb-chips-label" id="rb-chips-label">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</span><ul aria-labelledby="rb-chips-label" class="rb-chips-row">{{topics:chips}}</ul></nav>
+      <!--/if:topics-open-->
       <div class="hub-search-anchor" id="hub-search-anchor">
         <div class="hub-search-popover" id="hub-search-popover" role="dialog" aria-modal="true" aria-label="Search rooms" aria-hidden="true">
           <div class="hub-search-sheet-head">
@@ -826,6 +828,7 @@
         </div>
       </section>
       <!-- featured-rotation:end -->
+      <!--if:topics-open-->
       <section aria-labelledby="rb-title" class="rb" id="hub-rooms-balance">
         <div class="rb-head"><div><h2 class="rb-title" id="rb-title">Popular {{brand.roomNoun.many}}</h2><p class="rb-note">Two ways in: a {{brand.roomNoun.one}} with its own address, or a {{brand.topicNoun.one}} on {{brand.primaryDomain}}. Ranked by interest in the {{brand.topicNoun.one}}.</p></div></div>
         <div class="rb-grid">
@@ -833,6 +836,7 @@
           <div class="rb-track"><div class="rb-track-head"><h3 class="rb-track-title" id="rb-top">Popular {{brand.topicNoun.one}} {{brand.roomNoun.many}}</h3><a class="rb-all" href="{{brand.topicPathPrefix}}">All {{brand.topicNoun.many}}</a></div>{{topics:homeCards}}</div>
         </div>
       </section>
+      <!--/if:topics-open-->
       <div class="hub-cta-row" id="hub-feed-cta" hidden>
         <a class="hub-cta" id="hub-browse-rooms" href="#rooms">Browse rooms</a>
       </div>

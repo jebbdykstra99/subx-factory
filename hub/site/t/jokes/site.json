@@ -267,7 +267,7 @@
     {
       "tag": "Topic room",
       "title": "Pets",
-      "snippet": "Dogs, cats and other pets: care, training and stories.",
+      "snippet": "Dogs, cats, and other home pets: daily care, training, gear, and stories.",
       "url": "https://subx.it/t/pets/"
     },
     {
@@ -354,7 +354,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "b70161cae43cdb6598b2c95cc97ebce93fee04d6a7115f53a2c9b6daccb8501e",
+        "sha256": "adead2628c06ee340abb7f093a192dc6d921f72ca43b2ed479d839a23354252b",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },

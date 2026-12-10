@@ -679,7 +679,11 @@ class Renderer:
             extra = None
             if self.out_path(n) not in shell_noshell:
                 extra = {'shell': dict(self.ctx['shell'], csp=self.csp_auth)}
-            raw = self.blocks(open(os.path.join(tdir, n), encoding='utf-8').read(), {'hub': True, 'room': False, 'room-not-advice': False, 'room-rule': False}, n)
+            # rollback (topics.openSlugs []) or a half-open wave: fewer than 6 scored topic rooms hides the Popular rooms section and chips
+            no_open = len(self.ranked('topic', cap=None)) < TRACK_MIN
+            raw = self.blocks(open(os.path.join(tdir, n), encoding='utf-8').read(),
+                              {'hub': True, 'room': False, 'room-not-advice': False, 'room-rule': False,
+                               'topics-open': not no_open, 'topics-closed': no_open}, n)
             text = self.render_text(raw, '.html', page, where=n, extra=extra)
             self.write(self.out_path(n), text.encode('utf-8'))
         # 4. topic pages (non-HOLD seed rows) and the sitemap (eligible topics only)
@@ -866,9 +870,9 @@ class Renderer:
                 % (e(r['id']), r['score'], kind, e(href), kind, e(self.initials(r['name'], kind)), e(r['name']),
                    e(r.get('tagline', '')), e(meta), rank, total, e(label)))
 
-    def track_html(self, kind, rows=False, cap=TRACK_MAX):
+    def track_html(self, kind, rows=False, cap=TRACK_MAX, allow_short=False):
         rs = self.ranked(kind, cap)
-        if len(rs) < TRACK_MIN:
+        if len(rs) < TRACK_MIN and not (allow_short and kind == 'topic'):
             raise RenderError('Popular %s track has %d scored rooms; at least %d are needed' % (kind, len(rs), TRACK_MIN))
         tid = 'rb-dom' if kind == 'domain' else 'rb-top'
         return '<ul aria-labelledby="%s" class="rb-list%s">%s</ul>' % (
@@ -877,7 +881,8 @@ class Renderer:
     def topic_cards_html(self, rows=True):
         if not self.open_topics():
             return ''
-        return self.track_html('topic', rows=rows, cap=None).replace('aria-labelledby="rb-top" ', '', 1)
+        # directory pages list whatever is open (rollback: none; half-open wave: 1 to 5), never fail the build
+        return self.track_html('topic', rows=rows, cap=None, allow_short=True).replace('aria-labelledby="rb-top" ', '', 1)
 
     def rail_mix_json(self):
         """Right rail "Suggested rooms" candidates (Minerva final/SPEC.md 2): the scored domain and open topic rooms, each list in
@@ -887,12 +892,12 @@ class Renderer:
         out = {}
         for kind in ('domain', 'topic'):
             rows = self.ranked(kind, cap=None)
-            if len(rows) < TRACK_MIN:
-                raise RenderError('rail mix: only %d scored %s rooms; at least %d are needed' % (len(rows), kind, TRACK_MIN))
             out[kind] = [{'name': r['name'], 'tagline': r.get('tagline', ''),
                           'url': self.row_href(r),
                           'meta': (b['primaryDomain'] + self.row_href(r).rstrip('/')) if kind == 'topic' else r['domain']}
                          for r in rows]
+        if any(len(out[k]) < TRACK_MIN for k in ('domain', 'topic')):
+            return '{}'  # no mix: hub.js keeps the shell's own Suggested rooms rail (the documented rollback)
         txt = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
         return txt.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
 
