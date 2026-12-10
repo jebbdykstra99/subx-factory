@@ -999,7 +999,8 @@ class Renderer:
         sc = self.scores()
         if kind == 'domain':
             return [dict(r, type='domain', score=sc.get(r['id'])) for r in self.directory() if not r.get('path') and r.get('domain')]
-        return [{'id': t['slug'], 'type': 'topic', 'name': t['title'], 'tagline': self.topic_tagline(t), 'score': sc.get(t['slug'])}
+        # K2 (2026-12-10): an open topic room with no popularScores entry scores 0 (listed last), so adding a room stays data-only
+        return [{'id': t['slug'], 'type': 'topic', 'name': t['title'], 'tagline': self.topic_tagline(t), 'score': sc.get(t['slug'], 0)}
                 for t in self.open_topics()]
 
     def ranked(self, kind, cap=TRACK_MAX):

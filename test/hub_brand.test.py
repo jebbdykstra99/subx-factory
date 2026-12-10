@@ -392,8 +392,10 @@ ok(used == tiers, 'legend uses only real whomark tiers (%s of %s)' % (sorted(use
 
 # topics held for the topic-layer PR
 tdir_ = os.path.join(SITE, brand['topicPathPrefix'].strip('/'))
-ok(files(tdir_) == sorted(['index.html'] + [t['slug'] + '/index.html' for t in LIVE_TOPICS] + [t['slug'] + '/site.json' for t in OPEN_TOPICS]),
-   'topic folder = index + one page per non-HOLD seed topic + a site.json for each of the ten open rooms only')
+_hero_cfg = cfg['topics'].get('heroImages') or {}
+_gen_og = [t['slug'] + '/og.png' for t in OPEN_TOPICS if not ((_hero_cfg.get(t['slug']) or {}).get('items') or [{}])[0].get('og')]
+ok(files(tdir_) == sorted(['index.html'] + [t['slug'] + '/index.html' for t in LIVE_TOPICS] + [t['slug'] + '/site.json' for t in OPEN_TOPICS] + _gen_og),
+   'topic folder = index + one page per non-HOLD seed topic + a site.json for each of the %d open rooms + a generated og.png for each open room without a photo og' % len(OPEN_TOPICS))
 TIER1_RELEASED = ['carnival-celebrations', 'prayer']  # Tier 1 doorways (owner go 2026-12-04) onto wave-2 released topics
 ok(cfg['topics'].get('extraSeeds') == ['topics/seed_wave3_wed.json', 'topics/seed_wave4_tier1.json',
                                        {'seed': 'topics/seed_wave2_released.json', 'only': TIER1_RELEASED}]
@@ -510,8 +512,8 @@ _hjs = read(os.path.join(SITE, 'hub.js'))
 _m = re.search(r'var RAIL_MIX = (\{.*?\});\n', _hjs, re.S)
 ok(_m is not None and '{{' not in _hjs, 'hub.js: RAIL_MIX is rendered at build time')
 _mix = json.loads(_m.group(1)) if _m else {'domain': [], 'topic': []}
-ok(len(_mix['domain']) >= 6 and [x['name'] for x in _mix['topic']] == [t['title'] for t in sorted(OPEN_TOPICS, key=lambda t: (-cfg['topics']['popularScores'][t['slug']], t['slug']))],
-   'hub.js: RAIL_MIX has the scored domain rooms and exactly the ten open topic rooms in score order')
+ok(len(_mix['domain']) >= 6 and [x['name'] for x in _mix['topic']] == [t['title'] for t in sorted(OPEN_TOPICS, key=lambda t: (-cfg['topics']['popularScores'].get(t['slug'], 0), t['slug']))],
+   'hub.js: RAIL_MIX has the scored domain rooms and exactly the %d open topic rooms in score order (no score = 0)' % len(OPEN_SLUGS))
 ok(all(x['url'].startswith('/t/') for x in _mix['topic']) and all(x['url'].startswith('https://') for x in _mix['domain']), 'hub.js: RAIL_MIX topic links are /t/ paths, domain links https')
 _js = r"""
 var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
@@ -976,8 +978,8 @@ if _extra:
         ok(_g['t/birding/og.png'] is not None and _g['t/birding/og.png'][:4] == b'\x89PNG' and 'content="https://%s/t/birding/og.png"' % brand['primaryDomain'] in _bh,
            'data-only: the 11th room gets its own og_card share card')
         ok(b'/t/birding/' not in _g['sitemap.xml'], 'data-only: the new hidden room stays out of the sitemap')
-        ok(b'href="/t/birding/"' in _g['t/index.html'] and b'New topic room' in _g['t/index.html'] and b'/t/birding/' in _g['site.json'],
-           'data-only: the unscored room is listed in /t/ (as New topic room) and in Explore')
+        ok(b'href="/t/birding/"' in _g['t/index.html'] and b'data-room="birding" data-score="0.0"' in _g['t/index.html'] and b'/t/birding/' in _g['site.json'],
+           'data-only: a room with no popularScores entry scores 0 and is listed last in /t/ and in Explore (K2)')
         ok(b'"room":"birding"' in _g['hub.js'], 'data-only: the new room is in hub search')
         ok(b'<figure class="topic-room-photo">' not in _g['t/birding/index.html'], 'data-only: no heroImages entry = no photo, nothing breaks')
 _r, _g = _render_with(lambda c: c['topics'].update(openCap=9))
