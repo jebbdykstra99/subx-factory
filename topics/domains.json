@@ -475,13 +475,9 @@
     },
     {
       "domain": "praychat.com",
-      "mode": "doorway",
+      "mode": "room",
       "topic": "prayer",
-      "brand": "default",
-      "doorway": {
-        "style": "redirect",
-        "keepQuery": false
-      }
+      "brand": "default"
     },
     {
       "domain": "recallchat.com",

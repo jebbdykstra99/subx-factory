@@ -422,12 +422,11 @@ modes = {x['domain']: x['mode'] for x in cfg['domains']}
 rooms = topic_domains.room_domains()
 ok(all(modes[d] == 'room' for d in modes if d in rooms), 'every domain a live room serves stays mode room')
 ok(modes['mournchat.com'] == 'parked', 'the HOLD topic doorway (mournchat.com) is parked')
-ok(sum(1 for m in modes.values() if m == 'doorway') == 51 and sum(1 for m in modes.values() if m == 'room') == 18
-   and sum(1 for m in modes.values() if m == 'parked') == 1, '51 doorways (27 wave 1 + 24 Tier 1), 18 rooms, 1 parked')
+ok(sum(1 for m in modes.values() if m == 'doorway') == 50 and sum(1 for m in modes.values() if m == 'room') == 19
+   and sum(1 for m in modes.values() if m == 'parked') == 1, '50 doorways (27 wave 1 + 23 Tier 1), 19 rooms, 1 parked')
 lines = topic_domains.redirects(NOW, cfg, dseed)
 ok('https://310chat.com/*  https://subx.it/t/los-angeles/?via=310chat.com  302' in lines
-   and 'https://303chat.com/*  https://subx.it/t/colorado/?via=303chat.com  302' in lines
-   and 'https://praychat.com/*  https://subx.it/t/prayer/?via=praychat.com  302' in lines, 'redirect plan covers the Tier 1 doorways (302 while hidden)')
+   and 'https://303chat.com/*  https://subx.it/t/colorado/?via=303chat.com  302' in lines, 'redirect plan covers the Tier 1 doorways (302 while hidden)')
 ok('https://213chat.com/*  https://subx.it/t/los-angeles/?via=213chat.com  302' in lines and not any(l.endswith(' 301') for l in lines), 'redirect plan: 302 for every doorway tonight')
 bad = json.loads(json.dumps(cfg)); [x.update(mode='doorway') for x in bad['domains'] if x['domain'] == 'gpchat.com']
 ok(any('live room' in e for e in topic_domains.check(bad, dseed)), 'turning a live room into a doorway is refused')

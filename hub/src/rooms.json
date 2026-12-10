@@ -508,6 +508,17 @@
    }
   },
   {
+   "room": "praychat",
+   "siteId": "praychat",
+   "domain": "praychat.com",
+   "name": "praychat",
+   "tagline": "Pray together, across faiths.",
+   "status": "paused",
+   "highlights": false,
+   "suggest": false,
+   "hold": "Preview room (preview lock on): not launched; excluded from hub highlights and suggestions."
+  },
+  {
    "room": "recruitchat",
    "siteId": "recruitchat",
    "domain": "recruitchat.com",
