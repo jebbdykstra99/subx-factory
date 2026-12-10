@@ -32,7 +32,7 @@ ok('width:44px;height:44px' in fn, 'cat target is 44x44')
 ok('outline:none' not in fn and 'outline:0' not in fn, 'cat keeps the shell focus ring (html[data-subx-shell] :focus-visible, 2px solid --focus-ring)')
 ok('-webkit-tap-highlight-color:transparent' in fn and 'transition:none' in fn, 'no tap or hover flash')
 ok('touch-action:manipulation' in fn, 'touch-action manipulation (no double-tap delay)')
-ok('.preview-banner' in fn and 'getBoundingClientRect' in fn, 'cat clears the fixed top banner')
+ok("querySelectorAll('.preview-banner')" in fn and 'getBoundingClientRect' in fn, 'cat clears the fixed top banner')
 ok('ResizeObserver' in fn and 'MutationObserver' in fn and "'orientationchange'" in fn, 'cat is re-measured on layout changes')
 ok('document.body.appendChild(a)' in fn and 'a.parentNode!=document.body' in fn, 'cat is only re-parented when needed (keeps focus)')
 size = os.path.getsize(FACTORY)
@@ -69,7 +69,8 @@ for (const w of [320, 375, 390, 1280]) {
   const base = await probe(p);
   let late = null, shrunk = null;
   if (w <= 900) {
-    await p.evaluate(() => { const d = document.createElement('div'); d.className = 'preview-banner'; d.id = 'kill-banner';
+    await p.evaluate(() => { const s = document.createElement('div'); s.className = 'preview-banner'; s.style.cssText = 'position:fixed;top:0;left:0;right:0;height:20px;z-index:4000'; document.body.appendChild(s);
+      const d = document.createElement('div'); d.className = 'preview-banner'; d.id = 'kill-banner';
       d.style.cssText = 'position:fixed;top:0;left:0;right:0;height:70px;z-index:4000;background:#123'; document.body.appendChild(d); });
     await raf(p);
     late = await probe(p);

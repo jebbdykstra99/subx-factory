@@ -55,7 +55,7 @@ sd = open(os.path.join(ROOT, 'tools', 'shell_drift.py')).read()
 ok("'factory-discover.js'" in re.search(r'^SHELL_FILES = .*$', sd, re.M).group(0), 'shell_drift SHELL_FILES lists factory-discover.js')
 
 core = rd('factory', 'factory.js')
-ok(len(core) == 253609 and hashlib.sha256(core).hexdigest() == '69e1c11bcb5dbc897d212c8dd70782e2dc2fc17b8ae12176fe86241b0cee7872', 'factory.js is the SubX cat link build (253609 B, sha256 69e1c11b; banner-safe re-measure, was 254989 B, 541e5ef9)')
+ok(len(core) == 253664 and hashlib.sha256(core).hexdigest() == '91d314493f632b9b1af6ddbd4d0a49ee49d85f60595ef6b25c2e66ff919f35f5', 'factory.js is the SubX cat link build (253664 B, sha256 91d31449; banner-safe re-measure, was 254989 B, 541e5ef9)')
 ok(core == rd('shell', 'v1.2.12', 'factory.js'), 'shell/v1.2.12/factory.js is byte-identical to factory/factory.js')
 ok(rd('factory', 'factory-rail.js') == rd('shell', 'v1.2.12', 'factory-rail.js') and hashlib.sha256(rd('factory', 'factory-rail.js')).hexdigest() == '6bc26e77f6f616db1aed6ce8b64d5b59f54f90ab48531ac0464e804f5cbd64f0', 'factory-rail.js is untouched')
 ok(rd('factory', 'styles.css') == rd('shell', 'v1.2.12', 'styles.css'), 'shell/v1.2.12/styles.css is byte-identical to factory/styles.css')
