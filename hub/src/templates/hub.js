@@ -687,10 +687,17 @@ function filterSuggestedRail(hideRooms) {
     var alsoRooms = paintAlsoFeatured(list, heroId, design);
     var hideFromRail = [];
     if (hero && design === 'hero-room') hideFromRail.push(hero);
+    // long featured names (10+ characters, e.g. buffettchat) scale to the card in hub.css; every other name keeps its size
+    Array.prototype.forEach.call(document.querySelectorAll('.hub-hero h1.hub-hero-name'), function (el) {
+      if ((el.textContent || '').trim().length >= 10) el.setAttribute('data-long', ''); else el.removeAttribute('data-long');
+    });
     hideFromRail = hideFromRail.concat(alsoRooms || []);
     watchSuggestedRail(hideFromRail);
     placePartners(design, feed ? feed.querySelectorAll('.hub-card') : []);
   }
+  // Topic rooms: the same interleaved domain + topic rail as the hub (never the shell's list with held rooms), minus this room
+  var topicSlug = document.body && document.body.classList.contains('topic-room') ? document.body.getAttribute('data-topic') : null;
+  if (topicSlug && !feed) watchSuggestedRail([{ domain: '{{brand.primaryDomain}}{{brand.topicPathPrefix}}' + topicSlug }]);
   if (feed) {
     Promise.all([getJSON('{{asset:/highlights.json}}'), getJSON('{{asset:/rooms.json}}')]).then(function (pair) {
       paintHome(pair[0], (pair[1] && pair[1].rooms) || []);
@@ -1025,6 +1032,11 @@ function filterSuggestedRail(hideRooms) {
     if (!pop && !sheet && !railInput) return;
 
     var searchRooms = [];
+    // Open topic rooms (Quinn D1): rendered at build time ({{topics:search}}: name, slug, tagline, keywords, /t/<slug>/ link),
+    // searched next to the domain rooms from rooms.json. Only same-site /t/<slug>/ links are kept.
+    var TOPIC_SEARCH = ({{topics:search}}).filter(function (r) {
+      return r && /^[a-z0-9-]{1,60}$/.test(r.room || '') && r.url === '{{brand.topicPathPrefix}}' + r.room + '/';
+    });
     var lastOpener = null;
     var activeIdx = -1;
     var resultIds = ['hub-search-results', 'hub-search-results-sheet', 'hub-search-results-rail'];
@@ -1087,7 +1099,8 @@ function filterSuggestedRail(hideRooms) {
       }
     }
     function roomBlob(r) {
-      return ((r.name || '') + '\n' + (r.room || '') + '\n' + (r.domain || '') + '\n' + (r.tagline || '')).toLowerCase();
+      return ((r.name || '') + '\n' + (r.room || '') + '\n' + (r.domain || '') + '\n' + (r.tagline || '') + '\n' +
+        (r.keywords || []).join('\n')).toLowerCase();
     }
     function clearActive() {
       activeIdx = -1;
@@ -1133,12 +1146,13 @@ function filterSuggestedRail(hideRooms) {
         html = '<div class="hub-search-results-label">Rooms</div>';
         html += '<div class="hub-search-list" role="listbox" aria-label="Rooms">';
         hits.forEach(function (r) {
-          var url = safeUrl('https://' + r.domain + '/');
+          var topic = r.type === 'topic';
+          var url = topic ? r.url : safeUrl('https://' + r.domain + '/');
           if (!url) return;
-          html += '<a class="hub-search-hit" role="option" href="' + esc(url) + '" rel="noopener">' +
+          html += '<a class="hub-search-hit" role="option" href="' + esc(url) + '"' + (topic ? ' data-type="topic"' : ' rel="noopener"') + '>' +
             '<span class="hub-search-hit-name">' + esc(r.name || r.room) + '</span>' +
             (r.tagline ? '<span class="hub-search-hit-tag">' + esc(r.tagline) + '</span>' : '') +
-            '<span class="hub-search-hit-meta">' + esc(r.domain) + '</span></a>';
+            '<span class="hub-search-hit-meta">' + esc(topic ? 'Topic room · ' + r.meta : r.domain) + '</span></a>';
         });
         html += '</div>' + hint;
       }
@@ -1289,13 +1303,14 @@ function filterSuggestedRail(hideRooms) {
     getJSON('{{asset:/rooms.json}}').then(function (d) {
       searchRooms = ((d && d.rooms) || []).filter(function (r) {
         return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain);
-      });
+      }).concat(TOPIC_SEARCH);
       renderResults(currentQuery());
     }).catch(function () {
-      searchRooms = [];
+      searchRooms = TOPIC_SEARCH.slice();
       renderResults(currentQuery());
     });
 
+    searchRooms = TOPIC_SEARCH.slice();
     setExpanded(false);
     renderResults('');
   })();

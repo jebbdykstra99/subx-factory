@@ -181,11 +181,13 @@
   /* Desktop MacBook widths: show a Room Brief right rail and let the center
      column fill the space between the left nav and that rail. Phone is unchanged. */
   @media (min-width: 1000px) {
-    body.hub-home[data-home-design="hero-room"] .right-panel {
+    body.hub-home[data-home-design="hero-room"] .right-panel,
+    body.hub-home.topic-room .right-panel {
       display: flex;
       flex-direction: column;
     }
-    body.hub-home[data-home-design="hero-room"] .main {
+    body.hub-home[data-home-design="hero-room"] .main,
+    body.hub-home.topic-room .main {
       margin-right: var(--right-w);
     }
     body.hub-home[data-home-design="hero-room"] #page-thoughts {
@@ -434,7 +436,7 @@
 <body class="hub-home" data-home-design="hero-room" data-hero-room="gpchat" data-hero-layout="also-featured" data-hero-also="">
 <!--/if:hub-->
 <!--if:room-->
-<body class="hub-home topic-room" data-topic="{{room.slug}}" data-site-id="{{room.siteId}}">
+<body class="hub-home topic-room" data-topic="{{room.slug}}" data-site-id="{{room.siteId}}" data-uploads="{{room.uploads}}">
 <!--/if:room-->
 
 <button class="hamburger" id="hamburger" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
@@ -565,7 +567,11 @@
   <section class="page active" id="page-thoughts">
 <!--if:room-->
     <header class="topic-room-top" id="topic-room-intro">
-      <p class="topic-room-crumb"><a href="/">{{brand.name}}</a> <span aria-hidden="true">›</span> <a href="{{brand.topicPathPrefix}}">{{brand.topicNoun.Many}}</a></p>
+<!--if:room-image-->
+      <figure class="topic-room-photo"><picture><source type="image/webp" srcset="{{room.imageSrcSm}} 600w, {{room.imageSrc}} 1200w" sizes="(max-width: 700px) 100vw, 600px"><img src="{{room.imageFallback}}" width="{{room.imageW}}" height="{{room.imageH}}" alt="{{room.imageAlt}}" style="object-position: {{room.imageFocal}}" decoding="async" fetchpriority="high"></picture><figcaption class="topic-room-credit">Photo: <a href="{{room.imageSourceUrl}}" rel="noopener nofollow">{{room.imageCredit}}</a> · <a href="{{room.imageLicenseUrl}}" rel="noopener nofollow license">{{room.imageLicense}}</a>{{room.imageModified}}</figcaption></figure>
+<!--/if:room-image-->
+      <a class="topic-room-brand" href="/" aria-label="{{brand.name}} home"><span class="brand-icon hub-page-cat" aria-hidden="true"></span><span class="hub-wordmark">{{brand.name}}</span></a>
+      <p class="topic-room-crumb"><a href="/">{{brand.name}}</a> <span aria-hidden="true">›</span> <a href="{{brand.topicPathPrefix}}">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</a></p>
       <h1 class="topic-room-name">{{room.name}}</h1>
       <p class="topic-room-desc">{{room.description}}</p>
       <p class="topic-room-where">A {{brand.name}} {{brand.topicNoun.one}} {{brand.roomNoun.one}} · <span>{{room.where}}</span></p>

@@ -43,8 +43,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/config/allowedSites/sites/$(sid))
         && get(/databases/$(database)/documents/config/allowedSites/sites/$(sid)).data.get('allowed', false) == true;
     }
+    // TOPIC ROOMS (2026-12-10): a t-<slug> id (Topic-Driven Room on the hub) must also be a well-formed topic id, so a
+    // malformed t- doc in the allowlist can never open posting. Every other id is unchanged.
+    function topicIdOk(sid) {
+      return !(sid is string && sid.matches('^t-.*')) || (sid.size() <= 50 && sid.matches('^t-[a-z0-9]+(-[a-z0-9]+)*$'));
+    }
     function factorySite(data) {
-      return allowedSiteId(data.siteId);
+      return allowedSiteId(data.siteId) && topicIdOk(data.siteId);
     }
     function nestSlugOk(slug) {
       return slug is string

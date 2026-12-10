@@ -1232,10 +1232,32 @@ body.hub-home:has(#hub-rooms:not([hidden])) .rb-chips { display: none !important
 .legal-doc .rb-list--rows .rb-link { color: inherit; text-decoration: none; }
 /* Hero name never breaks mid word (was "buffettc / hat" at 1200px): shrink, do not wrap. */
 body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name { overflow-wrap: normal; word-break: normal; hyphens: none; }
-@media (min-width: 701px) { body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name { font-size: clamp(32px, 3.2vw, 52px); } }
+/* Long names only (data-long, set by hub.js for 10+ characters): fit the card width; every other name keeps its size. */
+body.hub-home .hub-hero .hub-feat { container-type: inline-size; }
+@media (min-width: 701px) { body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name[data-long] { font-size: min(72px, 16.5cqi); } }
 /* 1000 to 1149px: the 230px Also featured column squeezed the hero card (on main too). Stack Also featured under the card. */
 @media (min-width: 1000px) and (max-width: 1149px) {
   body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hero-split.hero-split { grid-template-columns: minmax(0, 1fr); }
   body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hub-also.hub-also { grid-column: 1; grid-row: auto; margin-top: 16px; }
 }
+/* Room header photo (topics.roomImages): 16:9 crop, rounded like x.com media, visible credit under it */
+.topic-room-photo { margin: 0 0 12px; }
+.topic-room-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; max-height: 232px; object-fit: cover; border-radius: 16px; background: var(--border); }
+@media (max-width: 700px) { .topic-room-photo img { aspect-ratio: 16 / 9; max-height: none; } }
+html[data-theme="dark"] .topic-room-photo img { border: 1px solid rgba(255, 255, 255, 0.16); }
+/* Phone: cat + wordmark row in the topic header (the sidebar logo is off canvas under 901px) */
+.topic-room-brand { display: none; }
+@media (max-width: 900px) {
+  .topic-room-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 4px; color: var(--text-strong); text-decoration: none; font-weight: 800; font-size: 20px; }
+  .topic-room-brand .hub-page-cat { width: 28px; height: 28px; }
+}
+/* Nits: one-line track heads, sticky bar never covers the section head, no photo button where uploads are off */
+.rb-track-title, .rb-all { white-space: nowrap; }
+.rb { scroll-margin-top: 64px; }
+body.topic-room[data-uploads="off"] #compose-btn-image { display: none !important; }
+/* New cards, chips and credit links: the spec's 3px ring wins over the global 2px rule */
+:root .rb-link:focus-visible, :root .rb-all:focus-visible, :root .rb-chip:focus-visible, :root .topic-room-credit a:focus-visible, :root .topic-room-brand:focus-visible { outline: 3px solid var(--accent-ink) !important; outline-offset: 2px; }
+.topic-room-credit { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.topic-room-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; line-height: 24px; }
+.topic-room-credit a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
 .topic-room-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-strong); }

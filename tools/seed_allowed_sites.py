@@ -19,6 +19,17 @@ Docs (one per accepted siteId string):
 Every rooms.json siteId is seeded (ready, blocked, paused and preview rooms alike) plus the short aliases that
 live posts carry. The hub id 'subx' is never seeded: the hub holds accounts, never posts.
 
+TOPIC ROOMS (--topics, 2026-12-10): the Topic-Driven Rooms on the hub post as siteId t-<slug>. Their docs are derived
+from hub/src/config.json topics.openSlugs (validated by tools/brand_render.py: rendered seed topic, open status, 18+ only,
+distinct, at most topics.openCap), so adding a topic room is one slug in openSlugs:
+  python3 tools/seed_allowed_sites.py --topics                     dry run: print the exact t-<slug> docs
+  python3 tools/seed_allowed_sites.py --topics --print-docs        docs only (rules/tests/seed_allowed.mjs topic mode)
+  python3 tools/seed_allowed_sites.py --topics --apply --project subx-skins
+                                                                   OWNER ONLY: add-only sync, prints the diff
+  topic doc: {siteId: 't-<slug>', allowed: true, canonical: 't-<slug>', topic: <slug>, source: 'topics.openSlugs', updatedAt}
+Topic sync is ADD-ONLY: it writes missing or changed t- docs, never deletes anything (closing a room in openSlugs
+leaves its doc; the owner removes it by hand if wanted) and never touches room or alias docs or their count.
+
 --apply rules: needs --project subx-skins spelled out and GOOGLE_APPLICATION_CREDENTIALS pointing at an existing
 file. It first scans the distinct siteId values on live posts and stops if any is not in the plan (pass
 --skip-post-scan only with an owner go). It is idempotent: a doc that already matches is left alone, nothing
@@ -34,8 +45,12 @@ PARENT = 'config/allowedSites'
 # Short siteId forms that live posts carry (they were in the hardcoded factorySite() list). alias -> canonical siteId.
 ALIASES = {'airlines': 'airlineschat', 'ama': 'amachat', 'atm': 'atmchat', 'btbw': 'behindtheblackwall'}
 NEVER = {'subx'}
+TOPIC_PREFIX = 't-'
+TOPIC_SID_RE = re.compile(r't-[a-z0-9]+(?:-[a-z0-9]+)*')  # the rules check the same shape (size <= 50)
+TOPIC_SOURCE = 'topics.openSlugs'
+HUB_SRC = os.path.join(ROOT, 'hub', 'src')
 SID_RE = re.compile(r'[a-z0-9]{1,64}')
-CHANGE_KEYS = ('siteId', 'allowed', 'canonical', 'aliasOf', 'room', 'source')
+CHANGE_KEYS = ('siteId', 'allowed', 'canonical', 'aliasOf', 'room', 'source', 'topic')
 
 
 class SeedError(Exception):
@@ -75,6 +90,60 @@ def build_docs(rooms_cfg=None, aliases=None):
             raise SeedError('alias %r points at %r, which is not a rooms.json siteId' % (a, tgt))
         docs.append({'siteId': a, 'allowed': True, 'canonical': tgt, 'aliasOf': tgt, 'source': 'alias'})
     return docs
+
+
+def build_topic_docs(src=None, brand=None, open_slugs=None):
+    """t-<slug> docs for every slug in topics.openSlugs, in list order. The slugs are validated by the hub renderer
+    (the same gate the build uses), so a slug the site would refuse can never be allowlisted."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import brand_render as BR
+    try:
+        r = BR.Renderer(src or HUB_SRC, brand or os.path.join(ROOT, 'brand', 'brand.json'), os.path.join(ROOT, 'work', 'seed-topics-unused'))
+        if open_slugs is not None:
+            r.cfg['topics']['openSlugs'] = open_slugs
+        slugs = [t['slug'] for t in r.open_topics()]
+    except BR.RenderError as e:
+        raise SeedError('topics.openSlugs is invalid: %s' % e)
+    docs = []
+    for slug in slugs:
+        sid = TOPIC_PREFIX + slug
+        if not TOPIC_SID_RE.fullmatch(sid) or len(sid) > 50:
+            raise SeedError('topic siteId %r is not a valid t-<slug> id' % sid)
+        if sid in NEVER:
+            raise SeedError('siteId %r may never be seeded' % sid)
+        docs.append({'siteId': sid, 'allowed': True, 'canonical': sid, 'topic': slug, 'source': TOPIC_SOURCE})
+    return docs
+
+
+def topic_plan(docs):
+    p = {'project': PROJECT, 'collection': COLLECTION, 'mode': 'topics (add-only)', 'siteIdCount': len(docs), 'docs': docs}
+    sha = source_sha()
+    if sha:
+        p['sourceSha'] = sha
+    return p
+
+
+def apply_topics(docs):  # pragma: no cover (live Admin SDK path; owner only)
+    """Add-only: write missing or changed t- docs, print the diff, never delete, never touch other docs."""
+    from google.cloud import firestore
+    db = firestore.Client(project=PROJECT)
+    col = db.collection(COLLECTION)
+    existing = {}
+    for d in docs:
+        snap = col.document(d['siteId']).get()
+        existing[d['siteId']] = snap.to_dict() if snap.exists else None
+    todo = diff_docs(docs, existing)
+    for d in todo:
+        print('%s %s' % ('ADD   ' if existing[d['siteId']] is None else 'UPDATE', d['siteId']))
+    batch = db.batch()
+    for d in todo:
+        body = dict(d)
+        body['updatedAt'] = firestore.SERVER_TIMESTAMP
+        batch.set(col.document(d['siteId']), body)
+    if todo:
+        batch.set(db.document(PARENT), {'topicCount': len(docs), 'topicsUpdatedAt': firestore.SERVER_TIMESTAMP}, merge=True)
+        batch.commit()
+    print('apply --topics: %d written, %d already current, 0 deleted' % (len(todo), len(docs) - len(todo)))
 
 
 def source_sha():
@@ -175,12 +244,32 @@ def main(argv=None):
     ap.add_argument('--json', help='also write the plan to this file (dry run; must be outside the repo)')
     ap.add_argument('--print-docs', action='store_true', help='print only the docs list as JSON')
     ap.add_argument('--skip-post-scan', action='store_true', help='--apply without the live posts siteId scan')
+    ap.add_argument('--topics', action='store_true', help='topic rooms mode: t-<slug> docs from hub/src/config.json topics.openSlugs (add-only)')
     a = ap.parse_args(argv)
     try:
         if a.apply and a.dry_run:
             raise SeedError('--apply and --dry-run together make no sense; pick one')
         if a.apply and (a.print_docs or a.json):
             raise SeedError('--apply cannot be combined with --print-docs or --json')
+        if a.topics:
+            docs = build_topic_docs()
+            p = topic_plan(docs)
+            if a.print_docs:
+                print(json.dumps(docs, indent=2, sort_keys=True))
+                return 0
+            if not a.apply:
+                print(json.dumps(p, indent=2, sort_keys=True))
+                if a.json:
+                    if _inside_repo(a.json):
+                        raise SeedError('--json must point outside the repo')
+                    with open(a.json, 'w', encoding='utf-8') as f:
+                        f.write(json.dumps(p, indent=2, sort_keys=True) + '\n')
+                print('DRY RUN (--topics, add-only): %d t-<slug> docs for %s/{siteId}. Nothing was written.' % (
+                    len(docs), COLLECTION), file=sys.stderr)
+                return 0
+            check_apply_env(a)
+            apply_topics(docs)
+            return 0
         docs = build_docs()
         p = plan(docs)
         if a.print_docs:

@@ -17,6 +17,7 @@ FONT_JSON = os.path.join(HERE, 'og_font.json')
 BOLD_PX = 92
 REGULAR_PX = 36
 CAT_MAX = 500
+ROOM_CAT_MAX = 300  # per-room share cards (topic rooms) use a smaller cat so the room name fits
 # Inter files used only by --bake. The committed masks do not need them.
 BOLD_TTF = '/usr/share/fonts/truetype/macos/Inter-Bold.ttf'
 REGULAR_TTF = '/usr/share/fonts/truetype/macos/Inter-Regular.ttf'
@@ -286,7 +287,14 @@ def _blit_cat(rgb, canvas_w, canvas_h, ink, bg_unused, cat, cw, ch, x, y):
             rgb[o + 2] = (rgb[o + 2] * inv + ib * a + 127) // 255
 
 
-def build(brand, mask_bytes):
+def build_room(brand, mask_bytes, title, subtitle):
+    """Per-room share card (topic rooms): the brand cat and colors with the room name and its address.
+    Raises CardError when the text does not fit; the caller then falls back to the brand card."""
+    b = dict(brand, name=str(title or ''), tagline=str(subtitle or ''))
+    return build(b, mask_bytes, cat_max=ROOM_CAT_MAX, strict_fit=True)
+
+
+def build(brand, mask_bytes, cat_max=CAT_MAX, strict_fit=False):
     """Return a 1200x630 RGB PNG. name, tagline, cat color, and background come from brand."""
     logo = brand.get('logo') or {}
     name = str(brand.get('name') or '')
@@ -298,7 +306,7 @@ def build(brand, mask_bytes):
     _w, _h, mode, rgba = decode_png(mask_bytes)
     if mode != 'RGBA':
         raise CardError('cat mask must be an RGBA png')
-    cw, ch, cat = _fit_cat(rgba, _w, _h, CAT_MAX)
+    cw, ch, cat = _fit_cat(rgba, _w, _h, cat_max)
     font = _load_font()
     name_w = _measure('bold', name, font)
     tag_w = _measure('regular', tag, font)
@@ -308,6 +316,8 @@ def build(brand, mask_bytes):
     lock_w = cw + gap + text_w
     left = max(margin, (WIDTH - lock_w) // 2)
     if left + lock_w > WIDTH - 24:
+        if strict_fit and margin + lock_w > WIDTH - margin:
+            raise CardError('share card text is %dpx wide; at most %dpx fits' % (text_w, WIDTH - 2 * margin - cw - gap))
         left = margin
     cat_x = left
     cat_y = (HEIGHT - ch) // 2

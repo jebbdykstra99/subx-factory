@@ -16,6 +16,15 @@ export function allowedDocs() {
   return docs;
 }
 
+// Topic rooms (t-<slug>) from tools/seed_allowed_sites.py --topics --print-docs: derived from topics.openSlugs.
+export function allowedTopicDocs() {
+  const out = execFileSync(process.env.PYTHON || 'python3', [SCRIPT, '--topics', '--print-docs'], { encoding: 'utf8' });
+  const docs = JSON.parse(out);
+  if (!Array.isArray(docs) || docs.length === 0) throw new Error('seed_allowed_sites.py --topics --print-docs returned no docs');
+  if (docs.some((d) => !/^t-[a-z0-9]+(-[a-z0-9]+)*$/.test(d.siteId) || d.allowed !== true)) throw new Error('bad topic doc in the seed plan');
+  return docs;
+}
+
 // Write every planned doc (rules disabled), plus the parent meta doc. Returns the siteIds written.
 export async function seedAllowed(env, docs = allowedDocs()) {
   await env.withSecurityRulesDisabled(async (c) => {

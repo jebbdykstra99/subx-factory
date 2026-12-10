@@ -98,9 +98,10 @@ PUBLIC_PAGES = ['index.html', 'rooms.html', 'about.html', 'credits.html', 'terms
 NOINDEX_PAGES = ['404.html', topic_index] + TOPIC_PAGES
 # Wave 1 (Jebb go 2026-12-09 3:33 PM MT): ten topics are open as real Shared Shell topic rooms through the per-slug gate
 # topics.openSlugs (never the global topics.open). Every other topic stays a static not-live-yet stub.
-OPEN_SLUGS = ['books', 'pets', 'jokes', 'cute-animals', 'photography', 'gardening', 'dogs', 'camping', 'startups', 'board-games']
-ok(cfg['topics'].get('openSlugs') == OPEN_SLUGS and cfg['topics'].get('open') is False,
-   'config: topics.openSlugs is exactly the ten wave-1 topics in order and the global topics.open stays false')
+WAVE1 = ['books', 'pets', 'jokes', 'cute-animals', 'photography', 'gardening', 'dogs', 'camping', 'startups', 'board-games']
+OPEN_SLUGS = list(cfg['topics'].get('openSlugs') or [])
+ok(OPEN_SLUGS[:10] == WAVE1 and cfg['topics'].get('open') is False,
+   'config: topics.openSlugs starts with the ten wave-1 topics in order (data-only rooms may follow) and the global topics.open stays false')
 OPEN_TOPICS = [t for t in LIVE_TOPICS if t['slug'] in OPEN_SLUGS]
 STUB_TOPICS = [t for t in LIVE_TOPICS if t['slug'] not in OPEN_SLUGS]
 ok(sorted(t['slug'] for t in OPEN_TOPICS) == sorted(OPEN_SLUGS), 'all ten open slugs are rendered seed topics')
@@ -462,8 +463,10 @@ for t in OPEN_TOPICS:
     ok(not [m for m in re.findall(r'font-size:\s*(\d+(?:\.\d+)?)px', h) if float(m) < 11], '%s: no sub-11px inline font sizes' % pg)
 # open rooms are the only topics in Explore's Topic rooms tab and in the Popular topic rooms track, in score order
 _exp = json.load(open(os.path.join(SITE, 'site.json'), encoding='utf-8'))
-ok([x['url'] for x in _exp['topics']] == ['https://%s/t/%s/' % (brand['primaryDomain'], x) for x in sorted(OPEN_SLUGS, key=lambda k: (-cfg['topics']['popularScores'][k], k))],
-   'Explore Topic rooms tab lists exactly the ten open rooms in score order')
+_scd = [k for k in OPEN_SLUGS if k in cfg['topics']['popularScores']]
+_exp_order = sorted(_scd, key=lambda k: (-cfg['topics']['popularScores'][k], k)) + [k for k in OPEN_SLUGS if k not in _scd]
+ok([x['url'] for x in _exp['topics']] == ['https://%s/t/%s/' % (brand['primaryDomain'], x) for x in _exp_order],
+   'Explore Topic rooms tab lists every open room: scored in score order, then unscored (new) rooms in openSlugs order')
 _hh = read(os.path.join(SITE, 'index.html'))
 _dom = re.findall(r'data-room="([^"]+)" data-score="[^"]+" data-type="domain"', _hh); _top = re.findall(r'data-room="([^"]+)" data-score="[^"]+" data-type="topic"', _hh)
 ok(len(_dom) == 8 and len(_top) == 8 and set(_top) <= set(OPEN_SLUGS), 'home: 8 domain and 8 topic cards, topic cards only from open rooms')
@@ -500,7 +503,7 @@ try:
 except BR.RenderError:
     ok(True, 'a Popular track with fewer than 6 scored rooms fails the build')
 _sc = cfg['topics']['popularScores']
-ok(all(_sc.get(k) is not None for k in OPEN_SLUGS) and sorted(set(_sc) - set(OPEN_SLUGS)) != [], 'every open room has a stored popularity score; scores live in config (rooms-directory.json stays byte-identical to the stamped copy)')
+ok(all(_sc.get(k) is not None for k in WAVE1) and sorted(set(_sc) - set(OPEN_SLUGS)) != [], 'every open room has a stored popularity score; scores live in config (rooms-directory.json stays byte-identical to the stamped copy)')
 ok(open(os.path.join(ROOT, 'factory', 'rooms-directory.json'), 'rb').read() == open(os.path.join(SITE, 'rooms-directory.json'), 'rb').read(), 'rooms-directory.json: hub/site copy is the stamped factory copy')
 # Suggested rooms rail (final/SPEC.md 2): hub.js interleaves domain and topic rooms, 12 items, tagged, never empty
 _hjs = read(os.path.join(SITE, 'hub.js'))
@@ -913,6 +916,138 @@ with tempfile.TemporaryDirectory() as t:
         BR.Renderer(SRC, bp, os.path.join(t, 'o2')); ok(False, 'renderer refuses a topicPathPrefix outside /x/')
     except BR.RenderError:
         ok(True, 'renderer refuses a topicPathPrefix outside /x/')
+
+# ---- 2026-12-10 batch: posting gate seed, data-only rooms, room photos, search, Minerva review blockers ----
+import importlib.util as _ilu
+_sp = _ilu.spec_from_file_location('seed_allowed_sites', os.path.join(ROOT, 'tools', 'seed_allowed_sites.py'))
+SEED = _ilu.module_from_spec(_sp); _sp.loader.exec_module(SEED)
+_td = SEED.build_topic_docs()
+ok([d['siteId'] for d in _td] == ['t-' + x for x in OPEN_SLUGS] and all(d['allowed'] is True and d['source'] == 'topics.openSlugs' and d['canonical'] == d['siteId'] for d in _td),
+   'seed --topics: one t-<slug> allowlist doc per openSlugs entry, derived, allowed true')
+ok(len(SEED.build_docs()) == 26, 'seed default plan is unchanged (26 room and alias docs, no t- docs)')
+_seed_src = read(os.path.join(ROOT, 'tools', 'seed_allowed_sites.py'))
+ok('.delete(' not in _seed_src and 'def apply_topics' in _seed_src, 'seed --topics is add-only (no delete call anywhere in the tool)')
+ok(SEED.diff_docs(_td, {d['siteId']: dict(d) for d in _td}) == [], 'seed --topics is idempotent: a second run writes nothing')
+try:
+    SEED.build_topic_docs(open_slugs=['books', 'not-a-seed-topic'])
+    ok(False, 'seed --topics refuses an unknown slug')
+except SEED.SeedError:
+    ok(True, 'seed --topics refuses an unknown slug (same gate as the build)')
+_r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'seed_allowed_sites.py'), '--topics'], capture_output=True, text=True)
+ok(_r.returncode == 0 and 'DRY RUN (--topics, add-only)' in _r.stderr and '"t-books"' in _r.stdout, 'seed --topics dry run by default prints the exact docs and writes nothing')
+_r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'seed_allowed_sites.py'), '--topics', '--apply'], capture_output=True, text=True, env=dict(os.environ, GOOGLE_APPLICATION_CREDENTIALS=''))
+ok(_r.returncode == 2 and '--project subx-skins' in _r.stderr, 'seed --topics --apply refuses without --project subx-skins and credentials')
+for _rf in ('firestore.rules.BASELINE_box_subx-og', 'firestore.rules.proposed'):
+    _rt = read(os.path.join(ROOT, 'rules', _rf))
+    ok("^t-[a-z0-9]+(-[a-z0-9]+)*$" in _rt, '%s: t- ids must be well-formed topic ids' % _rf)
+_rb = read(os.path.join(ROOT, 'rules', 'firestore.rules.BASELINE_box_subx-og'))
+ok("] || topicSite(data.siteId);" in _rb and "data.get('allowed', false) == true" in _rb, 'baseline rules: hardcoded list unchanged, t- ids only through config/allowedSites with allowed == true')
+_ci = read(os.path.join(ROOT, '.github', 'workflows', 'ci.yml'))
+ok('npm run test:topics' in _ci and 'npm run test:topics:baseline' in _ci, 'CI runs the topic room emulator suites (proposed and baseline)')
+
+# data-only rooms: openCap from config, an unscored 11th slug renders everything
+import shutil as _sh
+def _render_with(mut):
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, 'src'); _sh.copytree(os.path.join(ROOT, 'hub', 'src'), src)
+        c = json.load(open(os.path.join(src, 'config.json'), encoding='utf-8')); mut(c)
+        json.dump(c, open(os.path.join(src, 'config.json'), 'w', encoding='utf-8'))
+        out = os.path.join(tmp, 'out')
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'brand_render.py'), '--src', src, '--out', out], capture_output=True, text=True)
+        got = {}
+        if r.returncode == 0:
+            for rel in ('index.html', 'rooms.html', 't/index.html', 'site.json', 'hub.js', 'sitemap.xml', 't/birding/index.html', 't/birding/site.json', 't/birding/og.png', 't/books/index.html'):
+                fp = os.path.join(out, rel)
+                got[rel] = open(fp, 'rb').read() if os.path.isfile(fp) else None
+        return r, got
+_extra = next(t['slug'] for t in STUB_TOPICS if t['slug'] == 'birding') if any(t['slug'] == 'birding' for t in STUB_TOPICS) else None
+if _extra:
+    _r, _g = _render_with(lambda c: c['topics']['openSlugs'].append('birding'))
+    ok(_r.returncode == 0, 'data-only: one extra slug in openSlugs builds (%s)' % _r.stderr[-200:])
+    if _r.returncode == 0:
+        _bs = json.loads(_g['t/birding/site.json'])
+        _bh = _g['t/birding/index.html'].decode()
+        ok(_bs['siteId'] == 't-birding' and 'id="thoughts-compose-input"' in _bh and '<meta name="robots" content="noindex,nofollow">' in _bh,
+           'data-only: the 11th room gets siteId t-birding, a real composer and noindex from its slug alone')
+        ok(_g['t/birding/og.png'] is not None and _g['t/birding/og.png'][:4] == b'\x89PNG' and 'content="https://%s/t/birding/og.png"' % brand['primaryDomain'] in _bh,
+           'data-only: the 11th room gets its own og_card share card')
+        ok(b'/t/birding/' not in _g['sitemap.xml'], 'data-only: the new hidden room stays out of the sitemap')
+        ok(b'href="/t/birding/"' in _g['t/index.html'] and b'New topic room' in _g['t/index.html'] and b'/t/birding/' in _g['site.json'],
+           'data-only: the unscored room is listed in /t/ (as New topic room) and in Explore')
+        ok(b'"room":"birding"' in _g['hub.js'], 'data-only: the new room is in hub search')
+        ok(b'<figure class="topic-room-photo">' not in _g['t/birding/index.html'], 'data-only: no heroImages entry = no photo, nothing breaks')
+_r, _g = _render_with(lambda c: c['topics'].update(openCap=9))
+ok(_r.returncode != 0 and 'topics.openCap' in _r.stderr, 'openCap from config: 10 open slugs over a cap of 9 fail the build')
+for _bad in (0, True, 'x', 5000):
+    _r, _g = _render_with(lambda c, b=_bad: c['topics'].update(openCap=b))
+    ok(_r.returncode != 0 and 'openCap' in _r.stderr, 'openCap %r is refused' % (_bad,))
+_r, _g = _render_with(lambda c: c['topics']['openSlugs'].append('Bad Slug'))
+ok(_r.returncode != 0, 'a bad slug is still refused')
+
+# room photos (topics.heroImages, Minerva 2026-12-10): static figure, visible credit, photo share card
+_hi = cfg['topics']['heroImages']
+ok(sorted(_hi) == sorted(WAVE1) and all(len(_hi[k]['items']) == 1 for k in WAVE1), 'heroImages: one reviewed photo per wave-1 room')
+for _s in WAVE1:
+    _it = _hi[_s]['items'][0]
+    _ph = read(os.path.join(SITE, 't', _s, 'index.html'))
+    ok('<figure class="topic-room-photo">' in _ph and 'alt="%s"' % _it['alt'].replace('"', '&quot;') in _ph, '%s: header photo with its alt text' % _s)
+    ok('class="topic-room-credit">Photo: <a href="%s"' % _it['sourceUrl'] in _ph and '>%s</a> · <a href="%s"' % (_it['credit'], _it['licenseUrl']) in _ph and '>%s</a> · cropped</figcaption>' % _it['license'] in _ph,
+       '%s: visible credit, license and source links' % _s)
+    ok('content="https://%s%s"' % (brand['primaryDomain'], _it['og']) in _ph and os.path.isfile(os.path.join(SITE, _it['og'].lstrip('/'))), '%s: og:image is the room photo share card' % _s)
+    ok('<script src="/shell/' not in _ph or 'factory-hero.js' not in _ph, '%s: no hero JS needed for the photo' % _s)
+    _sj = json.load(open(os.path.join(SITE, 't', _s, 'site.json'), encoding='utf-8'))
+    ok(_sj.get('heroImages', {}).get('items', [{}])[0].get('src') == _it['src'], '%s: site.json carries the heroImages block' % _s)
+ok('>CC BY 2.0</a>' in read(os.path.join(SITE, 't', 'camping', 'index.html')) and 'NPS/Emily Ogden' in read(os.path.join(SITE, 't', 'camping', 'index.html')), 'camping shows its CC BY 2.0 credit')
+ok('Videographer%27s_Sunset_Silhouette' in read(os.path.join(SITE, 't', 'photography', 'index.html')), 'photography source URL keeps its %27 encoding')
+_css = read(os.path.join(SITE, 'hub.css'))
+ok('html[data-theme="dark"] .topic-room-photo img { border: 1px solid' in _css, 'dark mode: 1px hairline on the room photo frame')
+for _mut, _why in ((lambda c: c['topics']['heroImages']['books']['items'][0].update(reviewed=False), 'not reviewed'),
+                   (lambda c: c['topics']['heroImages']['books']['items'][0].update(license='All rights reserved'), 'bad license'),
+                   (lambda c: c['topics']['heroImages']['books']['items'][0].update(src='/assets/hero/t-books/missing.webp'), 'missing file'),
+                   (lambda c: c['topics']['heroImages']['books']['items'][0].update(src='/assets/hero/gpchat/x.webp'), 'outside the room folder'),
+                   (lambda c: c['topics']['heroImages']['books']['items'][0].update(sourceUrl="https://x.org/a'b"), 'quote in URL'),
+                   (lambda c: c['topics']['heroImages']['books']['items'][0].pop('credit'), 'no credit')):
+    _r, _g = _render_with(_mut)
+    ok(_r.returncode != 0 and 'heroImages' in _r.stderr, 'heroImages refused: %s' % _why)
+_r, _g = _render_with(lambda c: c['topics']['heroImages']['books'].update(items=[]))
+ok(_r.returncode == 0 and b'<figure class="topic-room-photo">' not in _g['t/books/index.html'], 'heroImages: empty items is a placeholder slot (no photo, build passes)')
+
+# Quinn D1: hub search finds topic rooms by name, slug, tagline or keywords
+_js = read(os.path.join(SITE, 'hub.js'))
+_m = re.search(r'var TOPIC_SEARCH = \((\[.*?\])\)\.filter', _js)
+_ts = json.loads(_m.group(1)) if _m else []
+ok([x['room'] for x in _ts][:10] and set(WAVE1) <= {x['room'] for x in _ts} and all(x['url'] == '/t/%s/' % x['room'] for x in _ts), 'search: every open topic room is in hub search with its /t/<slug>/ link')
+_node_search = r"""
+const T = %s;
+function blob(r){return ((r.name||'')+'\n'+(r.room||'')+'\n'+(r.domain||'')+'\n'+(r.tagline||'')+'\n'+(r.keywords||[]).join('\n')).toLowerCase();}
+const q = s => T.filter(r => blob(r).indexOf(s.toLowerCase()) !== -1).map(r => r.room);
+const out = {name: q('Board Games'), slug: q('cute-animals'), tag: q('groans'), kw: q('tabletop'), none: q('zzzz')};
+console.log(JSON.stringify(out));
+""" % json.dumps(_ts)
+_r = subprocess.run(['node', '-e', _node_search], capture_output=True, text=True)
+_o = json.loads(_r.stdout or '{}')
+ok(_o.get('name') == ['board-games'] and _o.get('slug') == ['cute-animals'] and _o.get('tag') == ['jokes'] and 'board-games' in _o.get('kw', []) and _o.get('none') == [],
+   'search: topic rooms match by name, slug, tagline and keywords (%s)' % _r.stdout.strip())
+ok("(r.keywords || []).join('\\n')" in _js and "var url = topic ? r.url : safeUrl(" in _js, 'search: hub.js matches keywords and links topic hits to /t/<slug>/')
+
+# Minerva PR119 visual review blockers (each a regression test)
+_src_css = read(os.path.join(ROOT, 'hub', 'src', 'templates', 'hub.css'))
+ok('clamp(32px, 3.2vw, 52px)' not in _src_css, 'B1: no blanket clamp shrinking every featured hero name')
+ok('h1.hub-hero-name.hub-hero-name[data-long] { font-size: min(72px, 16.5cqi); }' in _src_css and "length >= 10) el.setAttribute('data-long'" in _js,
+   'B1: only long names (10+ characters, e.g. buffettchat) scale to the card; others keep 72px')
+_ix = read(os.path.join(ROOT, 'hub', 'src', 'templates', 'index.html'))
+_lap = _ix[_ix.index('@media (min-width: 1000px) {'):][:700]
+ok('body.hub-home.topic-room .right-panel' in _lap and 'body.hub-home.topic-room .main' in _lap and 'margin-right: var(--right-w)' in _lap,
+   'B2: topic rooms keep the right rail and its .main margin from 1000px (laptop widths)')
+ok("if (topicSlug && !feed) watchSuggestedRail(" in _js, 'B2/nit: topic rooms paint the interleaved domain + topic rail (never the shell list with held rooms)')
+_bk = read(os.path.join(SITE, 't', 'books', 'index.html'))
+ok('<a class="topic-room-brand" href="/" aria-label="%s home"><span class="brand-icon hub-page-cat" aria-hidden="true"></span><span class="hub-wordmark">%s</span></a>' % (brand['name'], brand['name']) in _bk,
+   'B3: topic room header carries the cat + wordmark row')
+ok('.topic-room-brand { display: none; }' in _css and re.search(r'@media \(max-width: 900px\) \{\s*\.topic-room-brand \{ display: inline-flex;', _css), 'B3: the brand row shows on phone only (under 901px)')
+ok('.rb-track-title, .rb-all { white-space: nowrap; }' in _css and '.rb { scroll-margin-top: 64px; }' in _css, 'nits: one-line track heads, sticky bar clears the section')
+ok('data-uploads="off"' in _bk and 'body.topic-room[data-uploads="off"] #compose-btn-image { display: none !important; }' in _css, 'nit: Add photo hidden where imageUploads is false')
+ok('Topic rooms</a></p>' in _bk and '>Topics</a></p>' not in _bk, 'nit: breadcrumb says Topic rooms, like the nav')
+ok(':root .rb-link:focus-visible, :root .rb-all:focus-visible, :root .rb-chip:focus-visible' in _css and 'outline: 3px solid var(--accent-ink) !important' in _css, 'nit: 3px focus ring on cards and chips beats the global 2px rule')
 
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

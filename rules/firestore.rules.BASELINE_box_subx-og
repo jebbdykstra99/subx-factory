@@ -18,7 +18,18 @@ service cloud.firestore {
         'booze', 'buffet', 'boyfriend', 'cia', 'cobra',
         'airlines', 'airlineschat', 'ama', 'amachat', 'atm', 'atmchat',
         'behindtheblackwall', 'btbw'
-      ];
+      ] || topicSite(data.siteId);
+    }
+    // TOPIC ROOMS (2026-12-10, draft, NOT published): a Topic-Driven Room on the hub posts as siteId t-<slug>.
+    // It is accepted only when the id is a well-formed topic id AND config/allowedSites/sites/{siteId} exists with
+    // allowed == true (seeded from hub/src/config.json topics.openSlugs by tools/seed_allowed_sites.py --topics).
+    // The hardcoded list above is unchanged; nothing else reads the allowlist. Clients cannot read or write it (no match).
+    function topicSite(sid) {
+      return sid is string
+        && sid.size() <= 50
+        && sid.matches('^t-[a-z0-9]+(-[a-z0-9]+)*$')
+        && exists(/databases/$(database)/documents/config/allowedSites/sites/$(sid))
+        && get(/databases/$(database)/documents/config/allowedSites/sites/$(sid)).data.get('allowed', false) == true;
     }
     function notKilled(sid) {
       return !exists(/databases/$(database)/documents/sites/$(sid))

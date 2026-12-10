@@ -354,7 +354,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "adead2628c06ee340abb7f093a192dc6d921f72ca43b2ed479d839a23354252b",
+        "sha256": "7376c5d85406a9ae04b2cf0cb738d2ea990dfeaf6e4f5103b94c8d96c7ea72a6",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },
@@ -464,6 +464,27 @@
     "sha256": "83bfe50854813773fbd1e7aa7538a829ce6f45c91529ea2a3507b95b121c6e2c",
     "reason": "Self-hosted hub fork of shell/v1.2.10/factory.js: header source line only, new SRI; static pages are self only, the shell page adds only the Firebase Auth origins",
     "exception": "E21"
+  },
+  "heroImages": {
+    "interval": 7000,
+    "items": [
+      {
+        "src": "/assets/hero/t-pets/pets-01-cat-on-sofa-1200.webp",
+        "srcSm": "/assets/hero/t-pets/pets-01-cat-on-sofa-600.webp",
+        "fallback": "/assets/hero/t-pets/pets-01-cat-on-sofa-1200.jpg",
+        "w": 1200,
+        "h": 800,
+        "focal": "45% 50%",
+        "alt": "A black and white cat lying on a brown leather sofa in front of a red patterned rug, looking at the camera.",
+        "credit": "George Chernilevsky",
+        "license": "Public domain",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Domestic_cat_2011_G02.jpg",
+        "modified": "cropped",
+        "reviewed": "2026-12-10",
+        "og": "/assets/hero/t-pets/pets-01-cat-on-sofa-og-1200x630.jpg"
+      }
+    ]
   },
   "skin": {
     "avatarInitials": "P"
