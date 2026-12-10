@@ -302,6 +302,12 @@
     },
     {
       "tag": "Topic room",
+      "title": "Birding",
+      "snippet": "Sightings, ID help, gear, and good spots for watching birds.",
+      "url": "https://subx.it/t/birding/"
+    },
+    {
+      "tag": "Topic room",
       "title": "Camping",
       "snippet": "Sites, gear, camp cooking and nights out.",
       "url": "https://subx.it/t/camping/"
@@ -354,7 +360,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "9daa2e354c03801d80844315485093666d2ba327023ad37cacd7194c521d9dc9",
+        "sha256": "df0d1f9dc56d7060145921722f4b4bb5579d9bd379b419d9a0f363bb9e079b6a",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },
@@ -413,7 +419,6 @@
       "t/italy/index.html",
       "t/taxes/index.html",
       "t/retirement/index.html",
-      "t/birding/index.html",
       "t/barbecue/index.html",
       "t/cheese/index.html",
       "t/songwriting/index.html",
