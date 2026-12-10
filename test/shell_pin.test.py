@@ -1364,5 +1364,37 @@ for t in ('wcag_aa.test.py', 'wcag_dom.test.mjs'):
     r = subprocess.run(cmd + [os.path.join(ROOT, 'test', t)], capture_output=True, text=True)
     ok(r.returncode == 0, 'test/%s passes%s' % (t, '' if r.returncode == 0 else ':\n' + r.stdout[-2000:] + r.stderr[-1000:]))
 
+# ---- Share preview (2026-12-10): every room page except 404.html must carry og:image, or it shares as a grey box ----
+def pages_missing_og_image(root):
+    """Relative paths of .html files under root (skipping 404.html, dot-dirs, node_modules, test) with no og:image meta."""
+    missing = []
+    for dp, dns, fns in os.walk(root):
+        dns[:] = sorted(d for d in dns if not d.startswith('.') and d not in ('node_modules', 'test'))
+        for fn in sorted(fns):
+            if not fn.endswith('.html') or (fn == '404.html' and dp == root):
+                continue
+            src = open(os.path.join(dp, fn), encoding='utf-8', errors='replace').read()
+            if not re.search(r'<meta\s+property="og:image"\s+content="[^"]+"', src):
+                missing.append(os.path.relpath(os.path.join(dp, fn), root))
+    return sorted(missing)
+
+
+with tempfile.TemporaryDirectory() as tmp_og:
+    page = '<html><head><title>t</title>%s</head><body></body></html>'
+    og = '<meta property="og:image" content="https://x.test/og-v2.png">'
+    os.makedirs(os.path.join(tmp_og, 'stories'))
+    open(os.path.join(tmp_og, 'index.html'), 'w').write(page % og)
+    open(os.path.join(tmp_og, '404.html'), 'w').write(page % '')
+    open(os.path.join(tmp_og, 'about.html'), 'w').write(page % og)
+    ok(pages_missing_og_image(tmp_og) == [], 'og:image check: pages with og:image pass, 404.html is skipped')
+    open(os.path.join(tmp_og, 'terms.html'), 'w').write(page % '')
+    open(os.path.join(tmp_og, 'stories', 'index.html'), 'w').write(page % '<meta property="og:image" content="">')
+    ok(pages_missing_og_image(tmp_og) == ['stories/index.html', 'terms.html'],
+       'og:image check: a page with no og:image, or an empty one, fails (%s)' % pages_missing_og_image(tmp_og))
+# A room CI job can run: OG_CHECK_ROOM=/path/to/room python3 test/shell_pin.test.py
+if os.environ.get('OG_CHECK_ROOM'):
+    miss = pages_missing_og_image(os.environ['OG_CHECK_ROOM'])
+    ok(not miss, 'og:image check on %s: every non-404 page has og:image (%d missing: %s)' % (os.environ['OG_CHECK_ROOM'], len(miss), miss[:20]))
+
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)
