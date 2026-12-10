@@ -568,7 +568,7 @@
 <!--if:room-->
     <header class="topic-room-top" id="topic-room-intro">
 <!--if:room-image-->
-      <figure class="topic-room-photo"><picture><source type="image/webp" srcset="{{room.imageSrcSm}} 600w, {{room.imageSrc}} 1200w" sizes="(max-width: 700px) 100vw, 600px"><img src="{{room.imageFallback}}" width="{{room.imageW}}" height="{{room.imageH}}" alt="{{room.imageAlt}}" style="object-position: {{room.imageFocal}}" decoding="async" fetchpriority="high"></picture><figcaption class="topic-room-credit">Photo: <a href="{{room.imageSourceUrl}}" rel="noopener nofollow">{{room.imageCredit}}</a> · <a href="{{room.imageLicenseUrl}}" rel="noopener nofollow license">{{room.imageLicense}}</a>{{room.imageModified}}</figcaption></figure>
+      <figure class="topic-room-photo"><picture><source type="image/webp" srcset="{{room.imageSrcSm}} 600w, {{room.imageSrc}} 1200w" sizes="(max-width: 700px) 100vw, 600px"><img src="{{room.imageFallback}}" width="{{room.imageW}}" height="{{room.imageH}}" alt="{{room.imageAlt}}" style="{{room.imageFocalStyle}}" decoding="async" fetchpriority="high"></picture><figcaption class="topic-room-credit">Photo: <a href="{{room.imageSourceUrl}}" rel="noopener nofollow">{{room.imageCredit}}</a> · <a href="{{room.imageLicenseUrl}}" rel="noopener nofollow license">{{room.imageLicense}}</a>{{room.imageModified}}</figcaption></figure>
 <!--/if:room-image-->
       <a class="topic-room-brand" href="/" aria-label="{{brand.name}} home"><span class="brand-icon hub-page-cat" aria-hidden="true"></span><span class="hub-wordmark">{{brand.name}}</span></a>
       <p class="topic-room-crumb"><a href="/">{{brand.name}}</a> <span aria-hidden="true">›</span> <a href="{{brand.topicPathPrefix}}">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</a></p>

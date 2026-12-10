@@ -475,6 +475,7 @@
         "w": 1200,
         "h": 800,
         "focal": "50% 45%",
+        "focalDesktop": "50% 0%",
         "alt": "Many hot air balloons on and above white sand dunes, with a bright sun in a blue sky and one yellow and red balloon high above.",
         "credit": "A1C Michael Shoemaker, USAF",
         "license": "Public domain",

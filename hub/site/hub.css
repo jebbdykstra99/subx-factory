@@ -1235,13 +1235,17 @@ body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name { overflow-wrap: normal; 
 /* Long names only (data-long, set by hub.js for 10+ characters): fit the card width; every other name keeps its size. */
 body.hub-home .hub-hero .hub-feat { container-type: inline-size; }
 @media (min-width: 701px) { body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name[data-long] { font-size: min(72px, 16.5cqi); } }
-/* 1000 to 1149px: the 230px Also featured column squeezed the hero card (on main too). Stack Also featured under the card. */
-@media (min-width: 1000px) and (max-width: 1149px) {
+/* 1000 to 1239px: the 230px Also featured column squeezed the hero card (on main too). Stack Also featured under the card. */
+@media (min-width: 1000px) and (max-width: 1239px) {
   body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hero-split.hero-split { grid-template-columns: minmax(0, 1fr); }
   body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hub-also.hub-also { grid-column: 1; grid-row: auto; margin-top: 16px; }
 }
 /* Room header photo (topics.roomImages): 16:9 crop, rounded like x.com media, visible credit under it */
 .topic-room-photo { margin: 0 0 12px; }
+/* Per-image focal points from topics.heroImages (CSS variables, no per-slug rule): focal = phone 16:9 crop,
+   focalDesktop (optional) = desktop 3:1 strip; each falls back to the other, then to 50% 50%. */
+.topic-room-photo img { object-position: var(--room-focal, var(--room-focal-desktop, 50% 50%)); }
+@media (min-width: 701px) { .topic-room-photo img { object-position: var(--room-focal-desktop, var(--room-focal, 50% 50%)); } }
 .topic-room-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; max-height: 232px; object-fit: cover; border-radius: 16px; background: var(--border); }
 @media (max-width: 700px) { .topic-room-photo img { aspect-ratio: 16 / 9; max-height: none; } }
 html[data-theme="dark"] .topic-room-photo img { border: 1px solid rgba(255, 255, 255, 0.16); }

@@ -1049,5 +1049,17 @@ ok('data-uploads="off"' in _bk and 'body.topic-room[data-uploads="off"] #compose
 ok('Topic rooms</a></p>' in _bk and '>Topics</a></p>' not in _bk, 'nit: breadcrumb says Topic rooms, like the nav')
 ok(':root .rb-link:focus-visible, :root .rb-all:focus-visible, :root .rb-chip:focus-visible' in _css and 'outline: 3px solid var(--accent-ink) !important' in _css, 'nit: 3px focus ring on cards and chips beats the global 2px rule')
 
+# ---- Minerva re-review 0d4e0edd (rr2): startups desktop focal, jokes credit ----
+_st = read(os.path.join(SITE, 't', 'startups', 'index.html'))
+ok('style="--room-focal: 50% 45%; --room-focal-desktop: 50% 0%"' in _st, 'startups: phone focal 50% 45% kept, desktop strip focal 50% 0% from config (focalDesktop)')
+_css3 = read(os.path.join(SITE, 'hub.css'))
+ok('object-position: var(--room-focal, var(--room-focal-desktop, 50% 50%)); }' in _css3
+   and '@media (min-width: 701px) { .topic-room-photo img { object-position: var(--room-focal-desktop, var(--room-focal, 50% 50%)); } }' in _css3,
+   'room photo: desktop (701px up) uses focalDesktop, phone uses focal; each falls back to the other')
+_r, _g = _render_with(lambda c: c['topics']['heroImages']['startups']['items'][0].update(focalDesktop='top'))
+ok(_r.returncode != 0 and 'focalDesktop' in _r.stderr, 'heroImages: a malformed focalDesktop is refused')
+_jk = read(os.path.join(SITE, 't', 'jokes', 'index.html'))
+ok('>Meissen Manufactory, via The Met</a> · <a' in _jk, 'jokes: credit names Meissen Manufactory (credits.json credit line)')
+
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

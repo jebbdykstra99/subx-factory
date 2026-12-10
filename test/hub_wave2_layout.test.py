@@ -77,10 +77,11 @@ ok(re.search(r'\.rb-grid \{[^}]*grid-template-columns: 1fr 1fr', hubcss) is not 
 ok(re.search(r'\n\.rb-chips \{ display: none; \}\n@media \(max-width: 700px\) \{\n  \.rb-chips \{ display: block', hubcss) is not None, 'hub.css: topic chips are hidden by default and shown only at 700px and below (phone only)')
 ok(re.search(r'\.rb-chip \{[^}]*min-height: 44px', hubcss) is not None, 'hub.css: chips are 44px tall')
 ok(re.search(r'\.rb-link:focus-visible[^{]*\{[^}]*var\(--accent-ink\)', hubcss) is not None, 'hub.css: Popular rooms focus ring uses --accent-ink (4.6:1), not --focus (3.0:1)')
-# 1200px hero fix: the featured name never breaks mid word and shrinks with the viewport; 1000-1149px stacks Also featured
+# 1200px hero fix: the featured name never breaks mid word and shrinks with the viewport; 1000-1239px stacks Also featured
 ok(re.search(r'h1\.hub-hero-name\.hub-hero-name \{[^}]*overflow-wrap: normal', hubcss) is not None and 'clamp(32px, 3.2vw, 52px)' not in hubcss and '[data-long] { font-size: min(72px, 16.5cqi); }' in hubcss,
    'hub.css: hero name keeps whole words; only long names scale to the card (Minerva B1: no blanket clamp)')
-ok(re.search(r'@media \(min-width: 1000px\) and \(max-width: 1149px\)[^}]*\{[^}]*grid-template-columns: minmax\(0, 1fr\)', hubcss, re.S) is not None, 'hub.css: 1000-1149px stacks Also featured under the hero card (no squeezed card)')
+ok(re.search(r'@media \(min-width: 1000px\) and \(max-width: 1239px\)[^}]*\{[^}]*grid-template-columns: minmax\(0, 1fr\)', hubcss, re.S) is not None and 'max-width: 1149px' not in hubcss,
+   'hub.css: 1000-1239px stacks Also featured under the hero card (Minerva rr2: short names clipped 1150-1235)')
 
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

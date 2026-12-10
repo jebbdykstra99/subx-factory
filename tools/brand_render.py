@@ -76,7 +76,7 @@ OPEN_CAP_MAX = 1000  # hard ceiling for topics.openCap
 ROOM_IMAGE_DIR = 'hub/site/assets/hero/'  # committed topic room photos: t-<slug>/<file>, served at /assets/hero/t-<slug>/
 ROOM_IMAGE_EXT = {'.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff\xd8\xff', '.png': b'\x89PNG\r\n\x1a\n', '.webp': b'RIFF'}
 ROOM_IMAGE_MAX = 600 * 1024
-ROOM_IMAGE_KEYS = {'src', 'srcSm', 'fallback', 'og', 'w', 'h', 'focal', 'alt', 'credit', 'license', 'licenseUrl',
+ROOM_IMAGE_KEYS = {'src', 'srcSm', 'fallback', 'og', 'w', 'h', 'focal', 'focalDesktop', 'alt', 'credit', 'license', 'licenseUrl',
                    'sourceUrl', 'reviewed', 'modified'}
 ROOM_LICENSE_RE = re.compile(r'(CC0( 1\.0)?|Public [Dd]omain( \(US Gov\)| Mark( 1\.0)?)?|CC BY( \d\.\d)?|CC BY-SA( \d\.\d)?)')
 
@@ -924,8 +924,9 @@ class Renderer:
             for k in ('w', 'h'):
                 if isinstance(it.get(k), bool) or not isinstance(it.get(k), int) or not 1 <= it[k] <= 4096:
                     raise RenderError('%s.%s must be a pixel size' % (where, k))
-            if 'focal' in it and not (isinstance(it['focal'], str) and re.fullmatch(r'(100|\d{1,2})% (100|\d{1,2})%', it['focal'])):
-                raise RenderError('%s.focal must be "x%% y%%"' % where)
+            for fk in ('focal', 'focalDesktop'):
+                if fk in it and not (isinstance(it[fk], str) and re.fullmatch(r'(100|\d{1,2})% (100|\d{1,2})%', it[fk])):
+                    raise RenderError('%s.%s must be "x%% y%%"' % (where, fk))
             for k in ('src', 'srcSm', 'fallback', 'og'):
                 if k not in it:
                     continue
@@ -1137,8 +1138,13 @@ class Renderer:
         if img:
             it = img[1]
             v = lambda k: '%s?v=%s' % (it[k], self.assets[it[k]])
+            foc = []
+            if it.get('focal'):
+                foc.append('--room-focal: %s' % it['focal'])
+            if it.get('focalDesktop'):
+                foc.append('--room-focal-desktop: %s' % it['focalDesktop'])
             room.update({'imageSrc': v('src'), 'imageSrcSm': v('srcSm') if it.get('srcSm') else v('src'), 'imageFallback': v('fallback'),
-                         'imageW': str(it['w']), 'imageH': str(it['h']), 'imageFocal': it.get('focal', '50% 50%'),
+                         'imageW': str(it['w']), 'imageH': str(it['h']), 'imageFocalStyle': '; '.join(foc) or '--room-focal: 50% 50%',
                          'imageAlt': it['alt'], 'imageCredit': it['credit'], 'imageLicense': it['license'],
                          'imageModified': (' · %s' % it['modified']) if it.get('modified') else '',
                          'imageLicenseUrl': it['licenseUrl'], 'imageSourceUrl': it['sourceUrl']})
