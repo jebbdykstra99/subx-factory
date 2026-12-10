@@ -254,11 +254,32 @@
   // src only when photo N becomes active, so a visitor who never sees a photo never downloads it.
   function hxMount(opts) {
     var v = hxValidate(opts.cfg);
-    if (v.refused.length && window.console) console.warn('heroImages: refused', v.refused);
+    var pendingIdx = {};
+    if (opts.cfg && Array.isArray(opts.cfg.items)) {
+      opts.cfg.items.forEach(function (it, n) {
+        if (!it || typeof it !== 'object') return;
+        if (it.pending === true) { pendingIdx[n] = true; return; }
+        for (var k = 0; k < HX_REQ.length; k++) {
+          if (typeof it[HX_REQ[k]] !== 'string' || !it[HX_REQ[k]].trim()) { pendingIdx[n] = true; return; }
+        }
+      });
+    }
+    if (v.refused.length && window.console) {
+      var loud = v.refused.filter(function (r) { return !pendingIdx[r.index]; });
+      if (loud.length) console.warn('heroImages: refused', loud);
+    }
     var items = v.items;
-    if (!items.length || !opts.host) return null;
+    if (!items.length || !(opts.figure || opts.host)) return null;
     var multi = items.length > 1;
-    var fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    var fig;
+    if (opts.figure) {
+      fig = hxEl(opts.figure, 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+      fig.classList.remove('hx-reserve');
+      fig.removeAttribute('aria-hidden');
+      while (fig.firstChild) fig.removeChild(fig.firstChild);
+    } else {
+      fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    }
     var frame = hxEl(document.createElement('div'), 'hx-frame', {});
     var slides = items.map(function (it, n) {
       var s = hxEl(document.createElement('div'), 'hx-slide' + (n === 0 ? ' is-active' : ''), { role: 'group', 'aria-roledescription': 'slide', 'aria-label': (n + 1) + ' of ' + items.length });
@@ -333,7 +354,7 @@
     fig.addEventListener('focusout', function (e) { if (!fig.contains(e.relatedTarget)) { hover = false; tick(); } });
     document.addEventListener('visibilitychange', tick);
     if (reduce.addEventListener) reduce.addEventListener('change', syncReduce);
-    opts.host.insertBefore(fig, opts.before || null);
+    if (!opts.figure) opts.host.insertBefore(fig, opts.before || null);
     show(0);
     syncReduce();
     fig.hxShow = function (n) { show(n, true); };
@@ -506,14 +527,53 @@ function filterSuggestedRail(hideRooms) {
       if (drop) el.parentNode.removeChild(el);
     }
   }
+  // Suggested rooms rail (2026-12-09, Minerva final/SPEC.md 2): domain and topic rooms interleaved, 12 items, each tagged
+  // "Domain room" or "Topic room". RAIL_MIX is rendered at build time ({{rail:mix}}: both lists in score order). The hero
+  // and Also featured rooms are dropped first. Fewer than 6 left = leave the shell's rail as it is (never empty).
+  var RAIL_MIX = {{rail:mix}};
+  var RAIL_MAX = 12, RAIL_MIN = 6;
+  function railMixItems(hideRooms) {
+    var hide = {}, i, key, r;
+    for (i = 0; i < (hideRooms || []).length; i++) {
+      r = hideName(hideRooms[i]);
+      for (key in r) if (Object.prototype.hasOwnProperty.call(r, key)) hide[key] = 1;
+    }
+    function keep(x) { return !hide[String(x.name).toLowerCase()] && !hide[String(x.meta).toLowerCase()]; }
+    var dom = (RAIL_MIX.domain || []).filter(keep), tps = (RAIL_MIX.topic || []).filter(keep), out = [];
+    for (i = 0; out.length < RAIL_MAX && (i < dom.length || i < tps.length); i++) {
+      if (i < dom.length) out.push({ kind: 'domain', r: dom[i] });
+      if (out.length < RAIL_MAX && i < tps.length) out.push({ kind: 'topic', r: tps[i] });
+    }
+    return out;
+  }
+  function railMixHtml(items) {
+    return items.map(function (it) {
+      var topic = it.kind === 'topic', url = topic ? String(it.r.url) : safeUrl(it.r.url);
+      if (!url || (topic && url.indexOf('/t/') !== 0)) return '';
+      return '<a class="news-item" data-rail-mix="' + it.kind + '" href="' + esc(url) + '"' +
+        (topic ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' +
+        '<div class="news-item-tag ' + (topic ? 'is-topic' : 'is-domain') + '">' + (topic ? 'Topic room' : 'Domain room') + '</div>' +
+        '<div class="news-item-headline">' + esc(it.r.name) + '</div>' +
+        (it.r.tagline ? '<div class="news-item-snippet">' + esc(it.r.tagline) + '</div>' : '') +
+        '<div class="news-item-meta">' + esc(it.r.meta) + '</div></a>';
+    }).join('');
+  }
+  function paintRailMix(hideRooms) {
+    var rail = document.getElementById('news-feed');
+    if (!rail) return;
+    if (rail.querySelector('.news-item[data-rail-mix]') && !rail.querySelector('.news-item:not([data-rail-mix])')) return;
+    var items = railMixItems(hideRooms), html = railMixHtml(items);
+    if (items.length >= RAIL_MIN && html && rail.querySelector('.news-item')) rail.innerHTML = html;
+    else filterSuggestedRail(hideRooms);
+  }
   function watchSuggestedRail(hideRooms) {
     var rail = document.getElementById('news-feed');
     if (!rail) return;
-    filterSuggestedRail(hideRooms);
+    paintRailMix(hideRooms);
     if (rail._hubAlsoObs) rail._hubAlsoObs.disconnect();
     var obs = new MutationObserver(function () {
       obs.disconnect();
-      filterSuggestedRail(hideRooms);
+      paintRailMix(hideRooms);
       obs.observe(rail, { childList: true, subtree: true });
     });
     obs.observe(rail, { childList: true, subtree: true });

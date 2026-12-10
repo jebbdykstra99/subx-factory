@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; font-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.gstatic.com/firebasejs/10.12.2/ https://www.google.com/recaptcha/api.js https://www.gstatic.com/recaptcha/releases/ https://apis.google.com/js/api.js https://apis.google.com/_/scs/abc-static/; connect-src 'self' https://subx-skins.web.app https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/; frame-src https://subx-skins.firebaseapp.com https://www.google.com/recaptcha/; object-src 'none'; base-uri 'none'; font-src 'self'">
   <meta name="robots" content="noindex,nofollow">
   <link rel="canonical" href="https://subx.it/t/camping/">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,27 +36,593 @@
   <script src="/theme.js?v=1e742e3342"></script>
   <link rel="stylesheet" href="/styles.css?v=1af20dc005">
   <link rel="stylesheet" href="/nests.css?v=a67c57a6bb">
-  <link rel="stylesheet" href="/hub.css?v=0138a136bb">
+  <link rel="stylesheet" href="/hub.css?v=c74d3b0483">
+  <style>
+    /* hub only: the sidebar brand mark already shows the cat, so hide the shared room cat link */
+    [class$="-cat-link"] { display: none !important; }
+  /* Home redo 2026-11-12: Hero Room (default) and Feed First. Phone first.
+     Scoped to the home page so other hub pages keep their existing CSS. */
+  body.hub-home {
+    --foot-h: 0px;
+    padding-bottom: 0;
+  }
+  body.hub-home #hub-post-btn { display: none !important; }
+  body.hub-home .legal-footer {
+    position: static;
+    display: block !important;
+    visibility: visible !important;
+    padding: 24px 16px 40px;
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 8px;
+    z-index: auto;
+  }
+  body.hub-home .legal-footer-line { display: block; margin-bottom: 4px; }
+  body.hub-home .legal-footer-nonaff { font-size: 12px; }
+  body.hub-home .legal-footer a:hover { color: var(--text-strong); }
+  body.hub-home .hub-top {
+    position: static;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  body.hub-home .hub-brand-bar {
+    position: sticky; top: 0; z-index: 8;
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px 4px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  body.hub-home .hub-brand {
+    display: flex; align-items: center; gap: 10px;
+    flex: 1; min-width: 0;
+    color: inherit; text-decoration: none;
+  }
+  body.hub-home .hub-page-cat.brand-icon {
+    width: 28px; height: 28px;
+    margin: 0;
+    flex: none;
+    display: block;
+  }
+  body.hub-home .hub-wordmark {
+    font-weight: 800; font-size: 20px; letter-spacing: -0.02em; line-height: 1;
+    color: var(--text-strong);
+  }
+  body.hub-home .hub-brand-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+  body.hub-home .hub-signin-link {
+    background: none; border: 0; padding: 6px 4px;
+    font: inherit; font-size: 14px; font-weight: 600;
+    color: var(--text-muted); cursor: pointer;
+  }
+  body.hub-home .hub-signin-link:hover { color: var(--text-strong); }
+  body.hub-home .hub-signin-link[hidden],
+  .acc-closed .hub-signin-link { display: none !important; }
+  body.hub-home .hub-tagline {
+    font-size: 15px; color: var(--text-muted); line-height: 1.35;
+    max-width: 100%; overflow: visible; white-space: normal;
+    padding: 0 16px 12px; margin: 0;
+  }
+  body.hub-home .hub-hero { padding: 8px 16px 20px; }
+  body.hub-home .hub-hero-eyebrow {
+    font: 700 11px/1 var(--ui); letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  body.hub-home .hub-hero-name {
+    font-size: 42px; line-height: 1; font-weight: 800; letter-spacing: -0.04em;
+    margin: 0; color: var(--text-strong);
+  }
+  body.hub-home .hub-hero-tag { font-size: 20px; color: var(--text-muted); margin: 8px 0 18px; }
+  body.hub-home .hub-cta-row { padding: 0 16px 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  body.hub-home .hub-hero .hub-cta-row { padding: 0; }
+  body.hub-home .hub-cta-row .hub-cta,
+  body.hub-home #hub-hero-open.hub-cta,
+  body.hub-home #hub-browse-rooms.hub-cta {
+    height: 40px; padding: 0 18px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 999px; font-weight: 700; font-size: 15px;
+    background: var(--text); color: var(--bg); border: 1px solid transparent;
+    text-decoration: none; cursor: pointer; font-family: inherit;
+  }
+  body.hub-home .hub-sample-note {
+    font-size: 12px; color: var(--text-muted); padding: 12px 16px; line-height: 1.5; margin: 0;
+  }
+  body.hub-home .hub-sample-note[hidden],
+  body.hub-home .hub-hero[hidden],
+  body.hub-home .hub-cta-row[hidden],
+  body.hub-home .hub-others[hidden] { display: none !important; }
+  body.hub-home .hub-others { padding: 16px 0 8px; }
+  body.hub-home .hub-others-title { font-size: 16px; font-weight: 800; padding: 0 16px 10px; margin: 0; color: var(--text-strong); }
+  body.hub-home .hub-strip {
+    display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 12px; scrollbar-width: thin;
+  }
+  body.hub-home .hub-schip {
+    flex: 0 0 auto; border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 14px; min-width: 170px;
+    color: inherit; text-decoration: none;
+  }
+  body.hub-home .hub-schip:hover { background: var(--surface); }
+  body.hub-home .hub-schip-name { display: block; font-weight: 800; }
+  body.hub-home .hub-schip-tag { display: block; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  body.hub-home .partner-rooms-feed,
+  body.hub-home .partner-rooms-rail { display: block; padding: 0.55rem 0.85rem 0.35rem; border-bottom: 0; margin: 16px; }
+  body.hub-home .partner-rooms-feed .partner-rooms-title,
+  body.hub-home .partner-rooms-rail .partner-rooms-title {
+    font: 700 11px/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  /* The right-rail toggle hangs into the feed; hide it on the home page in both designs. */
+  body.hub-home .right-panel-tab { display: none !important; }
+  body.hub-home .hub-card .post-text { overflow-wrap: break-word; word-break: normal; }
+  body.hub-home .hub-text-link { color: var(--accent); text-decoration: none; }
+  body.hub-home .hub-text-link:hover { text-decoration: underline; }
+  body.hub-home .post-avatar.is-ai { border-radius: 8px; }
+  /* Phone: the brand bar leaves a lane for the fixed hamburger. The tagline is on the next line and never clips. */
+  @media (max-width: 900px) {
+    body.hub-home .hub-brand-bar { padding-left: 3.8rem; }
+    body.hub-home .hub-tagline {
+      padding: 10px 16px 12px;
+      max-width: 100%;
+      overflow: visible;
+      white-space: normal;
+      text-overflow: unset;
+    }
+    body.hub-home .hub-top .thoughts-tabs { padding-left: 16px; }
+  }
+  body.hub-home .right-panel-brief-kicker {
+    font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 0.4rem;
+  }
+  body.hub-home .right-panel-brief-title {
+    font-family: var(--display);
+    font-size: 1.25rem; font-weight: 700;
+    letter-spacing: 0.02em; color: var(--nav-active);
+  }
+  body.hub-home .right-panel-brief {
+    padding: 0 1.15rem 1rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  body.hub-home .right-panel-brief p {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--text);
+    margin: 0;
+  }
+  body.hub-home .right-panel-header-sub {
+    padding-top: 1rem;
+  }
+  body.hub-home .right-panel-legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.7rem;
+    margin: 0 0 0.7rem;
+    font-size: 0.8rem;
+  }
+  body.hub-home .right-panel-legal a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  body.hub-home .right-panel-legal a:hover {
+    color: var(--text-strong);
+    text-decoration: underline;
+  }
+  @media (min-width: 1080px) {
+    body.hub-home .hub-hero { padding: 28px 32px 24px; }
+    body.hub-home .hub-hero-name { font-size: 64px; }
+    body.hub-home .hub-strip { flex-wrap: wrap; overflow: visible; }
+    body.hub-home .hub-schip { min-width: 160px; }
+  }
+  /* Desktop MacBook widths: show a Room Brief right rail and let the center
+     column fill the space between the left nav and that rail. Phone is unchanged. */
+  @media (min-width: 1000px) {
+    body.hub-home[data-home-design="hero-room"] .right-panel {
+      display: flex;
+      flex-direction: column;
+    }
+    body.hub-home[data-home-design="hero-room"] .main {
+      margin-right: var(--right-w);
+    }
+    body.hub-home[data-home-design="hero-room"] #page-thoughts {
+      max-width: none;
+      width: 100%;
+    }
+  }
+  @media (min-width: 901px) {
+    body.hub-home .hamburger { display: none !important; }
+    body.hub-home .hub-brand,
+    body.hub-home .hub-tagline { display: none; }
+    body.hub-home .hub-brand-bar {
+      justify-content: flex-end;
+      padding: 12px 16px;
+    }
+    body.hub-home #page-thoughts {
+      max-width: 640px;
+      width: 100%;
+    }
+  }
+  /* Also featured stack (hero_layout=also-featured). Desktop: compact list
+     to the right of the hero, split by a 1px --border-strong hairline at 75% of
+     the hero height. Phone: the stack sits under the Open CTA with a
+     horizontal --border-strong hairline above it. */
+  body.hub-home .hero-split { display: block; }
+  body.hub-home .hero-primary, body.hub-home .hub-also { min-width: 0; }
+  body.hub-home .hub-also-kicker {
+    font: 700 11px/1 var(--ui); letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 10px;
+  }
+  body.hub-home .hub-also-row {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px; padding: 8px 0; border-top: 1px solid var(--border);
+  }
+  body.hub-home .hub-also-row:first-child { border-top: 0; padding-top: 0; }
+  body.hub-home .hub-also-name {
+    font-weight: 800; font-size: 16px; letter-spacing: -0.03em;
+    color: var(--text-strong); line-height: 1.15;
+  }
+  body.hub-home .hub-also-tag { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  body.hub-home .hub-also-open {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    text-decoration: none; white-space: nowrap; flex: none; padding-top: 2px;
+  }
+  body.hub-home .hub-also-open:hover { text-decoration: underline; }
+  body.hub-home .hub-also[hidden] { display: none !important; }
+  @media (min-width: 1000px) {
+    body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hero-split {
+      display: grid;
+      grid-template-columns: 1fr 230px;
+      gap: 0 28px;
+      align-items: start;
+    }
+    body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-also {
+      margin: 0;
+      padding: 2px 0 2px 0;
+      position: relative;
+      align-self: start;
+    }
+    body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-also::before {
+      content: "";
+      position: absolute;
+      left: -14px;
+      top: 12.5%;
+      height: 75%;
+      width: 1px;
+      background: var(--border-strong);
+    }
+  }
+  @media (max-width: 999px) {
+    body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-also {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-strong);
+    }
+  }
+  /* Featured room rotation (2026-11-15). One card per allowlisted room is in the page (hub/src/build_highlights.py
+     --featured); hub.js shows today's card by the US Mountain Time date and adds .feat-ready. Until then the cards keep
+     their space but stay invisible, so the room never swaps in front of the reader; if hub.js does not run, the build
+     date's card appears after 2.5s (at once with JavaScript off, through @media (scripting: none)). Rooms without
+     licensed photos get a type card: the room accent as a deep two-stop gradient (white text at 7:1 or more on the
+     lighter stop in light and dark), a large wordmark, the tagline, one Room Brief line, and the same Open button. */
+  body.hub-home .hub-hero .hub-feat[hidden],
+  body.hub-home .hub-hero .hub-also-set[hidden] { display: none !important; }
+  body.hub-home .hub-hero:not(.feat-ready) .hub-feat,
+  body.hub-home .hub-hero:not(.feat-ready) .hub-also-set {
+    visibility: hidden;
+    animation: hub-feat-reveal 0s linear 2.5s forwards;
+  }
+  @keyframes hub-feat-reveal { to { visibility: visible; } }
+  @media (scripting: none) {
+    body.hub-home .hub-hero .hub-feat,
+    body.hub-home .hub-hero .hub-also-set { visibility: visible; animation: none; }
+  }
+  body.hub-home .hub-feat { min-height: 236px; }
+  body.hub-home .hub-feat.is-type {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    box-sizing: border-box; padding: 22px 20px 20px; border-radius: 16px; overflow: hidden;
+    background: var(--feat-b, #1d1f23);
+    background: linear-gradient(135deg, var(--feat-a, #3a3f47) 0%, var(--feat-b, #1d1f23) 100%);
+    color: #fff;
+  }
+  body.hub-home .hub-feat.is-type .hub-hero-eyebrow { color: #fff; }
+  body.hub-home .hub-feat.is-type .hub-hero-name {
+    color: #fff; font-size: 48px; overflow-wrap: anywhere;
+  }
+  body.hub-home .hub-feat.is-type .hub-hero-tag { color: #fff; margin: 8px 0 6px; }
+  body.hub-home .hub-feat-brief { font-size: 14px; line-height: 1.4; color: #fff; margin: 0 0 16px; }
+  body.hub-home .hub-feat-brief-k {
+    font-weight: 700; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; margin-right: 6px;
+  }
+  body.hub-home .hub-feat.is-type .hub-cta.hub-feat-open {
+    background: #fff; color: #0f1419; border-color: #fff;
+  }
+  body.hub-home .hub-feat.is-type .hub-cta.hub-feat-open:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  body.hub-home .hub-hero.hx-on .hub-feat { min-height: 0; }
+  @media (min-width: 1080px) {
+    body.hub-home .hub-feat.is-type { padding: 28px 28px 24px; }
+    body.hub-home .hub-feat.is-type .hub-hero-name { font-size: 72px; }
+  }
+  /* Featured photo card for every type-card room that has a featCard (all rooms share one scrim, 2026-12-02).
+     Keeps type typography and the white Open pill. Does not use the heroImages / .hx-hub banner path.
+     The selector is .hub-feat.is-type.is-photos, so no room is named here. The neutral dark scrim keeps white
+     text at 4.5:1 or more on the brightest pixel of every shipped photo (WCAG 2.2 AA); the solid #0f1419
+     fallback keeps the card dark if the image does not load. */
+  body.hub-home .hub-feat.is-type.is-photos {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    height: 400px;
+    min-height: 400px;
+    width: 100%;
+    background: #0f1419;
+    color: #fff;
+  }
+  body.hub-home .hub-feat.is-photos .feat-media,
+  body.hub-home .hub-feat.is-photos .feat-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  body.hub-home .hub-feat.is-photos .feat-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  body.hub-home .hub-feat.is-photos .feat-scrim {
+    background: linear-gradient(180deg,
+      rgba(15,20,25,.04) 0%,
+      rgba(15,20,25,.02) 40%,
+      rgba(15,20,25,.18) 70%,
+      rgba(15,20,25,.28) 100%);
+  }
+  body.hub-home .hub-feat.is-photos .feat-foot {
+    position: relative;
+    z-index: 1;
+    margin-top: auto;
+  }
+  body.hub-home .hub-feat.is-photos .feat-foot::before {
+    content: "";
+    position: absolute;
+    left: -22px;
+    right: -22px;
+    top: -64px;
+    bottom: -20px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(180deg,
+      rgba(15,20,25,0) 0%,
+      rgba(15,20,25,.72) 20%,
+      rgba(15,20,25,.88) 50%,
+      rgba(15,20,25,.95) 100%);
+  }
+  @media (min-width: 1080px) {
+    body.hub-home .hub-feat.is-photos .feat-foot::before {
+      left: -28px;
+      right: -28px;
+      bottom: -24px;
+    }
+  }
+  body.hub-home .hub-feat.is-photos .hub-hero-eyebrow,
+  body.hub-home .hub-feat.is-photos .hub-hero-name,
+  body.hub-home .hub-feat.is-photos .hub-hero-tag,
+  body.hub-home .hub-feat.is-photos .hub-feat-brief {
+    color: #fff;
+    text-shadow: 0 1px 2px rgba(15,20,25,.55);
+  }
+  body.hub-home .hub-feat.is-photos .feat-credit {
+    margin-top: 12px;
+    font-size: 11px;
+    line-height: 1.35;
+    font-weight: 400;
+    color: #fff;
+    background: rgba(0,0,0,.62);
+    border-radius: 6px;
+    padding: 4px 8px;
+    width: fit-content;
+    max-width: 100%;
+  }
+  body.hub-home .hub-feat.is-photos .feat-credit a {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  body.hub-home .hub-feat.is-photos .feat-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  /* Rotating hero photo (featured room heroImages, layout A on desktop and C on
+     phone). hub.js adds the figure and .hx-on only when the featured room has
+     photos; with none there is no element and no class, so nothing here applies.
+     Phone: a 16:9 photo edge to edge under Search rooms, above the title.
+     Desktop: a 16:6 banner (max 200px) under the title row; from a hero content
+     width of 760px the photo card fills the middle column and Also featured
+     keeps its place on the right. The photo stays at z-index 1 or below inside
+     an isolated hero, so the search panel and scrim cover it. */
+  body.hub-home .hub-hero.hx-on { isolation: isolate; container: hxhero / inline-size; }
+  body.hub-home .hx-hub { display: block; aspect-ratio: 16 / 9; margin: 0 -16px 16px; }
+  @media (min-width: 1000px) {
+    body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero.hx-on .hero-split {
+      grid-template-columns: minmax(0, 1fr) 230px;
+    }
+    body.hub-home .hub-hero.hx-on .hero-primary { grid-column: 1; grid-row: 1; }
+    body.hub-home .hub-hero.hx-on .hub-also { grid-column: 2; grid-row: 1; }
+    body.hub-home .hx-hub {
+      grid-column: 1 / -1; grid-row: 2;
+      aspect-ratio: 16 / 6; max-height: 200px; width: 100%;
+      margin: 20px 0 0; border-radius: 16px; border: 1px solid var(--border);
+    }
+    @container hxhero (min-width: 760px) {
+      body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero.hx-on .hero-split {
+        grid-template-columns: max-content minmax(240px, 1fr) 230px;
+        align-items: stretch;
+      }
+      body.hub-home .hx-hub {
+        grid-column: 2; grid-row: 1;
+        aspect-ratio: auto; max-height: none; min-height: 176px; max-width: 520px;
+        margin: 0; justify-self: center; align-self: stretch;
+      }
+      body.hub-home .hub-hero.hx-on .hub-also { grid-column: 3; align-self: start; }
+    }
+  }
+  </style>
+  <link rel="preload" href="/t/camping/site.json?v=fc38b4e90a" as="fetch" crossorigin="anonymous">
 </head>
-<body class="legal-page hub-topic" data-topic="camping" data-topic-status="hidden">
-  <article class="legal-doc">
-    <header class="topic-header">
-      <h1>Camping</h1>
-      <p class="topic-desc">Camping trips and camp life: sites, gear, camp cooking, and nights outside, from car camping to the backcountry.</p>
-      <p class="topic-where">A SubX topic · <code>subx.it/t/camping/</code></p>
+<body class="hub-home topic-room" data-topic="camping" data-site-id="t-camping">
+
+<button class="hamburger" id="hamburger" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+  <span></span><span></span><span></span>
+</button>
+
+<div class="nav-overlay" id="nav-overlay"></div>
+
+<!-- ── Left nav ─────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+
+  <div class="sidebar-brand">
+    <button class="sidebar-search-btn" id="sidebar-search-btn" title="Search" aria-label="Search" hidden aria-hidden="true" tabindex="-1">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </button>
+    <a href="https://subx.it/" class="brand-mark" data-social="home" aria-label="SubX home">
+      <img class="brand-icon" alt="SubX" width="36" height="36" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+    </a>
+    <div class="brand-title">SubX</div>
+    <div class="brand-sub">Small rooms for big interests.</div>
+  </div>
+
+  <div class="sidebar-rule"></div>
+
+  <nav aria-label="Main navigation">
+    <ul>
+      <li>
+        <a href="#home" class="nav-social-link active" id="nav-home" data-social="home">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          Home
+        </a>
+      </li>
+      <li>
+        <a href="/rooms.html" class="nav-social-link" id="nav-rooms-page">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 20V9h6v11"/><circle cx="13.2" cy="14.5" r="0.7" fill="currentColor" stroke="none"/></svg>
+          Rooms
+        </a>
+      </li>
+      <li>
+        <a href="/t/" class="nav-social-link" id="nav-topic-rooms">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3 7 21M17 3l-2 18M4 9h17M3 15h17"/></svg>
+          Topic rooms
+        </a>
+      </li>
+    </ul>
+    <details class="nav-more">
+      <summary>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+        More
+      </summary>
+      <ul>
+      <li>
+        <a href="#explore" class="nav-social-link" id="nav-explore" data-social="explore">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Explore
+        </a>
+      </li>
+      <li>
+        <a href="#profile" class="nav-social-link" id="nav-profile" data-social="profile">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </a>
+      </li>
+      </ul>
+    </details>
+
+    <div class="sidebar-post-wrap">
+      <button class="sidebar-post-btn" id="sidebar-post-btn">Post</button>
+    </div>
+
+    <div class="sidebar-auth" id="sidebar-auth"></div>
+
+    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
+
+    <div class="nav-legal">
+      <a href="/terms.html">Terms</a>
+      <span>&middot;</span>
+      <a href="/privacy.html">Privacy</a>
+      <span>&middot;</span>
+      <a href="/report.html">Report</a>
+      <span>&middot;</span>
+      <a href="/about.html">About</a>
+      <span>&middot;</span>
+      <a href="/guidelines.html">Guidelines</a>
+    </div>
+  </nav>
+</aside>
+
+<!-- ── Center ───────────────────────────────────────── -->
+<main class="main">
+
+  <section class="page active" id="page-thoughts">
+    <header class="topic-room-top" id="topic-room-intro">
+      <p class="topic-room-crumb"><a href="/">SubX</a> <span aria-hidden="true">›</span> <a href="/t/">Topics</a></p>
+      <h1 class="topic-room-name">Camping</h1>
+      <p class="topic-room-desc">Camping trips and camp life: sites, gear, camp cooking, and nights outside, from car camping to the backcountry.</p>
+      <p class="topic-room-where">A SubX topic room · <span>subx.it/t/camping/</span></p>
+      <p class="topic-room-note">New room: open to read and post, not in search yet. It can show up in search once 20 or more posts from at least 5 different people land here within 14 days. AI steward posts carry the AI steward label.</p>
     </header>
+    <div class="thoughts-tabs" role="tablist">
+      <button class="thoughts-tab active" data-thoughts-tab="foryou" role="tab">For You</button>
+      <button class="thoughts-tab" data-thoughts-tab="hot" role="tab">Hot</button>
+      <button class="thoughts-tab" data-thoughts-tab="new" role="tab">New</button>
+    </div>
 
-    <section class="topic-state" data-topic-state="not-live">
-      <p class="hub-soon"><strong>Not live yet.</strong> Camping is not open yet, so there is nothing to read or post here today. Until it opens, the live rooms are the place to read and talk.</p>
-      <p class="hub-ctas"><a class="hub-cta" href="/rooms.html">Browse rooms</a> <a href="/t/">How topics will open</a></p>
-    </section>
+    <div class="thoughts-compose-wrap" id="thoughts-compose-wrap">
+      <div class="thoughts-compose-row">
+        <div class="thoughts-compose-avatar" id="thoughts-compose-avatar">S</div>
+        <div class="thoughts-compose-right">
+          <textarea class="thoughts-compose-input" id="thoughts-compose-input" placeholder="Posts live in the rooms. Post in a room." rows="2" maxlength="280"></textarea>
+        </div>
+      </div>
+      <input type="file" id="compose-image-input" accept="image/*,.jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.bmp" style="display:none">
+      <input type="file" id="compose-gif-input" accept="image/gif,.gif" style="display:none">
+      <div id="compose-image-preview" class="compose-image-preview" hidden>
+        <img id="compose-preview-img" alt="">
+        <button type="button" class="compose-image-remove" id="compose-image-remove" title="Remove">&times;</button>
+      </div>
+      <div class="compose-upload-bar" id="compose-upload-bar" hidden><div class="compose-upload-bar-fill" id="compose-upload-fill"></div></div>
+      <div class="compose-poll" id="compose-poll" hidden>
+        <div class="compose-poll-option">
+          <input class="compose-poll-input" placeholder="Choice 1" maxlength="60" data-poll-opt="0">
+        </div>
+        <div class="compose-poll-option">
+          <input class="compose-poll-input" placeholder="Choice 2" maxlength="60" data-poll-opt="1">
+        </div>
+        <div class="compose-poll-footer">
+          <button type="button" class="compose-poll-add" id="compose-poll-add">+ Add choice</button>
+          <select class="compose-poll-duration" id="compose-poll-duration">
+            <option value="1">1 day</option>
+            <option value="3" selected>3 days</option>
+            <option value="7">7 days</option>
+          </select>
+        </div>
+      </div>
+      <div class="thoughts-compose-divider"></div>
+      <div class="thoughts-compose-footer">
+        <div class="thoughts-toolbar">
+          <button class="thoughts-toolbar-btn" type="button" id="compose-btn-image" title="Add photo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </button>
+          <button class="thoughts-toolbar-btn" type="button" id="compose-btn-gif" title="Add GIF" style="font-size:0.7rem;font-weight:700;letter-spacing:0.04em;padding:0.4rem 0.45rem;border-radius:6px;">GIF</button>
+          <button class="thoughts-toolbar-btn" type="button" id="compose-btn-poll" title="Add poll">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </button>
+          <button class="thoughts-toolbar-btn" type="button" id="compose-btn-emoji" title="Add emoji">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+          </button>
+        </div>
+        <button class="thoughts-post-btn" id="thoughts-post-btn" disabled>Post</button>
+      </div>
+    </div>
 
-
-    <section class="topic-rules">
-      <p><strong>Camping rules:</strong> the <a href="/guidelines.html">community guidelines</a> apply.</p>
-      <p>Every post carries a WHOMARK™ label. Report a post with the Report link; appeals go to a human reviewer at SubX, LLC. Notices: <a data-takedown href="mailto:takedown@subx.it">takedown@subx.it</a>.</p>
-    </section>
-
+    <div class="thoughts-feed" id="thoughts-feed"></div>
+    <div class="topic-room-legend">
     <table class="hub-legend">
       <caption>WHOMARK™ labels</caption>
       <thead><tr><th scope="col">Label</th><th scope="col">Meaning</th></tr></thead>
@@ -67,12 +633,212 @@
       </tbody>
     </table>
     <p class="hub-legend-note">Every post and highlight carries one of these three labels. Labels come from the poster or the system. Spot a wrong label? <a href="/report.html">Report it.</a></p>
-  </article>
+    </div>
+  </section>
+
+  <section class="page" id="page-news">
+    <div class="page-header">
+      <div class="page-kicker">Live SubX rooms</div>
+      <h1>Suggested rooms</h1>
+      <div class="page-rule"></div>
+    </div>
+    <div class="page-body news-page-list" id="news-page-list"></div>
+  </section>
+
+  <section class="page hub-view" id="page-hub-following" aria-labelledby="hub-following-title">
+    <div class="hub-intro">
+      <h1 class="hub-title" id="hub-following-title">Following</h1>
+      <p class="hub-sub">Follow rooms to see their highlights here. Your follows are saved in this browser only, and the hub sends them nowhere.</p>
+    </div>
+    <div class="hub-view-feed" id="hub-following-feed" aria-live="polite"><div class="empty-note">Loading…</div></div>
+    <h2 class="hub-section">Rooms to follow</h2>
+    <div class="hub-follow-list" id="hub-follow-list"></div>
+  </section>
+
+  <section class="page hub-view" id="page-hub-notifications" aria-labelledby="hub-notif-title">
+    <div class="hub-intro">
+      <h1 class="hub-title" id="hub-notif-title">Notifications</h1>
+      <p class="hub-sub">New highlights from rooms you follow since you last looked. Highlights update when the hub is rebuilt, not in real time. Rooms with Notifications turned on show replies, mentions, and follows from members there, under that room's sign-in.</p>
+    </div>
+    <div class="hub-view-feed" id="hub-notif-feed" aria-live="polite"><div class="empty-note">Loading…</div></div>
+    <h2 class="hub-section">Your notifications in each room</h2>
+    <div class="hub-handoff-list" id="hub-notif-rooms"></div>
+  </section>
+
+  <section class="page hub-view" id="page-hub-chat" aria-labelledby="hub-chat-title">
+    <div class="hub-intro">
+      <h1 class="hub-title" id="hub-chat-title">Chat</h1>
+      <p class="hub-sub">Direct messages live inside each room, under its rules and its sign-in. Pick a room to open its Chat. The hub does not read or store your messages.</p>
+    </div>
+    <div class="hub-handoff-list" id="hub-chat-rooms"><div class="empty-note">Loading…</div></div>
+  </section>
+
 <footer class="legal-footer" role="contentinfo" aria-label="Legal">
   <span class="legal-footer-line">© 2026 SubX, LLC · <a href="/terms.html">Terms</a> · <a href="/privacy.html">Privacy</a> · <a href="/report.html">Report</a>: <a data-takedown href="mailto:takedown@subx.it">takedown@subx.it</a> · <a href="/guidelines.html">Guidelines</a> · <a href="/about.html">About</a> · <a href="/credits.html">Credits</a></span>
   <span class="legal-footer-line legal-footer-nonaff">Not affiliated with, endorsed by, or sponsored by X Corp.</span>
 </footer>
-  <script src="/assets/whomark/whomark.js?v=78ce0941f6"></script>
-  <script src="/takedown.js?v=34894c915e" defer></script>
+</main>
+
+<!-- ── Profile overlay ──────────────────────────────── -->
+<div class="profile-overlay" id="profile-overlay">
+  <div class="view-topbar">
+    <button class="view-back" id="profile-back" type="button">Back</button>
+    <div>
+      <div class="view-topbar-title" id="profile-topbar-name">Profile</div>
+      <div class="view-topbar-sub" id="profile-topbar-posts">SubX hub</div>
+    </div>
+  </div>
+  <div class="profile-signin-prompt" id="profile-signin-prompt">
+    <h2>Sign in to SubX</h2>
+    <p>One SubX account signs you in on the hub and in the rooms. Posts live in the rooms.</p>
+    <button class="accent-btn" id="profile-signin-prompt-btn" type="button">Sign in</button>
+  </div>
+  <div class="profile-content" id="profile-content" hidden>
+    <div class="profile-banner" id="profile-banner"></div>
+    <div class="profile-header-row">
+      <div class="profile-avatar" id="profile-avatar">G</div>
+      <button class="ghost-btn" id="profile-edit-btn" type="button">Edit profile</button>
+    </div>
+    <div class="profile-id">
+      <div class="profile-display-name" id="profile-display-name">Guest</div>
+      <div class="profile-handle" id="profile-handle">@guest</div>
+      <p class="profile-bio" id="profile-bio">Just visiting the hub.</p>
+      <div class="profile-meta" id="profile-meta">SubX hub</div>
+    </div>
+    <div class="profile-posts" id="profile-pane-posts">
+      <div class="empty-note" id="profile-posts-empty">Posts live in the rooms.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Notifications: the hub view is #page-hub-notifications. This empty stub only keeps the shell's notif-back and
+     notif-overlay ids it wires at start; #notifications is sent to #hub-notifications, so it is never shown. -->
+<div class="notif-overlay" id="notif-overlay" hidden aria-hidden="true">
+  <button class="view-back" id="notif-back" type="button">Back</button>
+  <div class="notif-list" id="notif-list"></div>
+</div>
+
+<!-- ── Explore overlay ──────────────────────────────── -->
+<div class="explore-overlay" id="explore-overlay">
+  <button class="view-back" id="explore-back" type="button">Back</button>
+  <div class="explore-search-wrap">
+    <div class="explore-search-bar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" class="explore-search-input" id="explore-search-input" placeholder="Search rooms…" autocomplete="off">
+    </div>
+  </div>
+  <div class="explore-tabs thoughts-tabs">
+    <button class="thoughts-tab active" data-explore-tab="topics">Topic rooms</button>
+    <button class="thoughts-tab" data-explore-tab="places">Domain rooms</button>
+  </div>
+  <div class="explore-pane active" id="explore-pane-topics"></div>
+  <div class="explore-pane" id="explore-pane-places"></div>
+</div>
+
+<!-- ── Right rail ───────────────────────────────────── -->
+<aside class="right-panel" id="right-panel">
+  <div class="hub-rail-scroll" id="hub-rail-scroll">
+  <div class="right-panel-header">
+    <div class="right-panel-brief-kicker">Room Brief</div>
+    <div class="right-panel-brief-title">What SubX is</div>
+  </div>
+  <div class="right-panel-brief">
+    <p>SubX is a home for small public rooms, each about one topic. Some rooms also have their own web address. This hub at subx.it brings the live rooms together in one place.</p>
+  </div>
+  <div class="right-panel-header right-panel-header-sub">
+    <div class="right-panel-kicker">Live SubX rooms</div>
+    <div class="right-panel-title">Suggested rooms</div>
+  </div>
+  <div class="right-panel-body" id="news-feed"></div>
+  <div class="right-panel-footer">
+    <nav class="right-panel-legal" aria-label="Legal">
+      <a href="/terms.html">Terms</a>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/report.html">Report</a>
+      <a href="/about.html">About</a>
+      <a href="/guidelines.html">Guidelines</a>
+    </nav>
+    <p>Each room has its own rules. Paused rooms are not listed.</p>
+  </div>
+  </div>
+</aside>
+
+<button class="right-panel-tab" id="right-panel-tab" title="Toggle suggested rooms" aria-label="Toggle suggested rooms">
+  <svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="7,2 2,8 7,14"/>
+  </svg>
+</button>
+
+<!-- ── Sign-in modal (Firebase Auth Google + local guest) ─ -->
+<div class="conv-modal-overlay" id="cv-auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <div class="conv-modal">
+    <button type="button" class="conv-modal-close" id="cv-modal-close" aria-label="Close sign in">&times;</button>
+    <h2 id="auth-title">Sign in to SubX</h2>
+    <p class="conv-modal-note">Members sign in here. Guest is browse-only.</p>
+    <div class="conv-modal-tabs">
+      <button class="conv-modal-tab active" data-tab="login" type="button">Sign In</button>
+      <button class="conv-modal-tab" data-tab="register" type="button">Register</button>
+    </div>
+    <div id="cv-panel-login">
+      <div class="conv-modal-err" id="cv-login-err"></div>
+      <div class="conv-modal-field"><label>Email</label><input type="email" id="cv-login-email" autocomplete="email" placeholder="you@email.com"></div>
+      <div class="conv-modal-field"><label>Password</label><input type="password" id="cv-login-pw" autocomplete="current-password" placeholder="••••••••"></div>
+        <button class="conv-modal-submit" id="cv-login-btn" type="button">Sign In</button>
+      <div class="conv-modal-divider">or</div>
+      <p class="conv-modal-note legal-consent">By continuing you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You must be 18 or older.</p>
+      <button class="conv-google-btn" id="cv-google-login" type="button"><svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.875 2.684-6.615z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.961H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/></svg> Continue with Google</button>
+      <label class="conv-modal-check" for="cv-google-age">
+        <input type="checkbox" id="cv-google-age">
+        <span>I am 18 or older and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+      </label>
+      <button class="conv-guest-btn" id="cv-guest-login" type="button">Continue as guest (browse only)</button>
+    </div>
+    <div id="cv-panel-register" style="display:none">
+      <div class="conv-modal-err" id="cv-reg-err"></div>
+      <div class="conv-modal-field"><label>Display Name</label><input type="text" id="cv-reg-name" autocomplete="nickname" placeholder="A handle"></div>
+      <div class="conv-modal-field"><label>Email</label><input type="email" id="cv-reg-email" autocomplete="email" placeholder="you@email.com"></div>
+      <div class="conv-modal-field"><label>Password</label><input type="password" id="cv-reg-pw" autocomplete="new-password" placeholder="At least 6 characters"></div>
+      <label class="conv-modal-check" for="cv-reg-age">
+        <input type="checkbox" id="cv-reg-age">
+        <span>I am 18 or older and agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+      </label>
+      <p class="conv-modal-note legal-consent">By continuing you agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You must be 18 or older.</p>
+      <button class="conv-modal-submit" id="cv-reg-btn" type="button">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<div class="hub-pick" id="hub-post-pick" role="dialog" aria-modal="true" aria-labelledby="hub-post-pick-title" hidden>
+  <div class="hub-pick-box">
+    <h2 id="hub-post-pick-title">Post in a room</h2>
+    <p>Pick a room. It opens there, where you sign in and post under that room's rules. The hub does not take the post.</p>
+    <div class="hub-pick-list" id="hub-post-pick-list"></div>
+    <button type="button" class="hub-pick-close" data-hub-close>Cancel</button>
+  </div>
+</div>
+<div class="hub-pick" id="hub-story-pick" role="dialog" aria-modal="true" aria-labelledby="hub-story-pick-title" hidden>
+  <div class="hub-pick-box">
+    <h2 id="hub-story-pick-title">Add a story in…</h2>
+    <p>A story lives 24 hours in one room. Pick the room: it opens there, where you sign in and use Add story.</p>
+    <div class="hub-pick-list" id="hub-story-pick-list"></div>
+    <button type="button" class="hub-pick-close" data-hub-close>Cancel</button>
+  </div>
+</div>
+<div class="hub-pick" id="hub-story-view" role="dialog" aria-modal="true" aria-labelledby="hub-story-view-title" hidden>
+  <div class="hub-pick-box">
+    <h2 id="hub-story-view-title">Stories</h2>
+    <div class="hub-story-cards" id="hub-story-cards"></div>
+    <button type="button" class="hub-pick-close" data-hub-close>Close</button>
+  </div>
+</div>
+<script src="/assets/whomark/whomark.js?v=78ce0941f6"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" integrity="sha384-AQ3POAMqIhwS81FrUH95ekxqBZHeP5tG2JfEL3+7GuTtfRLWnrRh32UxwzM+//A9" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js" integrity="sha384-E3vxFxXu8FhW5kvqdQJ5Yf8ugrV7iCJP8jgnItRH2Rk8Q08cJzJGTi/oMC3FEp3j" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
+<script src="/shell/v1.2.10/factory.js" integrity="sha384-q2GN5tYHX6JKEjIG7qxp9FY5W0V/dmGGhlWHRSZ99D6GhfeXVlz9q3nwd230BClH" crossorigin="anonymous" data-site="/t/camping/site.json?v=fc38b4e90a"></script>
+<script src="/hub.js?v=b70161cae4" defer></script>
+<script src="/takedown.js?v=34894c915e" defer></script>
 </body>
 </html>

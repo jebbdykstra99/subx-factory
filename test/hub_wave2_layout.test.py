@@ -3,7 +3,7 @@
 (80/240, 320/720, 1040/320 at 1440px; full width 1101-1439px), and every /t/* topic page
 has a static .legal-footer (never a fixed bar over the page) with no sideways overflow at 390px.
 Offline: reads hub/src/templates and the rendered hub/site."""
-import glob, os, re, sys
+import json, glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
@@ -48,9 +48,37 @@ for vw, want in ((1440, (80, 320, 1040, 1360)), (1200, (0, 240, 880, 1200))):
 
 topics = sorted(glob.glob(os.path.join(ROOT, 'hub', 'site', 't', '*', 'index.html')))
 ok(len(topics) > 0, 'hub/site/t has rendered topic pages (%d)' % len(topics))
-bad = [p for p in topics if 'class="legal-page hub-topic"' not in open(p, encoding='utf-8').read()
+OPEN_SLUGS = ['books', 'pets', 'jokes', 'cute-animals', 'photography', 'gardening', 'dogs', 'camping', 'startups', 'board-games']
+cfg = json.load(open(os.path.join(ROOT, 'hub', 'src', 'config.json')))
+ok(cfg['topics'].get('openSlugs') == OPEN_SLUGS and cfg['topics'].get('open') is False, 'wave 1: ten open slugs, global topics.open still false')
+is_open = lambda p: os.path.basename(os.path.dirname(p)) in OPEN_SLUGS
+stubs = [p for p in topics if not is_open(p)]
+rooms = [p for p in topics if is_open(p)]
+ok(len(rooms) == 10 and len(stubs) == len(topics) - 10, 'ten open rooms, every other topic is still a stub (%d stubs)' % len(stubs))
+# not-live stubs: static legal pages with the static footer
+bad = [p for p in stubs if 'class="legal-page hub-topic"' not in open(p, encoding='utf-8').read()
        or 'class="legal-footer"' not in open(p, encoding='utf-8').read()]
-ok(not bad, 'every topic page is body.hub-topic and carries the .legal-footer (%s)' % bad[:3])
+ok(not bad, 'every stub topic page is body.hub-topic and carries the .legal-footer (%s)' % bad[:3])
+# open rooms: the three-column Shared Shell page (same chrome as the hub), plus the static legal footer, never a fixed bar
+bad = [p for p in rooms if 'class="hub-home topic-room"' not in open(p, encoding='utf-8').read()
+       or 'class="legal-page hub-topic"' in open(p, encoding='utf-8').read()
+       or 'class="legal-footer"' not in open(p, encoding='utf-8').read()
+       or 'class="thoughts-feed"' not in open(p, encoding='utf-8').read() and 'id="thoughts-feed"' not in open(p, encoding='utf-8').read()]
+ok(not bad, 'every open room is body.hub-home.topic-room (three-column shell, feed, static legal footer) (%s)' % bad[:3])
+for p in rooms:
+    h = open(p, encoding='utf-8').read()
+    for need in ('id="nav-topic-rooms"', 'id="thoughts-compose-wrap"', 'class="topic-room-top"', 'class="right-panel"'):
+        ok(need in h, '%s: open room has %s (same three-panel layout as the hub)' % (os.path.basename(os.path.dirname(p)), need))
+    ok('class="hub-hero' not in h and 'id="hub-rooms-balance"' not in h and 'class="rb-chips"' not in h, '%s: open room drops the hub-only hero, Popular rooms and chips' % os.path.basename(os.path.dirname(p)))
+# the Popular rooms home section: two equal tracks, one column under 700px, chips phone only, 44px chips, accent-ink focus
+hubcss = open(os.path.join(ROOT, 'hub', 'site', 'hub.css'), encoding='utf-8').read()
+ok(re.search(r'\.rb-grid \{[^}]*grid-template-columns: 1fr 1fr', hubcss) is not None, 'hub.css: Popular rooms tracks are two equal columns')
+ok(re.search(r'\n\.rb-chips \{ display: none; \}\n@media \(max-width: 700px\) \{\n  \.rb-chips \{ display: block', hubcss) is not None, 'hub.css: topic chips are hidden by default and shown only at 700px and below (phone only)')
+ok(re.search(r'\.rb-chip \{[^}]*min-height: 44px', hubcss) is not None, 'hub.css: chips are 44px tall')
+ok(re.search(r'\.rb-link:focus-visible[^{]*\{[^}]*var\(--accent-ink\)', hubcss) is not None, 'hub.css: Popular rooms focus ring uses --accent-ink (4.6:1), not --focus (3.0:1)')
+# 1200px hero fix: the featured name never breaks mid word and shrinks with the viewport; 1000-1149px stacks Also featured
+ok(re.search(r'h1\.hub-hero-name\.hub-hero-name \{[^}]*overflow-wrap: normal', hubcss) is not None and 'clamp(32px, 3.2vw, 52px)' in hubcss, 'hub.css: hero name keeps whole words and scales (clamp 32px to 52px)')
+ok(re.search(r'@media \(min-width: 1000px\) and \(max-width: 1149px\)[^}]*\{[^}]*grid-template-columns: minmax\(0, 1fr\)', hubcss, re.S) is not None, 'hub.css: 1000-1149px stacks Also featured under the hero card (no squeezed card)')
 
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

@@ -1,0 +1,471 @@
+{
+  "siteId": "t-board-games",
+  "domain": "subx.it",
+  "name": "Board Games",
+  "tagline": "Game nights, rules questions, and what to play next.",
+  "accountsOpen": true,
+  "pixel": false,
+  "whoMark": true,
+  "minAge": 18,
+  "dms": false,
+  "imageUploads": false,
+  "stories": {
+    "enabled": false
+  },
+  "earlyWelcome": false,
+  "composePlaceholder": "Post in Board Games",
+  "emptyState": "No posts in Board Games yet. Start the conversation.",
+  "trustBlurb": "One SubX account signs you in here, on the hub and in every room.",
+  "exploreExplainer": "Every SubX room, one hop away.",
+  "theme": {
+    "bg": "#ffffff",
+    "surface": "#f7f9f9",
+    "nav-bg": "#ffffff",
+    "nav-text": "#0f1419",
+    "nav-hover": "#0f1419",
+    "nav-active": "#0f1419",
+    "text": "#0f1419",
+    "text-strong": "#0f1419",
+    "text-muted": "#536471",
+    "text-light": "#536471",
+    "accent": "#1d9bf0",
+    "accent-dark": "#1a8cd8",
+    "teal": "#1d9bf0",
+    "silver": "#cfd9de",
+    "border": "#eff3f4",
+    "widget": "#eff3f4",
+    "primary-bg": "#0f1419",
+    "primary-fg": "#ffffff",
+    "primary-hover": "#272c30",
+    "hover-surface": "#f7f9f9",
+    "focus": "#1d9bf0",
+    "border-strong": "#cfd9de",
+    "avatarColors": [
+      "#16181c",
+      "#2f3336",
+      "#3d4450",
+      "#202327",
+      "#25282c",
+      "#3a4148"
+    ]
+  },
+  "rail": {
+    "kind": "room-brief",
+    "kicker": "Live SubX rooms",
+    "title": "Suggested rooms",
+    "footer": "Each room has its own rules. Paused rooms are not listed.",
+    "meta": "Room",
+    "maxCards": 15,
+    "outbound": [
+      {
+        "tag": "Featured room",
+        "headline": "gpchat",
+        "snippet": "Nothing but Grand Prix.",
+        "meta": "gpchat.com",
+        "url": "https://gpchat.com/"
+      },
+      {
+        "tag": "Featured room",
+        "headline": "popechat",
+        "snippet": "Pray. Sing. Meditate.",
+        "meta": "popechat.com",
+        "url": "https://popechat.com/"
+      },
+      {
+        "tag": "Featured room",
+        "headline": "gaichat",
+        "snippet": "Tools, not oracles.",
+        "meta": "gaichat.com",
+        "url": "https://gaichat.com/"
+      },
+      {
+        "tag": "Featured room",
+        "headline": "27chat",
+        "snippet": "The work didn’t stop.",
+        "meta": "27chat.com",
+        "url": "https://27chat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "415chat",
+        "snippet": "San Francisco, talking.",
+        "meta": "415chat.com",
+        "url": "https://415chat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "samochat",
+        "snippet": "Santa Monica, talking.",
+        "meta": "samochat.com",
+        "url": "https://samochat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "808chat",
+        "snippet": "All things Hawaii. Local, not brochure.",
+        "meta": "808chat.com",
+        "url": "https://808chat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "bartchat",
+        "snippet": "Nothing but BART.",
+        "meta": "bartchat.com",
+        "url": "https://bartchat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "buffettchat",
+        "snippet": "The Oracle still talks.",
+        "meta": "buffettchat.com",
+        "url": "https://buffettchat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "recruitchat",
+        "snippet": "The room, not the funnel.",
+        "meta": "recruitchat.com",
+        "url": "https://recruitchat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "311chat",
+        "snippet": "Non-emergency city help. Find your 311.",
+        "meta": "311chat.com",
+        "url": "https://311chat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "boyfriendchat",
+        "snippet": "His stories. Your table.",
+        "meta": "boyfriendchat.com",
+        "url": "https://boyfriendchat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "buffetchat",
+        "snippet": "The plate never ends.",
+        "meta": "buffetchat.com",
+        "url": "https://buffetchat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "ciachat",
+        "snippet": "FOIA, not fanfic.",
+        "meta": "ciachat.com",
+        "url": "https://ciachat.com/"
+      },
+      {
+        "tag": "Room",
+        "headline": "cobrachat",
+        "snippet": "Hoods up.",
+        "meta": "cobrachat.com",
+        "url": "https://cobrachat.com/"
+      }
+    ]
+  },
+  "trends": [],
+  "places": [
+    {
+      "tag": "Domain room",
+      "title": "gpchat",
+      "snippet": "Nothing but Grand Prix.",
+      "url": "https://gpchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "gaichat",
+      "snippet": "Tools, not oracles.",
+      "url": "https://gaichat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "cobrachat",
+      "snippet": "Hoods up.",
+      "url": "https://cobrachat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "buffettchat",
+      "snippet": "The Oracle still talks.",
+      "url": "https://buffettchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "415chat",
+      "snippet": "San Francisco, talking.",
+      "url": "https://415chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "popechat",
+      "snippet": "Pray. Sing. Meditate.",
+      "url": "https://popechat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "recruitchat",
+      "snippet": "The room, not the funnel.",
+      "url": "https://recruitchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "808chat",
+      "snippet": "All things Hawaii. Local, not brochure.",
+      "url": "https://808chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "samochat",
+      "snippet": "Santa Monica, talking.",
+      "url": "https://samochat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "bartchat",
+      "snippet": "Nothing but BART.",
+      "url": "https://bartchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "27chat",
+      "snippet": "The work didn’t stop.",
+      "url": "https://27chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "311chat",
+      "snippet": "Non-emergency city help. Find your 311.",
+      "url": "https://311chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "boyfriendchat",
+      "snippet": "His stories. Your table.",
+      "url": "https://boyfriendchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "buffetchat",
+      "snippet": "The plate never ends.",
+      "url": "https://buffetchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "ciachat",
+      "snippet": "FOIA, not fanfic.",
+      "url": "https://ciachat.com/"
+    }
+  ],
+  "topics": [
+    {
+      "tag": "Topic room",
+      "title": "Books",
+      "snippet": "What you are reading, and what to read next.",
+      "url": "https://subx.it/t/books/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Pets",
+      "snippet": "Dogs, cats and other pets: care, training and stories.",
+      "url": "https://subx.it/t/pets/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Jokes",
+      "snippet": "Clean jokes and puns, rated by groans.",
+      "url": "https://subx.it/t/jokes/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Cute Animals",
+      "snippet": "Animals being adorable. Original posts only.",
+      "url": "https://subx.it/t/cute-animals/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Photography",
+      "snippet": "Cameras, technique and feedback on your photos.",
+      "url": "https://subx.it/t/photography/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Gardening",
+      "snippet": "Soil, seasons and everything that grows.",
+      "url": "https://subx.it/t/gardening/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Dogs",
+      "snippet": "Dog photos, training wins and everyday questions.",
+      "url": "https://subx.it/t/dogs/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Camping",
+      "snippet": "Sites, gear, camp cooking and nights out.",
+      "url": "https://subx.it/t/camping/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Startups",
+      "snippet": "Building a company from zero.",
+      "url": "https://subx.it/t/startups/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Board Games",
+      "snippet": "Game nights, rules questions and what to play next.",
+      "url": "https://subx.it/t/board-games/"
+    }
+  ],
+  "nests": [],
+  "shell": {
+    "base": "v1.2.10",
+    "fork": true,
+    "cspRequired": true,
+    "recaptcha": true,
+    "googleSignIn": true,
+    "overrides": {
+      "theme": [
+        "styles.css",
+        "nests.css",
+        "hub.css"
+      ],
+      "copy": [
+        "site.json:name",
+        "site.json:tagline",
+        "site.json:rail"
+      ],
+      "legal": [
+        "terms.html",
+        "privacy.html",
+        "guidelines.html",
+        "report.html",
+        "about.html"
+      ]
+    },
+    "keep": [
+      {
+        "file": "assets/whomark/whomark.js",
+        "sha256": "78ce0941f6ff8385b0831fdef2ddcac315b5099f27c587dc65392ffbd0a6348f",
+        "reason": "WHOMARK™ disclosure marks, final-v4.1 art (vendored from hub/src/whomark, re-branded only when brand.json changes)",
+        "noShellOk": true
+      },
+      {
+        "file": "hub.js",
+        "sha256": "b70161cae43cdb6598b2c95cc97ebce93fee04d6a7115f53a2c9b6daccb8501e",
+        "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
+        "noShellOk": true
+      },
+      {
+        "file": "takedown.js",
+        "sha256": "34894c915efb36a98b26d5f37d414ae3abef5eb249b0247dc548c3547729cd26",
+        "reason": "hub: takedown/report mailto from brand.json takedownEmail",
+        "noShellOk": true
+      },
+      {
+        "file": "theme.js",
+        "sha256": "1e742e3342e40e59b8fde50872bcf2e3939b0934a4e9d496ad542d1b3f734b88",
+        "reason": "hub: optional Lights Out toggle, stored only in this browser",
+        "noShellOk": true
+      }
+    ],
+    "notes": "Generated by tools/brand_render.py from brand/brand.json + hub/src; keep sha256 values are filled at render time.",
+    "noShell": [
+      "rooms.html",
+      "about.html",
+      "/t/index.html",
+      "terms.html",
+      "privacy.html",
+      "guidelines.html",
+      "report.html",
+      "credits.html",
+      "partners.html",
+      "partners/dogacademy/index.html",
+      "404.html",
+      "t/grand-prix-racing/index.html",
+      "t/papacy-and-church/index.html",
+      "t/generative-ai/index.html",
+      "t/music-history/index.html",
+      "t/santa-monica/index.html",
+      "t/san-francisco/index.html",
+      "t/bay-area-transit/index.html",
+      "t/value-investing/index.html",
+      "t/hawaii/index.html",
+      "t/recruiting/index.html",
+      "t/cocktails-and-spirits/index.html",
+      "t/buffets/index.html",
+      "t/foia-and-intelligence/index.html",
+      "t/reptiles/index.html",
+      "t/relationships/index.html",
+      "t/city-services/index.html",
+      "t/air-travel/index.html",
+      "t/cash-and-atms/index.html",
+      "t/los-angeles/index.html",
+      "t/new-york-city/index.html",
+      "t/seattle/index.html",
+      "t/boston/index.html",
+      "t/austin/index.html",
+      "t/silicon-valley/index.html",
+      "t/san-diego/index.html",
+      "t/japan/index.html",
+      "t/italy/index.html",
+      "t/taxes/index.html",
+      "t/retirement/index.html",
+      "t/birding/index.html",
+      "t/barbecue/index.html",
+      "t/cheese/index.html",
+      "t/songwriting/index.html",
+      "t/interior-design/index.html",
+      "t/orchids/index.html",
+      "t/sleep/index.html",
+      "t/voting/index.html",
+      "t/product-recalls/index.html",
+      "t/salmon-fishing/index.html",
+      "t/word-games/index.html",
+      "t/military-life/index.html",
+      "t/beaches/index.html",
+      "t/home-cooking/index.html",
+      "t/international-writers/index.html",
+      "t/watches/index.html",
+      "t/volleyball/index.html",
+      "t/washington-dc/index.html",
+      "t/dallas/index.html",
+      "t/philadelphia/index.html",
+      "t/colorado/index.html",
+      "t/miami/index.html",
+      "t/phoenix/index.html",
+      "t/minneapolis/index.html",
+      "t/las-vegas/index.html",
+      "t/houston/index.html",
+      "t/quiet-exits/index.html",
+      "t/two-cambridges/index.html",
+      "t/cancel-subscriptions/index.html",
+      "t/home-tours/index.html",
+      "t/birthdays/index.html",
+      "t/fragrance/index.html",
+      "t/restaurant-work/index.html",
+      "t/wins/index.html",
+      "t/summaries/index.html",
+      "t/chinese-storytelling/index.html",
+      "t/weekends/index.html",
+      "t/prayer/index.html",
+      "t/carnival-celebrations/index.html",
+      "partners/usserviceanimals/index.html",
+      "partners/dogacademy/articles/calm-steady-presence.html",
+      "partners/dogacademy/articles/move-then-rule-then-affection.html",
+      "partners/dogacademy/articles/set-the-walk.html",
+      "partners/dogacademy/articles/same-rules-every-day.html",
+      "partners/dogacademy/articles/quiet-door-and-greeting.html",
+      "partners/dogacademy/articles/short-daily-lessons.html"
+    ],
+    "file": "shell/v1.2.10/factory.js",
+    "sha256": "83bfe50854813773fbd1e7aa7538a829ce6f45c91529ea2a3507b95b121c6e2c",
+    "reason": "Self-hosted hub fork of shell/v1.2.10/factory.js: header source line only, new SRI; static pages are self only, the shell page adds only the Firebase Auth origins",
+    "exception": "E21"
+  },
+  "skin": {
+    "avatarInitials": "BG"
+  }
+}

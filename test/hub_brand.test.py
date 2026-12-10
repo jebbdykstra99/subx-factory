@@ -96,6 +96,17 @@ TOPIC_PAGES = [brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.h
 # go-live 2026-11-04: the public hub pages are indexed; 404, the topic index and every non-active topic stay noindex
 PUBLIC_PAGES = ['index.html', 'rooms.html', 'about.html', 'credits.html', 'terms.html', 'privacy.html', 'guidelines.html', 'report.html']
 NOINDEX_PAGES = ['404.html', topic_index] + TOPIC_PAGES
+# Wave 1 (Jebb go 2026-12-09 3:33 PM MT): ten topics are open as real Shared Shell topic rooms through the per-slug gate
+# topics.openSlugs (never the global topics.open). Every other topic stays a static not-live-yet stub.
+OPEN_SLUGS = ['books', 'pets', 'jokes', 'cute-animals', 'photography', 'gardening', 'dogs', 'camping', 'startups', 'board-games']
+ok(cfg['topics'].get('openSlugs') == OPEN_SLUGS and cfg['topics'].get('open') is False,
+   'config: topics.openSlugs is exactly the ten wave-1 topics in order and the global topics.open stays false')
+OPEN_TOPICS = [t for t in LIVE_TOPICS if t['slug'] in OPEN_SLUGS]
+STUB_TOPICS = [t for t in LIVE_TOPICS if t['slug'] not in OPEN_SLUGS]
+ok(sorted(t['slug'] for t in OPEN_TOPICS) == sorted(OPEN_SLUGS), 'all ten open slugs are rendered seed topics')
+OPEN_PAGES = [brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.html' for t in OPEN_TOPICS]
+STUB_PAGES = [brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.html' for t in STUB_TOPICS]
+SHELL_PAGES = ['index.html'] + OPEN_PAGES  # pages that run the Shared Shell (CSP_AUTH, factory.js)
 _arts = json.load(open(os.path.join(ROOT, 'rooms', 'dogacademy-partner', 'articles.json'), encoding='utf-8'))['articles']
 _art_pages = ['partners/dogacademy/articles/%s.html' % a['slug'] for a in _arts]
 _partner_pages = ['partners.html', 'partners/dogacademy/index.html', 'partners/usserviceanimals/index.html'] + _art_pages
@@ -168,19 +179,19 @@ ok(not any('jsdelivr' in open(os.path.join(SITE, f), encoding='utf-8', errors='r
 leg = json.load(open(os.path.join(ROOT, 'tools', 'csp_legacy_rooms.json')))['rooms']
 ok('subx' not in leg and 'hub' not in leg, 'the hub is not on the CSP legacy list')
 ok(sh.get('recaptcha') is True and sh.get('googleSignIn') is True, 'site.json shell: recaptcha and googleSignIn opt-ins set (App Check reCAPTCHA v3, Google popup gapi)')
-ok(not [p for p in pages if p != 'index.html' and re.search(r'(google|gstatic)\.com/recaptcha', read(os.path.join(SITE, p)))], 'no static page loads reCAPTCHA (only the shell page CSP lists it)')
-ok(not [p for p in pages if p not in ('index.html', 'privacy.html') and 'recaptcha' in read(os.path.join(SITE, p)).lower()], 'no static page but privacy mentions reCAPTCHA (privacy names it under abuse prevention)')
-ok('index.html' not in no_shell and no_shell == set(pages) - {'index.html'}, 'index.html runs the shell; every other page is a declared noShell static page')
+ok(not [p for p in pages if p not in SHELL_PAGES and re.search(r'(google|gstatic)\.com/recaptcha', read(os.path.join(SITE, p)))], 'no static page loads reCAPTCHA (only the shell pages CSP lists it: the hub and the ten open topic rooms)')
+ok(not [p for p in pages if p not in SHELL_PAGES + ['privacy.html'] and 'recaptcha' in read(os.path.join(SITE, p)).lower()], 'no static page but privacy mentions reCAPTCHA (privacy names it under abuse prevention)')
+ok(not (no_shell & set(SHELL_PAGES)) and no_shell == set(pages) - set(SHELL_PAGES), 'index.html and the ten open topic rooms run the shell; every other page is a declared noShell static page')
 
 HEAD_RE = re.compile(r'^<!DOCTYPE html>\s*<html lang="en">\s*<head>\s*<meta charset="UTF-8">\s*<meta http-equiv="Content-Security-Policy" content="([^"]*)">', re.I)
 for p in pages:
     h = read(os.path.join(SITE, p))
     m = HEAD_RE.match(h)
-    want_csp = CSP_AUTH if p == 'index.html' else CSP
-    ok(m is not None and m.group(1) == want_csp, '%s: meta CSP is the first element after charset, http-equiv exact, %s policy' % (p, 'exact auth' if p == 'index.html' else 'strict'))
+    want_csp = CSP_AUTH if p in SHELL_PAGES else CSP
+    ok(m is not None and m.group(1) == want_csp, '%s: meta CSP is the first element after charset, http-equiv exact, %s policy' % (p, 'exact auth' if p in SHELL_PAGES else 'strict'))
     if m:
         c = m.group(1)
-        ok(all(32 <= ord(ch) < 127 for ch in c) and ',' not in c and (p == 'index.html' or c.split(';')[0].split() == ['script-src', "'self'"]), '%s: CSP is ASCII, no commas, script-src is self only on static pages' % p)
+        ok(all(32 <= ord(ch) < 127 for ch in c) and ',' not in c and (p in SHELL_PAGES or c.split(';')[0].split() == ['script-src', "'self'"]), '%s: CSP is ASCII, no commas, script-src is self only on static pages' % p)
         ok('*' not in c and ' https: ' not in c + ' ' and 'unsafe' not in c and "'nonce" not in c, '%s: CSP has no wildcard, scheme source, unsafe-* or nonce' % p)
     ok(h.count('Content-Security-Policy') == 1, '%s: exactly one CSP meta' % p)
     want_robots = 'index,follow' if p in PUBLIC_PAGES else 'noindex,nofollow'
@@ -192,9 +203,10 @@ for p in pages:
     ok(fm is not None and brand['legalEntity'] in fm.group(1) and brand['takedownEmail'] in fm.group(1) and brand['nonAffiliation'] in fm.group(1),
        '%s: legal footer with %s, the takedown email and the non-affiliation line' % (p, brand['legalEntity']))
     pins = re.findall(r'<script\b[^>]*\bsrc="([^"]*factory[^"]*)"[^>]*>', h)
-    if p == 'index.html':
-        tag = re.search(r'<script src="%s" integrity="%s" crossorigin="anonymous" data-site="/site\.json\?v=[0-9a-f]{10}"></script>' % (re.escape(PIN), re.escape(_fsri)), h)
-        ok(tag is not None and pins == [PIN], 'index.html: the self-hosted shell (SRI, crossorigin, data-site) and no other factory script')
+    if p in SHELL_PAGES:
+        _sj = '/site.json' if p == 'index.html' else '/' + p[:-len('index.html')] + 'site.json'
+        tag = re.search(r'<script src="%s" integrity="%s" crossorigin="anonymous" data-site="%s\?v=[0-9a-f]{10}"></script>' % (re.escape(PIN), re.escape(_fsri), re.escape(_sj)), h)
+        ok(tag is not None and pins == [PIN], '%s: the self-hosted shell (SRI, crossorigin, data-site %s) and no other factory script' % (p, _sj))
     else:
         ok(pins == [], '%s: static page loads no factory script (declared noShell)' % p)
     scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', h, re.S)
@@ -352,7 +364,7 @@ ok('id="hub-post-btn"' in _ix and ('>Post in a %s</button>' % brand['roomNoun'][
 ok('id="hub-compose-text"' not in _ix and 'Continue in room' not in _ix and 'copies your words' not in _ix, 'index.html: paste composer is gone from #home')
 ok(not re.search('[\u2013\u2014]', re.sub(r'<[^>]+>', '', pv.split('Hub accounts', 1)[1].split('</li>', 1)[0])), 'privacy.html: no em or en dash in the hub accounts bullet')
 # HUB SIGN-IN (replaces CLO note (a)): only the shell page loads the Firebase SDK; static pages cannot
-ok(not [p for p in pages if p != 'index.html' and re.search(r'<script[^>]+(gstatic|firebase|googleapis|apis\.google)', read(os.path.join(SITE, p)), re.I)], 'no static page loads the Firebase / Google auth SDK')
+ok(not [p for p in pages if p not in SHELL_PAGES and re.search(r'<script[^>]+(gstatic|firebase|googleapis|apis\.google)', read(os.path.join(SITE, p)), re.I)], 'no static page loads the Firebase / Google auth SDK')
 ok(not re.search(r'gstatic|googleapis|apis\.google|firebase', CSP.split('script-src', 1)[1].split(';')[0]), 'static CSP script-src cannot load the Firebase / Google auth SDK')
 _dirs = dict((d.split()[0], d.split()[1:]) for d in CSP_AUTH.split('; '))
 ok(list(_dirs) == ['script-src', 'connect-src', 'frame-src', 'object-src', 'base-uri', 'font-src'] and _dirs['object-src'] == ["'none'"] and _dirs['base-uri'] == ["'none'"]
@@ -364,7 +376,7 @@ ok(all(x == "'self'" or x.endswith('.js') or x.endswith('/') and x.count('/') >=
 ok(BR.CSP_AUTH == CSP_AUTH and BR.CSP_STATIC == CSP, 'tools/brand_render.py CSP_AUTH / CSP_STATIC = the allowlist pinned in this test')
 for p in ('about.html', 'rooms.html', '404.html'):
     ok('<p class="legal-kicker">%s</p>' % brand['name'] in read(os.path.join(SITE, p)), '%s: kicker without Preview' % p)
-ok('<p class="legal-kicker">%s · Coming soon</p>' % brand['name'] in read(os.path.join(SITE, topic_index)), 'topic index: kicker without Preview')
+ok('<p class="legal-kicker">%s</p>' % brand['name'] in read(os.path.join(SITE, topic_index)) and 'Coming soon' not in read(os.path.join(SITE, topic_index)), 'topic index: kicker without Preview or Coming soon')
 ok(len(rooms['rooms']) > 0 and [x['url'] for x in site['rail']['outbound']] == ['https://%s/' % x['domain'] for x in rooms['rooms']], 'site.json rail.outbound mirrors rooms.json')
 
 # WHOMARK legend: the three final-v4.1 tiers (AI steward posts are AI-made) on about + topic index
@@ -379,7 +391,8 @@ ok(used == tiers, 'legend uses only real whomark tiers (%s of %s)' % (sorted(use
 
 # topics held for the topic-layer PR
 tdir_ = os.path.join(SITE, brand['topicPathPrefix'].strip('/'))
-ok(files(tdir_) == sorted(['index.html'] + [t['slug'] + '/index.html' for t in LIVE_TOPICS]), 'topic folder = index + one page per non-HOLD seed topic')
+ok(files(tdir_) == sorted(['index.html'] + [t['slug'] + '/index.html' for t in LIVE_TOPICS] + [t['slug'] + '/site.json' for t in OPEN_TOPICS]),
+   'topic folder = index + one page per non-HOLD seed topic + a site.json for each of the ten open rooms only')
 TIER1_RELEASED = ['carnival-celebrations', 'prayer']  # Tier 1 doorways (owner go 2026-12-04) onto wave-2 released topics
 ok(cfg['topics'].get('extraSeeds') == ['topics/seed_wave3_wed.json', 'topics/seed_wave4_tier1.json',
                                        {'seed': 'topics/seed_wave2_released.json', 'only': TIER1_RELEASED}]
@@ -403,7 +416,7 @@ for _bad in ([{'seed': 'topics/seed_wave2_released.json'}], [{'seed': 'topics/se
 ok(not os.path.exists(os.path.join(tdir_, 'grief')), 'HOLD topic grief is not rendered')
 ok(all(t['status'] == 'hidden' for t in LIVE_TOPICS), 'every rendered topic is hidden at go-live')
 ok(cfg['topics']['hubNoindex'] is False, 'config.json topics.hubNoindex is false (hub-wide noindex lifted)')
-for t in LIVE_TOPICS:
+for t in STUB_TOPICS:
     pg = brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.html'
     h = read(os.path.join(SITE, pg))
     ok('<meta name="robots" content="noindex,nofollow">' in h, '%s: noindex,nofollow' % pg)
@@ -420,6 +433,100 @@ for t in LIVE_TOPICS:
        '%s: header calls it a %s, not a %s' % (pg, brand['topicNoun']['one'], brand['roomNoun']['one']))
     ok(('About this %s' % brand['roomNoun']['one']) not in h, '%s: no "About this %s"' % (pg, brand['roomNoun']['one']))
     ok(('Browse %s' % brand['roomNoun']['many']) in h, '%s: live-rooms link keeps %s' % (pg, brand['roomNoun']['many']))
+
+# ---- the ten open wave-1 topic rooms: real Shared Shell rooms (feed, composer, own site.json), still noindex ----
+_room_rules = {'jokes': "Clean jokes only. No jokes about real private people, and no copying other comedians' published material."}
+for t in OPEN_TOPICS:
+    pg = brand['topicPathPrefix'].strip('/') + '/' + t['slug'] + '/index.html'
+    h = read(os.path.join(SITE, pg))
+    sjp = os.path.join(SITE, brand['topicPathPrefix'].strip('/'), t['slug'], 'site.json')
+    rs = json.load(open(sjp, encoding='utf-8'))
+    ok('<meta name="robots" content="noindex,nofollow">' in h and h.count('name="robots"') == 1, '%s: open room stays noindex,nofollow' % pg)
+    ok('<!--if:' not in h and '<!--/if:' not in h and '{{' not in h, '%s: open room has no template directives or tokens left' % pg)
+    ok('data-topic-state="not-live"' not in h and 'Not live yet.' not in h, '%s: open room is not the not-live stub' % pg)
+    ok('data-topic="%s"' % t['slug'] in h and 'data-site-id="t-%s"' % t['slug'] in h and 'class="hub-home topic-room"' in h, '%s: room body carries data-topic and siteId t-%s' % (pg, t['slug']))
+    ok(rs.get('siteId') == 't-' + t['slug'] and rs['siteId'] != site['siteId'], '%s/site.json: own siteId t-%s, never the hub id' % (pg, t['slug']))
+    ok(rs.get('name') == t['title'] and (rs.get('stories') or {}).get('enabled') is False, '%s/site.json: room name and no stories rail' % pg)
+    ok(rs.get('composePlaceholder') == 'Post in ' + t['title'], '%s/site.json: composer placeholder is Post in %s' % (pg, t['title']))
+    ok('id="thoughts-compose-wrap"' in h and 'id="thoughts-feed"' in h, '%s: feed and composer containers are in the page' % pg)
+    ok(not re.search(r'upvote|downvote|vote-btn|data-vote', h, re.I), '%s: no voting controls' % pg)
+    ok(pg not in site['shell']['noShell'], '%s: open room is not a noShell static page' % pg)
+    ok('Also reachable at' not in h and not any(d in h for d in t['doorwayDomains']), '%s: no doorway line or legacy domain' % pg)
+    ok(('https://%s/%s/%s/' % (brand['primaryDomain'], brand['topicPathPrefix'].strip('/'), t['slug'])) in h, '%s: canonical room url' % pg)
+    ok('<title>%s · %s</title>' % (BR.html_attr(t['title']), brand['name']) in h, '%s: title from the seed' % pg)
+    want_rule = _room_rules.get(t['slug'])
+    got_rule = re.findall(r'<p class="topic-room-rule">([^<]*)</p>', h)
+    ok(got_rule == ([BR.html_attr(want_rule)] if want_rule else []) , '%s: room rule line is %s' % (pg, 'exactly the Portia-cleared jokes rule' if want_rule else 'absent'))
+    ok(('21+ only.' in h) is False and t.get('legalProfile') not in ('alcohol-21',), '%s: no 21+ topic is opened without a gate' % pg)
+    ok((brand['notAdvice'] in h) == (t.get('legalProfile') == 'sensitive-18'), '%s: not-advice line only for sensitive-18 (%s)' % (pg, t.get('legalProfile')))
+    ok(not [m for m in re.findall(r'font-size:\s*(\d+(?:\.\d+)?)px', h) if float(m) < 11], '%s: no sub-11px inline font sizes' % pg)
+# open rooms are the only topics in Explore's Topic rooms tab and in the Popular topic rooms track, in score order
+_exp = json.load(open(os.path.join(SITE, 'site.json'), encoding='utf-8'))
+ok([x['url'] for x in _exp['topics']] == ['https://%s/t/%s/' % (brand['primaryDomain'], x) for x in sorted(OPEN_SLUGS, key=lambda k: (-cfg['topics']['popularScores'][k], k))],
+   'Explore Topic rooms tab lists exactly the ten open rooms in score order')
+_hh = read(os.path.join(SITE, 'index.html'))
+_dom = re.findall(r'data-room="([^"]+)" data-score="[^"]+" data-type="domain"', _hh); _top = re.findall(r'data-room="([^"]+)" data-score="[^"]+" data-type="topic"', _hh)
+ok(len(_dom) == 8 and len(_top) == 8 and set(_top) <= set(OPEN_SLUGS), 'home: 8 domain and 8 topic cards, topic cards only from open rooms')
+ok(all(cfg['topics']['popularScores'][a] >= cfg['topics']['popularScores'][b] for a, b in zip(_top, _top[1:])), 'home: topic track sorted by score descending')
+ok('nav-topic-rooms' in _hh and 'class="rb-chips"' in _hh and 'Popular domain rooms' in _hh and 'Popular topic rooms' in _hh, 'home: Topic rooms nav item, phone chips and both track titles')
+_nf = read(os.path.join(SITE, '404.html'))
+ok('Opening soon' not in _hh and 'Coming soon' not in read(os.path.join(SITE, 'rooms.html')) and 'not open yet' not in _nf.lower() and 'href="/t/"' in _nf,
+   '404 no longer says topics are not open and links the topic rooms; no Opening soon badge on the home, no Coming soon on rooms')
+# per-slug gate: bad openSlugs lists are refused at build time, and the global switch is never what opens a room
+_alc = next((t['slug'] for t in LIVE_TOPICS if t.get('legalProfile') == 'alcohol-21'), None)
+_gate_bad = [(['books', 'books'], 'duplicate slug'), (['no-such-topic'], 'unknown slug'), ('books', 'not a list'), ([1], 'non-string slug'),
+             ([t['slug'] for t in LIVE_TOPICS[:13]], 'more than 12 open rooms')]
+if _alc:
+    _gate_bad.append(([_alc], '21+ topic (no 21+ gate in the shell)'))
+for _bad, _why in _gate_bad:
+    _R = BR.Renderer(SRC, os.path.join(ROOT, 'brand', 'brand.json'), tempfile.mkdtemp())
+    _R.cfg['topics']['openSlugs'] = _bad
+    try:
+        _R.open_topics(); ok(False, 'openSlugs refused: %s' % _why)
+    except BR.RenderError:
+        ok(True, 'openSlugs refused: %s' % _why)
+_R = BR.Renderer(SRC, os.path.join(ROOT, 'brand', 'brand.json'), tempfile.mkdtemp())
+_R.cfg['topics']['openSlugs'] = []
+ok(_R.open_topics() == [] and _R.ranked('topic') == [], 'empty openSlugs opens nothing and the topic track is empty (global topics.open is not consulted)')
+_R.cfg['topics']['popularScores'] = dict(cfg['topics']['popularScores'], **{'no-such-room': 1.0})
+try:
+    _R.ranked('domain'); ok(False, 'popularScores naming an unknown room is refused')
+except BR.RenderError:
+    ok(True, 'popularScores naming an unknown room is refused')
+_R = BR.Renderer(SRC, os.path.join(ROOT, 'brand', 'brand.json'), tempfile.mkdtemp())
+_R.cfg['topics']['popularScores'] = {k: v for k, v in cfg['topics']['popularScores'].items() if k not in ('gpchat', 'gaichat', 'cobrachat', 'buffettchat', '415chat')}
+try:
+    _R.track_html('domain'); ok(False, 'a Popular track with fewer than 6 scored rooms fails the build')
+except BR.RenderError:
+    ok(True, 'a Popular track with fewer than 6 scored rooms fails the build')
+_sc = cfg['topics']['popularScores']
+ok(all(_sc.get(k) is not None for k in OPEN_SLUGS) and sorted(set(_sc) - set(OPEN_SLUGS)) != [], 'every open room has a stored popularity score; scores live in config (rooms-directory.json stays byte-identical to the stamped copy)')
+ok(open(os.path.join(ROOT, 'factory', 'rooms-directory.json'), 'rb').read() == open(os.path.join(SITE, 'rooms-directory.json'), 'rb').read(), 'rooms-directory.json: hub/site copy is the stamped factory copy')
+# Suggested rooms rail (final/SPEC.md 2): hub.js interleaves domain and topic rooms, 12 items, tagged, never empty
+_hjs = read(os.path.join(SITE, 'hub.js'))
+_m = re.search(r'var RAIL_MIX = (\{.*?\});\n', _hjs, re.S)
+ok(_m is not None and '{{' not in _hjs, 'hub.js: RAIL_MIX is rendered at build time')
+_mix = json.loads(_m.group(1)) if _m else {'domain': [], 'topic': []}
+ok(len(_mix['domain']) >= 6 and [x['name'] for x in _mix['topic']] == [t['title'] for t in sorted(OPEN_TOPICS, key=lambda t: (-cfg['topics']['popularScores'][t['slug']], t['slug']))],
+   'hub.js: RAIL_MIX has the scored domain rooms and exactly the ten open topic rooms in score order')
+ok(all(x['url'].startswith('/t/') for x in _mix['topic']) and all(x['url'].startswith('https://') for x in _mix['domain']), 'hub.js: RAIL_MIX topic links are /t/ paths, domain links https')
+_js = r"""
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+var safeUrl = function (u) { return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/(\?p=[A-Za-z0-9_-]+)?$/i.test(String(u || '')) ? u : ''; };
+var hideName = function (r) { var o = {}; if (r.room) o[String(r.room).toLowerCase()] = 1; if (r.name) o[String(r.name).toLowerCase()] = 1; if (r.domain) o[String(r.domain).toLowerCase()] = 1; return o; };
+%s
+var hero = {room: 'gpchat', name: 'gpchat', domain: 'gpchat.com'}, also = [{room: 'popechat', name: 'popechat', domain: 'popechat.com'}, {room: 'gaichat', name: 'gaichat', domain: 'gaichat.com'}];
+var items = railMixItems([hero].concat(also));
+console.log(JSON.stringify({kinds: items.map(function (i) { return i.kind; }), names: items.map(function (i) { return i.r.name; }), html: railMixHtml(items)}));
+"""
+_a = _hjs.index('var RAIL_MIX'); _b = _hjs.index('function paintRailMix')
+_run = subprocess.run(['node', '-e', _js % _hjs[_a:_b]], capture_output=True, text=True)
+_o = json.loads(_run.stdout) if _run.returncode == 0 and _run.stdout.strip() else {'kinds': [], 'names': [], 'html': ''}
+ok(len(_o['kinds']) == 12 and _o['kinds'][:4] == ['domain', 'topic', 'domain', 'topic'] and all(_o['kinds'][i] != _o['kinds'][i + 1] for i in range(11)),
+   'rail mix: 12 items alternating domain, topic, domain, topic (%s)' % _o['kinds'])
+ok(not {'gpchat', 'popechat', 'gaichat'} & set(_o['names']), 'rail mix: the hero and Also featured rooms are not repeated in the rail')
+ok(_o['html'].count('Domain room</div>') == 6 and _o['html'].count('Topic room</div>') == 6 and 'is-topic' in _o['html'] and 'is-domain' in _o['html'], 'rail mix: every item is tagged Domain room or Topic room')
+ok(_o['html'].count('target="_blank"') == 6 and re.search(r'<a class="news-item" data-rail-mix="topic" href="/t/[a-z-]+/">', _o['html']) is not None, 'rail mix: topic rooms open in the same tab, domain rooms keep target=_blank')
 sm = read(os.path.join(SITE, 'sitemap.xml'))
 locs = re.findall(r'<loc>([^<]*)</loc>', sm)
 want_locs = sorted('https://%s/%s' % (brand['primaryDomain'], '' if p == 'index.html' else p) for p in PUBLIC_PAGES)
@@ -432,8 +539,8 @@ ok(('https://%s/t/pets/' % brand['primaryDomain']) in _pets and ('https://%s/t/d
    'pets page does not alias /t/dogs/ or /t/cute-animals/')
 for _s in WAVE3_SLUGS:
     _pg = brand['topicPathPrefix'].strip('/') + '/' + _s + '/index.html'
-    ok(_pg in site['shell']['noShell'] and '<meta name="robots" content="noindex,nofollow">' in read(os.path.join(SITE, _pg)),
-       '%s: new wave-3 page is noindex and listed in shell.noShell' % _pg)
+    ok((_pg in site['shell']['noShell']) == (_s not in OPEN_SLUGS) and '<meta name="robots" content="noindex,nofollow">' in read(os.path.join(SITE, _pg)),
+       '%s: new wave-3 page is noindex; in shell.noShell unless it is an open room' % _pg)
 ok(all('<meta name="robots" content="noindex,nofollow">' in read(os.path.join(SITE, f)) for f in NOINDEX_PAGES), 'hide-until-active: 404, topic index and every hidden topic stay noindex,nofollow')
 ok(all('<meta name="robots" content="index,follow">' in read(os.path.join(SITE, f)) for f in PUBLIC_PAGES), 'public hub pages are index,follow')
 ok(not any('preview-banner' in read(os.path.join(SITE, f)) for f in files(SITE) if f.endswith(TEXT) and f != SHELL_REL) and not os.path.exists(os.path.join(SRC, 'partials', 'banner.html')),
@@ -697,10 +804,17 @@ with tempfile.TemporaryDirectory() as t:
             rr.render_topic(bad_t); ok(False, 'topic template: %s is refused' % why)
         except BR.RenderError:
             ok(True, 'topic template: %s is refused' % why)
-    zt = [f for f in names if f.startswith('z/') and f != 'z/index.html']
+    zt = [f for f in names if f.startswith('z/') and f != 'z/index.html' and f.endswith('.html')]
     ok(len(zt) == len(LIVE_TOPICS) and not any(f.startswith('t/') for f in names), 'rename: all %d topic pages move to /z/<slug>/' % len(zt))
-    ok(all('quillnest.example/z/' in read(os.path.join(out, f)) and 'subx' not in read(os.path.join(out, f)).replace(ALLOW[0], '').lower() for f in zt), 'rename: topic pages carry the new domain and prefix, no old brand')
-    ok(all(f in s_['shell']['noShell'] for f in zt), 'rename: topic pages listed in noShell under /z/')
+    ok(sorted(f for f in names if f.startswith('z/') and f.endswith('/site.json')) == sorted('z/%s/site.json' % x for x in OPEN_SLUGS), 'rename: the ten open rooms keep their own site.json under /z/')
+    def _no_old_brand(f):
+        # static stubs may only name the pinned repo path; shell rooms also carry the hub's declared internal ids (ALLOW)
+        x = read(os.path.join(out, f))
+        for a_ in (ALLOW if f.split('/')[1] in OPEN_SLUGS else ALLOW[:1]):
+            x = x.replace(a_, '')
+        return 'quillnest.example/z/' in read(os.path.join(out, f)) and 'subx' not in x.lower()
+    ok(all(_no_old_brand(f) for f in zt), 'rename: topic pages carry the new domain and prefix, no old brand')
+    ok(all((f in s_['shell']['noShell']) == (f.split('/')[1] not in OPEN_SLUGS) for f in zt), 'rename: stub topic pages listed in noShell under /z/, open rooms not')
 
 # ---- Hero Room desktop right rail (2026-11-12) ----
 _home = read(os.path.join(SITE, 'index.html'))
