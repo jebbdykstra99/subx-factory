@@ -106,7 +106,7 @@ test('Show more lives only in factory-more.js, not in factory-featured.js', () =
 test('factory.js stays under the byte cap and does not need addon()', () => {
   const bytes = Buffer.byteLength(CORE_JS, 'utf8');
   assert.ok(bytes <= 255000, 'factory.js is ' + bytes + ' B');
-  assert.strictEqual(bytes, 254989);
+  assert.strictEqual(bytes, 253609);
   assert.ok(!/function addon\s*\(/.test(CORE_JS));
 });
 
