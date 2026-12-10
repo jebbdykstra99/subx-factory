@@ -232,7 +232,7 @@ ok('id="hub-feed"' in idx and 'id="hub-rooms"' in idx, 'home: highlights feed + 
 ok('href="%s"' % brand['topicPathPrefix'] in read(os.path.join(SITE, 'about.html')), 'about: links the topic index stub')
 credits = read(os.path.join(SITE, 'credits.html'))
 ok(('Cropped and resized by %s' % brand['legalEntity']) in credits
-   and credits.count('<article id=') == 12
+   and credits.split('<section class="credits-topic-rooms"')[0].count('<article id=') == 12
    and 'Adaptation licensed' not in credits and 'by-sa' not in credits,
    'credits.html: 12 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation')
 ok('Haleakalā' in credits and 'id="808-01-haleakala-crater-nps"' in credits
@@ -1078,6 +1078,32 @@ _r, _g = _render_with(lambda c: c['topics']['heroImages']['startups']['items'][0
 ok(_r.returncode != 0 and 'focalDesktop' in _r.stderr, 'heroImages: a malformed focalDesktop is refused')
 _jk = read(os.path.join(SITE, 't', 'jokes', 'index.html'))
 ok('>Meissen Manufactory, via The Met</a> · <a' in _jk, 'jokes: credit names Meissen Manufactory (credits.json credit line)')
+
+# ---- credits.html: topic-room photo credits generated from topics.heroImages (Jebb OK 2026-12-10 9:30) ----
+_cr = read(os.path.join(SITE, 'credits.html'))
+_sec = _cr[_cr.find('<section class="credits-topic-rooms"'):]
+_sec = _sec[:_sec.find('</section>')]
+_with_photo = []
+for _s in OPEN_SLUGS:
+    _items = ((cfg['topics'].get('heroImages') or {}).get(_s) or {}).get('items') or []
+    if not _items:
+        continue
+    _with_photo.append(_s)
+    _it = _items[0]
+    _m = re.search(r'<article id="[^"]+" data-topic-credit="%s">(.*?)</article>' % re.escape(_s), _sec, re.S)
+    _row = _m.group(1) if _m else ''
+    _room = read(os.path.join(SITE, 't', _s, 'index.html'))
+    _fig = re.search(r'<figcaption class="topic-room-credit">(.*?)</figcaption>', _room, re.S)
+    _figt = _fig.group(1) if _fig else ''
+    ok(bool(_row) and 'href="%s"' % _it['sourceUrl'] in _row and '>%s</a>' % _it['credit'] in _row
+       and 'href="%s"' % _it['licenseUrl'] in _row and '>%s</a>' % _it['license'] in _row
+       and 'href="%s"' % _it['sourceUrl'] in _figt and 'href="%s"' % _it['licenseUrl'] in _figt and '>%s</a>' % _it['license'] in _figt,
+       'credits.html: %s has a topic-room photo credit row with the same credit, license text and URLs as its room page' % _s)
+ok(len(re.findall(r'data-topic-credit="', _sec)) == len(_with_photo) and len(_with_photo) == len([s_ for s_ in WAVE1]),
+   'credits.html: one topic-room photo credit row per open topic room with a hero (%d)' % len(_with_photo))
+ok('publicdomain/mark/1.0/' in re.search(r'data-topic-credit="pets">(.*?)</article>', _sec, re.S).group(1)
+   and 'licenses/by/2.0/' in re.search(r'data-topic-credit="camping">(.*?)</article>', _sec, re.S).group(1),
+   'credits.html: pets uses the Public Domain Mark deed, camping uses CC BY 2.0')
 
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)

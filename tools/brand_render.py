@@ -419,6 +419,8 @@ class Renderer:
                 return self.topic_cards_html(rows=True)
             if k == 'rooms:homeCards':
                 return self.track_html('domain')
+            if k == 'topics:credits':
+                return self.topic_credits_html()
             if k == 'topics:search':
                 return self.topic_search_json()
             if k == 'topics:count':
@@ -856,6 +858,48 @@ class Renderer:
         scored = self.ranked('topic', cap=None)
         have = {r['id'] for r in scored}
         return scored + [r for r in self.popular_rows('topic') if r['id'] not in have]
+
+    def topic_credits_html(self):
+        """Credits page rows for the open topic rooms' header photos (topics.heroImages), one <article> per room in openSlugs
+        order, in the same wording as the featured-photo rows. Credit, license, license URL and source URL are the same fields
+        the room page figcaption uses, so the two always agree. A new room with a photo gets its row automatically."""
+        e = esc_for('.html')
+        b = self.ctx['brand']
+        rows = []
+        for t in self.open_topics():
+            slug = t['slug']
+            img = self.room_image(slug)
+            if not img:
+                continue
+            it = img[1]
+            src_name = urllib.parse.unquote(it['sourceUrl'].rstrip('/').rsplit('/', 1)[-1])
+            if src_name.lower().startswith('file:'):
+                src_name = src_name[5:]
+            mod = (' %s' % it['modified']) if it.get('modified') else ''
+            lic = it['license']
+            stmt = ('Dedicated to the public domain under %s.' % lic) if lic.upper().startswith('CC0') else \
+                   ('Licensed under %s.' % lic if lic.upper().startswith('CC BY') else 'In the public domain.')
+            modtxt = (' %s%s by %s.' % (it['modified'][0].upper(), it['modified'][1:], b['legalEntity'])) if it.get('modified') else ''
+            anchor = 't-%s-%s' % (slug, os.path.splitext(os.path.basename(it['fallback']))[0])
+            rows.append(
+                '    <article id="%s" data-topic-credit="%s">\n'
+                '      <h3><a href="%s">%s</a> · %s %s</h3>\n'
+                '      <p>Photo: <a href="%s" rel="noopener nofollow">%s</a> · <a href="%s" rel="noopener nofollow license">%s</a>%s</p>\n'
+                '      <p>"<a href="%s" rel="noopener nofollow">%s</a>" by %s, <a href="%s" rel="noopener nofollow license">%s</a>, via Wikimedia Commons.</p>\n'
+                '      <p>%s</p>\n'
+                '    </article>'
+                % (e(anchor), e(slug), e(self.topic_url(slug)), e(t['title']), e(b['topicNoun']['one']), e(b['roomNoun']['one']),
+                   e(it['sourceUrl']), e(it['credit']), e(it['licenseUrl']), e(lic), e((' · %s' % it['modified']) if it.get('modified') else ''),
+                   e(it['sourceUrl']), e(src_name), e(it['credit']), e(it['licenseUrl']), e(lic),
+                   e(stmt + modtxt)))
+        if not rows:
+            return ''
+        return ('    <section class="credits-topic-rooms" aria-labelledby="credits-topic-rooms">\n'
+                '      <h2 id="credits-topic-rooms">%s %s photo credits</h2>\n'
+                '      <p>These are the header photographs of the %s %s at %s%s.</p>\n'
+                % (e(b['topicNoun']['One']), e(b['roomNoun']['one']), e(b['topicNoun']['one']), e(b['roomNoun']['many']),
+                   e(b['primaryDomain']), e(b['topicPathPrefix']))
+                + '\n\n'.join(rows) + '\n    </section>\n')
 
     def topic_keywords(self, slug):
         kw = (self.topic_cfg().get('roomKeywords') or {}).get(slug, [])

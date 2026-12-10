@@ -43,7 +43,7 @@ await t('T1b post with an image in t-books accepted', assertSucceeds(either(db('
   { imageUrl: 'https://firebasestorage.googleapis.com/v0/b/subx-skins.firebasestorage.app/o/posts%2Fimg1%2Fx.jpg?alt=media' }))));
 await t('T1c reply in t-jokes accepted', assertSucceeds(either(db('r1'), 'r1', post('r1', 't-jokes'))));
 // 2. unlisted topic slugs are denied
-await t('T2 unlisted t-birding post denied', assertFails(either(db('u1'), 'u1', post('u1', 't-birding'))));
+await t('T2 unlisted t-unlisted-probe post denied', assertFails(either(db('u1'), 'u1', post('u1', 't-unlisted-probe'))));
 await t('T2b t-books profile is not a back door: unknown t-nope post denied', assertFails(either(db('u1'), 'u1', post('u1', 't-nope'))));
 await delSite('t-dogs');
 await t('T2c removing the t-dogs doc closes posting again (fail closed)', assertFails(either(db('u2'), 'u2', post('u2', 't-dogs'))));
@@ -72,8 +72,8 @@ if (BASE) {
 }
 // 5. clients can never read or write the allowlist (t- docs included)
 await t('T5 member cannot read a topic allowlist doc', assertFails(db('g5').doc('config/allowedSites/sites/t-books').get()));
-await t('T5b member cannot create a topic allowlist doc', assertFails(db('g5').doc('config/allowedSites/sites/t-birding').set({ siteId: 't-birding', allowed: true })));
-await t('T5c t-birding still denied after the write attempt', assertFails(either(db('g5'), 'g5', post('g5', 't-birding'))));
+await t('T5b member cannot create a topic allowlist doc', assertFails(db('g5').doc('config/allowedSites/sites/t-unlisted-probe').set({ siteId: 't-unlisted-probe', allowed: true })));
+await t('T5c t-unlisted-probe still denied after the write attempt', assertFails(either(db('g5'), 'g5', post('g5', 't-unlisted-probe'))));
 
 console.log(results.join('\n')); console.log(failN ? `\n${failN} FAILED` : '\nALL PASS');
 await env.cleanup(); process.exit(failN ? 1 : 0);
