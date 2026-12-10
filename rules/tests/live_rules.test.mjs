@@ -1,3 +1,5 @@
+// MEMBER-POST FIX (2026-12-10): section 6 posts with the EXACT payload the real factory.js client sends, a batch of
+// posts/{id} + rateLimits/{uid} {lastPostAt, day, dayCount} with set+merge and NO burstStart/burstCount (section 6 + negative control N1).
 // LIVE + TOPIC CHECK (2026-12-10): emulator proof for rules/firestore.rules.live = the rules live on subx-skins plus ONE
 // change, the t-<slug> shape check (topicIdOk) inside factorySite(). Nothing the live rules allow or deny may move except
 // t- ids. Run: npm run test:live. Local emulator, demo project id, no credentials. DRAFT: the file is not published.
@@ -18,15 +20,20 @@ const utcDay = () => { const d = new Date(); return TS.fromDate(new Date(Date.UT
 const post = (uid, site, extra = {}) => Object.assign({ siteId: site, parentId: null, authorUid: uid, authorName: 'Fan ' + uid,
   authorHandle: 'fan' + uid.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10), text: 'Hello room', likes: {}, likeCount: 0, replyCount: 0,
   nestSlug: '', createdAt: FV.serverTimestamp() }, extra);
-async function guardedPost(d, uid, data) {
+// The real client batch: post + rateLimits/{uid} with set+merge. Payload = what factory.js sends: { lastPostAt: serverTimestamp,
+// day: <UTC-midnight Timestamp>, dayCount: increment(1) | 1 }. No burstStart / burstCount, ever. `rl` overrides for the burst-field tests.
+const clientRl = (inc = true, rl = {}) => Object.assign({ lastPostAt: FV.serverTimestamp(), day: utcDay(), dayCount: inc ? FV.increment(1) : 1 }, rl);
+async function guardedPost(d, uid, data, rl = clientRl()) {
   const b = d.batch(); const ref = d.collection('posts').doc();
   b.set(ref, data);
-  b.set(d.collection('rateLimits').doc(uid), { lastPostAt: FV.serverTimestamp(), day: utcDay(), dayCount: 1,
-    burstStart: FV.serverTimestamp(), burstCount: 1 }, { merge: true });
+  b.set(d.collection('rateLimits').doc(uid), rl, { merge: true });
   await b.commit(); return ref;
 }
-// the shell sends either a post + rateLimits batch or a single add; accept whichever the rules allow
-const either = async (d, uid, data) => { try { await guardedPost(d, uid, data); } catch (e) { await d.collection('posts').add(data); } };
+// No fallback: the old either() retried with a bare posts add when the batch failed, which hid every rateLimits denial
+// (non-gpchat rooms accept a bare add). Posts now go through the real batch only, so a batch denial is a real failure.
+const either = (d, uid, data) => guardedPost(d, uid, data);
+const seedRl = (uid, data) => env.withSecurityRulesDisabled((c) => c.firestore().doc('rateLimits/' + uid).set(data));
+const ago = (sec) => TS.fromMillis(Date.now() - sec * 1000);
 const setSite = (sid, data) => env.withSecurityRulesDisabled((c) => c.firestore().doc('config/allowedSites/sites/' + sid).set(data));
 const delSite = (sid) => env.withSecurityRulesDisabled((c) => c.firestore().doc('config/allowedSites/sites/' + sid).delete());
 
@@ -86,6 +93,60 @@ await t('L4b a well-formed new topic id is accepted once its doc exists', assert
 // 5. clients can never touch the allowlist
 await t('L5 member cannot read a topic allowlist doc', assertFails(db('g5').doc('config/allowedSites/sites/t-books').get()));
 await t('L5b member cannot create a topic allowlist doc', assertFails(db('g5').doc('config/allowedSites/sites/t-probe').set({ siteId: 't-probe', allowed: true })));
+
+// 6. MEMBER-POST FIX: the exact real-client batch (no burst fields) must work; gap, daily cap and burst cap must still bite
+const BS = ago(120); // one fixed burstStart so a bump writes back the identical Timestamp
+const ADMIN = 'o774wL9hUVSi19EkDCgLqQomP8i2';
+await t('M1 first post, no rateLimits doc, t-books', assertSucceeds(guardedPost(db('mu1'), 'mu1', post('mu1', 't-books'), clientRl(false))));
+await t('M1b first post, no rateLimits doc, allowlisted room (faachat)', assertSucceeds(guardedPost(db('mu2'), 'mu2', post('mu2', 'faachat'), clientRl(false))));
+await t('M1c first post with increment(1) on a missing doc (as sent when the day is unknown)', assertSucceeds(guardedPost(db('mu3'), 'mu3', post('mu3', 't-pets'), clientRl(true))));
+await t('M1d first post on gpchat (the one guarded room: rateLimits bump is mandatory)', assertSucceeds(guardedPost(db('mu4'), 'mu4', post('mu4', 'gpchat'), clientRl(false))));
+await seedRl('mu5', { lastPostAt: ago(60), day: utcDay(), dayCount: 3 });
+await t('M2 second post 60s later passes (dayCount 3 -> 4, increment)', assertSucceeds(guardedPost(db('mu5'), 'mu5', post('mu5', 't-books'))));
+await t('M2b after M2 the stored dayCount is 4', (async () => { await env.withSecurityRulesDisabled(async (c) => { const x = (await c.firestore().doc('rateLimits/mu5').get()).data(); if (x.dayCount !== 4) throw new Error('dayCount ' + x.dayCount); }); })());
+await seedRl('mu6', { lastPostAt: ago(5), day: utcDay(), dayCount: 3 });
+await t('M3 post 5s after the last one denied (20s gap)', assertFails(guardedPost(db('mu6'), 'mu6', post('mu6', 't-books'))));
+await t('M3b the denied batch wrote no post (atomic)', (async () => { await env.withSecurityRulesDisabled(async (c) => { const q = await c.firestore().collection('posts').where('authorUid', '==', 'mu6').get(); if (q.size) throw new Error('post leaked'); }); })());
+await seedRl('mu7', { lastPostAt: ago(60), day: utcDay(), dayCount: 49 });
+await t('M4 50th post of the day passes', assertSucceeds(guardedPost(db('mu7'), 'mu7', post('mu7', 't-books'))));
+await seedRl('mu8', { lastPostAt: ago(60), day: utcDay(), dayCount: 50 });
+await t('M4b 51st post of the day denied', assertFails(guardedPost(db('mu8'), 'mu8', post('mu8', 't-books'))));
+await seedRl('mu8b', { lastPostAt: ago(60), day: TS.fromMillis(utcDay().toMillis() - 86400000), dayCount: 50 });
+await t('M4c a new UTC day restarts the count (yesterday 50, today 1)', assertSucceeds(guardedPost(db('mu8b'), 'mu8b', post('mu8b', 't-books'), clientRl(false))));
+await t('M4d dayCount cannot be reset on the same day (client sends 1 after 3)', (async () => { await seedRl('mu8c', { lastPostAt: ago(60), day: utcDay(), dayCount: 3 }); await assertFails(guardedPost(db('mu8c'), 'mu8c', post('mu8c', 't-books'), clientRl(false))); })());
+await t('M5 unverified user denied (real batch)', assertFails(guardedPost(db('mu9', false), 'mu9', post('mu9', 't-books'))));
+await t('M6 non-allowlisted site denied (real batch)', assertFails(guardedPost(db('mu10'), 'mu10', post('mu10', 'notaroom'))));
+await t('M6b t-unlisted-probe denied (real batch)', assertFails(guardedPost(db('mu11'), 'mu11', post('mu11', 't-unlisted-probe'))));
+await t('M7 admin post + rateLimits batch passes', assertSucceeds(guardedPost(db(ADMIN), ADMIN, post(ADMIN, 't-books'), clientRl(false))));
+await t('M7b admin plain post (no rateLimits write) passes', assertSucceeds(db(ADMIN).collection('posts').add(post(ADMIN, 'faachat'))));
+// burst fields: still honoured when a (future) client sends them
+await t('M8 first post sending valid burst fields passes (forward compatible)', assertSucceeds(guardedPost(db('mb1'), 'mb1', post('mb1', 't-books'), clientRl(false, { burstStart: FV.serverTimestamp(), burstCount: 1 }))));
+await seedRl('mb2', { lastPostAt: ago(60), day: utcDay(), dayCount: 2, burstStart: BS, burstCount: 2 });
+await t('M8b in-window post bumping burstCount 2 -> 3 (same burstStart) passes', assertSucceeds(guardedPost(db('mb2'), 'mb2', post('mb2', 't-books'), clientRl(true, { burstStart: BS, burstCount: 3 }))));
+await seedRl('mb3', { lastPostAt: ago(60), day: utcDay(), dayCount: 5, burstStart: BS, burstCount: 5 });
+await t('M8c burstCount 6 inside the window denied', assertFails(guardedPost(db('mb3'), 'mb3', post('mb3', 't-books'), clientRl(true, { burstStart: BS, burstCount: 6 }))));
+await seedRl('mb4', { lastPostAt: ago(60), day: utcDay(), dayCount: 5, burstStart: BS, burstCount: 5 });
+await t('M8d resetting burstCount to 1 inside the window denied (no bypass)', assertFails(guardedPost(db('mb4'), 'mb4', post('mb4', 't-books'), clientRl(true, { burstCount: 1 }))));
+await seedRl('mb5', { lastPostAt: ago(60), day: utcDay(), dayCount: 5, burstStart: BS, burstCount: 5 });
+await t('M8e deleting the burst fields inside the window denied (no bypass)', assertFails(guardedPost(db('mb5'), 'mb5', post('mb5', 't-books'), clientRl(true, { burstStart: FV.delete(), burstCount: FV.delete() }))));
+await seedRl('mb6', { lastPostAt: ago(60), day: utcDay(), dayCount: 5, burstStart: BS, burstCount: 5 });
+await t('M8f merge case: old doc already has burst fields, client leaves them untouched, passes', assertSucceeds(guardedPost(db('mb6'), 'mb6', post('mb6', 't-books'))));
+await seedRl('mb7', { lastPostAt: ago(60), day: utcDay(), dayCount: 5, burstStart: BS, burstCount: 5 });
+await t('M8g changing burstStart inside the window denied', assertFails(guardedPost(db('mb7'), 'mb7', post('mb7', 't-books'), clientRl(true, { burstStart: FV.serverTimestamp(), burstCount: 1 }))));
+await t('M9 unknown key on rateLimits still denied (rlKeysOk)', assertFails(guardedPost(db('mu12'), 'mu12', post('mu12', 't-books'), clientRl(false, { evil: 1 }))));
+await t('M9b lastPostAt not request.time denied', assertFails(guardedPost(db('mu13'), 'mu13', post('mu13', 't-books'), clientRl(false, { lastPostAt: ago(1) }))));
+
+// N. negative control: the same real-client first post against the rules with the fix switched off must FAIL (proves the
+// section-6 tests catch the bug). The fix is one line, `!burstTouched(before, after) ||`; here it is replaced by `false ||`.
+const FIX_LINE = '!burstTouched(before, after) ||';
+const OLD_RULES = RULES.replace(FIX_LINE, 'false ||');
+await t('N0 negative control built (fix line found and switched off)', OLD_RULES !== RULES && RULES.split(FIX_LINE).length === 2 ? Promise.resolve() : Promise.reject(new Error('fix line not found exactly once')));
+const envOld = await initializeTestEnvironment({ projectId: 'demo-subx-live-neg', firestore: { rules: OLD_RULES, host: HOST, port: Number(PORT) } });
+await envOld.withSecurityRulesDisabled((c) => c.firestore().doc('config/allowedSites/sites/t-books').set({ siteId: 't-books', allowed: true }));
+const dbOld = (uid) => envOld.authenticatedContext(uid, { email_verified: true, email: uid + '@x.com' }).firestore();
+await t('N1 NEGATIVE CONTROL: real-client first post FAILS on the rules without the fix (the live bug)', assertFails(guardedPost(dbOld('nc1'), 'nc1', post('nc1', 't-books'), clientRl(false))));
+await t('N1b negative control sanity: the same rules still accept a post that sends burst fields', assertSucceeds(guardedPost(dbOld('nc2'), 'nc2', post('nc2', 't-books'), clientRl(false, { burstStart: FV.serverTimestamp(), burstCount: 1 }))));
+await envOld.cleanup();
 
 console.log(results.join('\n')); console.log(failN ? `\n${failN} FAILED` : '\nALL PASS');
 await env.cleanup(); process.exit(failN ? 1 : 0);

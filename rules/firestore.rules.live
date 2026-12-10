@@ -579,7 +579,21 @@ service cloud.firestore {
                   : after.hideDayCount == 1)
           ));
       }
+      // MEMBER-POST FIX (2026-12-10): no factory.js client has ever written burstStart/burstCount; it sends
+      // { lastPostAt, day, dayCount } with set+merge. Requiring the burst fields made every member post batch
+      // fail. Now: a write that does not touch the burst fields (absent from the client write, or the merge left
+      // them unchanged) skips the 5-per-10-minute check. Any write that DOES touch them (set, change or delete)
+      // is held to the original rules below, so burst state can never be reset or forged to get around the cap.
+      // Still enforced for every post: lastPostAt == request.time, 20s gap, 50/day, rlKeysOk.
+      // The 5-per-10-minute cap only applies to clients that send burst fields until the app sends them
+      // and this skip is removed again.
+      function burstTouched(before, after) {
+        return after.diff(before).affectedKeys().hasAny(['burstStart', 'burstCount']);
+      }
       function burstOk(before, after) {
+        return !burstTouched(before, after) || burstChecked(before, after);
+      }
+      function burstChecked(before, after) {
         return (before.keys().hasAll(['burstStart', 'burstCount'])
                 && request.time < before.burstStart + duration.value(10, 'm'))
           ? (after.burstStart == before.burstStart
