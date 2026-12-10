@@ -924,7 +924,11 @@ SEED = _ilu.module_from_spec(_sp); _sp.loader.exec_module(SEED)
 _td = SEED.build_topic_docs()
 ok([d['siteId'] for d in _td] == ['t-' + x for x in OPEN_SLUGS] and all(d['allowed'] is True and d['source'] == 'topics.openSlugs' and d['canonical'] == d['siteId'] for d in _td),
    'seed --topics: one t-<slug> allowlist doc per openSlugs entry, derived, allowed true')
-ok(len(SEED.build_docs()) == 26, 'seed default plan is unchanged (26 room and alias docs, no t- docs)')
+_rooms_ids = [r.get('siteId') for r in json.load(open(os.path.join(ROOT, 'rooms.json'), encoding='utf-8'))['rooms']]
+_default = SEED.build_docs()
+ok(len(_rooms_ids) == len(set(_rooms_ids)) and len(_default) == len(_rooms_ids) + len(SEED.ALIASES)
+   and set(_rooms_ids) <= {d['siteId'] for d in _default} and not any(d['siteId'].startswith('t-') for d in _default),
+   'seed default plan is derived from the data: every rooms.json siteId (%d) plus the %d aliases, no t- docs' % (len(_rooms_ids), len(SEED.ALIASES)))
 _seed_src = read(os.path.join(ROOT, 'tools', 'seed_allowed_sites.py'))
 ok('.delete(' not in _seed_src and 'def apply_topics' in _seed_src, 'seed --topics is add-only (no delete call anywhere in the tool)')
 ok(SEED.diff_docs(_td, {d['siteId']: dict(d) for d in _td}) == [], 'seed --topics is idempotent: a second run writes nothing')
@@ -1029,6 +1033,18 @@ _o = json.loads(_r.stdout or '{}')
 ok(_o.get('name') == ['board-games'] and _o.get('slug') == ['cute-animals'] and _o.get('tag') == ['jokes'] and 'board-games' in _o.get('kw', []) and _o.get('none') == [],
    'search: topic rooms match by name, slug, tagline and keywords (%s)' % _r.stdout.strip())
 ok("(r.keywords || []).join('\\n')" in _js and "var url = topic ? r.url : safeUrl(" in _js, 'search: hub.js matches keywords and links topic hits to /t/<slug>/')
+# Quinn P2: "topic" / "topics" return every topic room (and no domain room unless its own text says topic)
+_rb = re.search(r'function roomBlob\(r\) \{(.*?)\n    \}', _js, re.S).group(0)
+_doms = json.load(open(os.path.join(ROOT, 'hub', 'src', 'rooms.json'), encoding='utf-8'))['rooms']
+_ns = "const searchRooms = %s;\n%s\nconst q = s => { s = s.toLowerCase(); return searchRooms.filter(r => roomBlob(r).indexOf(s) !== -1).map(r => r.room); };\n" \
+      "console.log(JSON.stringify({topic: q('topic'), topics: q('Topics'), books: q('books')}));" % (json.dumps(_doms + _ts), _rb)
+_r = subprocess.run(['node', '-e', _ns], capture_output=True, text=True)
+_o = json.loads(_r.stdout or '{}')
+_topic_ids = {x['room'] for x in _ts}
+_dom_ids = {d.get('room') for d in _doms}
+ok(set(_o.get('topic', [])) & _topic_ids == _topic_ids and set(_o.get('topics', [])) & _topic_ids == _topic_ids
+   and not ((set(_o.get('topic', [])) | set(_o.get('topics', []))) & _dom_ids - {d.get('room') for d in _doms if 'topic' in json.dumps(d).lower()}),
+   'search: "topic" and "topics" return all %d open topic rooms (Quinn P2) %s' % (len(_topic_ids), (_r.stdout.strip() or _r.stderr.strip())[:200]))
 
 # Minerva PR119 visual review blockers (each a regression test)
 _src_css = read(os.path.join(ROOT, 'hub', 'src', 'templates', 'hub.css'))

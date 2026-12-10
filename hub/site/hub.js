@@ -1099,8 +1099,9 @@ function filterSuggestedRail(hideRooms) {
       }
     }
     function roomBlob(r) {
+      // Quinn P2: "topic" and "topics" list every topic room (a type word added to topic entries only)
       return ((r.name || '') + '\n' + (r.room || '') + '\n' + (r.domain || '') + '\n' + (r.tagline || '') + '\n' +
-        (r.keywords || []).join('\n')).toLowerCase();
+        (r.keywords || []).join('\n') + (r.type === 'topic' ? '\ntopic topics' : '')).toLowerCase();
     }
     function clearActive() {
       activeIdx = -1;
