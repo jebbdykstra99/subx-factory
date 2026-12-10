@@ -137,12 +137,19 @@ ok(not [c for c in new_copy if re.search(r'[\u2010-\u2015]', c)], 'new copy: no 
 
 # footer Topics label follows topic status
 r = BR.Renderer(os.path.join(ROOT, 'hub', 'src'), os.path.join(ROOT, 'brand', 'brand.json'), tempfile.mkdtemp())
-ok(r.ctx['topicsNav']['soon'] == ' (soon)', 'footer: no active topic today, label keeps "(soon)"')
+ok(r.ctx['topicsNav']['soon'] == '', 'footer: ten open topic rooms (topics.openSlugs), label drops "(soon)"')
+with tempfile.TemporaryDirectory() as t0:
+    src0 = os.path.join(t0, 'src'); shutil.copytree(os.path.join(ROOT, 'hub', 'src'), src0)
+    cfg0 = json.load(open(os.path.join(src0, 'config.json')))
+    cfg0['topics']['openSlugs'] = []; json.dump(cfg0, open(os.path.join(src0, 'config.json'), 'w'))
+    r0 = BR.Renderer(src0, os.path.join(ROOT, 'brand', 'brand.json'), os.path.join(t0, 'out'))
+    ok(r0.ctx['topicsNav']['soon'] == ' (soon)', 'footer: no open and no active topic keeps "(soon)"')
 ok('>Topics (soon)</a>' not in idx and 'Topics (soon)' not in idx, 'index.html: Topics (soon) is off newcomer hub chrome')
 with tempfile.TemporaryDirectory() as t:
     src = os.path.join(t, 'src'); shutil.copytree(os.path.join(ROOT, 'hub', 'src'), src)
     cfg = json.load(open(os.path.join(src, 'config.json')))
     seed = json.load(open(os.path.join(ROOT, cfg['topics']['seed'])))
+    cfg['topics']['openSlugs'] = []
     first = next(x for x in seed['topics'] if x['status'] == 'hidden')
     first['status'] = 'active'
     sp = os.path.join(t, 'seed.json'); json.dump(seed, open(sp, 'w'))

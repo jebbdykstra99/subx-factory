@@ -13,7 +13,9 @@
     "test:storage:baseline": "cp ../storage.rules.BASELINE_box_subx-og storage.rules && cp ../firestore.rules.proposed firestore.rules && firebase emulators:exec --only firestore,storage --project demo-subx-storage 'MODE=baseline RULES=storage.rules node storage.test.mjs'",
     "test:hub": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-hub 'DM=off RULES=firestore.rules node hub-signin.test.mjs'",
     "test:hub:dm-on": "cp ../firestore.rules.hub-signin.proposed.dm-on firestore.rules && firebase emulators:exec --only firestore --project demo-subx-hub 'DM=on RULES=firestore.rules node hub-signin.test.mjs'",
-    "test:hub:main": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-guard 'RULES=firestore.rules node test.mjs'"
+    "test:hub:main": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-guard 'RULES=firestore.rules node test.mjs'",
+    "test:topics": "cp ../firestore.rules.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'RULES=firestore.rules node topic_rooms.test.mjs'",
+    "test:topics:baseline": "cp ../firestore.rules.BASELINE_box_subx-og firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'VARIANT=baseline RULES=firestore.rules node topic_rooms.test.mjs'"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",

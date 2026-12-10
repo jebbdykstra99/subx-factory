@@ -3,9 +3,10 @@
    Type is the system sans stack (--ui / --display). No bundled font files. */
 /* No posts on the hub: hide every post entry point the room shell carries. Sign in stays available:
    hub accounts are the same SubX accounts the rooms use (site.json accountsOpen true). */
-#page-thoughts > .thoughts-tabs:not(.hub-tabs),
-#thoughts-compose-wrap, #thoughts-feed,
-.sidebar-post-wrap, #sidebar-post-btn,
+/* Topic rooms (body.topic-room, /t/<slug>/) are real rooms: they keep the shell feed, compose and Post button. */
+body:not(.topic-room) #page-thoughts > .thoughts-tabs:not(.hub-tabs),
+body:not(.topic-room) #thoughts-compose-wrap, body:not(.topic-room) #thoughts-feed,
+body:not(.topic-room) .sidebar-post-wrap, body:not(.topic-room) #sidebar-post-btn,
 .stories-tray, #stories-tray { display: none !important; }
 .hub-join[hidden], .acc-closed .hub-join { display: none !important; }
 /* W3: the profile Sign in button opens nothing while accounts are closed (site.json accountsOpen false = html.acc-closed) */
@@ -15,6 +16,7 @@
 .sidebar-auth-btn[hidden] { display: none !important; }
 .sidebar-search-btn[hidden] { display: none !important; }
 .sidebar-auth:not(:has(.sidebar-auth-user)) { display: none; }
+body.topic-room .sidebar-auth:not(:has(.sidebar-auth-user)) { display: block; }
 
 /* Empty nests are a second noun. Hide the shell's empty Nests + block; real nest links still show. */
 .nav-nests:not(:has(.nav-nest-child)) { display: none !important; }
@@ -423,6 +425,10 @@ body.partner-room-home .right-panel-body .news-item { background: transparent; }
    Icon and field text are #0F1419 on the field fill in light and
    #EFF3F4 on #000000 in dark. Placeholder and muted copy use
    --text-muted. Focus rings use --text-muted, not the hub accent. */
+/* Search rooms field on the hero (option 2). Icon and field text are
+   #0F1419 on #FFFFFF in light and #EFF3F4 on #000000 in dark.
+   Placeholder and muted copy use --text-muted. Focus rings use
+   --text-muted, not the hub accent. */
 body.hub-home .hub-search-sr {
   position: absolute;
   width: 1px;
@@ -1134,3 +1140,128 @@ html[data-theme="dark"] .hub-status-live {
    dialog BEHIND the Profile page and nothing appeared to happen. Lift it above every overlay.
    Specificity (html body) beats the shell's late-injected .name-prompt rule. */
 html body .name-prompt { z-index: 3800; }
+
+/* Topic room header (room mode of the hub page). The shell feed, compose and Show more run unmodified below it. */
+.topic-room-top { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.topic-room-crumb { margin: 0 0 6px; font-size: 14px; color: var(--text-muted); }
+.topic-room-name { margin: 0; font-size: 26px; line-height: 1.25; font-weight: 800; color: var(--text-strong); }
+.topic-room-desc { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: var(--text-strong); }
+.topic-room-where { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+.topic-room-note { margin: 10px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; line-height: 1.45; color: var(--text-muted); }
+@media (max-width: 1100px) { .topic-room-top { padding-left: 3.8rem; } }
+
+.topic-room-advice { margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: var(--text-strong); }
+.topic-room-legend { padding: 8px 16px 24px; border-top: 1px solid var(--border); font-size: 14px; line-height: 1.45; }
+
+/* ── Popular rooms (2026-12-09, Minerva final/SPEC.md + mock/css/rooms-balance.css): balanced domain and topic
+   tracks, phone chip row, letter-tile icons, Topic rooms nav item. Light is the default; dark uses the same tokens.
+   Focus uses --accent-ink (4.6:1), not --focus (3.0:1 on white). */
+.rb { padding: 14px 16px 6px; border-bottom: 1px solid var(--border); }
+.rb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.rb-title { font-size: 20px; font-weight: 800; line-height: 24px; margin: 0; color: var(--text-strong); }
+.rb-note { font-size: 13px; line-height: 18px; color: var(--text-muted); margin: 2px 0 0; }
+.rb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.rb-track { min-width: 0; }
+.rb-track-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 6px; border-bottom: 2px solid var(--text-strong); margin-bottom: 2px; }
+.rb-track-title { font-size: 15px; line-height: 20px; font-weight: 800; margin: 0; color: var(--text-strong); }
+.rb-all { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--accent-ink); text-decoration: none; min-height: 24px; display: inline-flex; align-items: center; }
+.rb-all:hover { text-decoration: underline; }
+.rb-list { list-style: none; margin: 0; padding: 0; display: block; }
+.rb-card { border-bottom: 1px solid var(--border); }
+.rb-link { display: flex; gap: 10px; align-items: center; padding: 9px 2px; text-decoration: none; color: inherit; min-height: 52px; border-radius: 8px; }
+.rb-link:hover { background: var(--hover-surface); }
+.rb-link:focus-visible, .rb-all:focus-visible, .rb-chip:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; }
+.rb-icon { flex: 0 0 36px; width: 36px; height: 36px; display: grid; place-items: center; font-weight: 800; font-size: 15px; letter-spacing: -.02em; }
+.rb-icon--domain { background: #0f1419; color: #fff; border-radius: 9px; }
+.rb-icon--topic { background: #e8f4fd; color: #0b5a94; border: 1px solid #3b8bc9; border-radius: 50%; }
+.rb-rank { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rb-text { min-width: 0; display: block; }
+.rb-name { display: block; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--text-strong); overflow-wrap: anywhere; }
+.rb-tag { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; line-height: 19px; color: var(--text-muted); }
+.rb-meta { display: block; font-size: 13px; line-height: 17px; color: var(--text-muted); }
+.rb-foot { margin: 8px 0 10px; font-size: 13px; line-height: 18px; color: var(--text-muted); }
+.rb-foot a { color: var(--accent-ink); }
+/* Phone: one horizontally scrollable row per track */
+@media (max-width: 700px) {
+  .rb { padding: 14px 0 8px 16px; }
+  .rb-head { padding-right: 16px; }
+  .rb-grid { grid-template-columns: 1fr; gap: 18px; }
+  .rb-track-head { padding-right: 16px; border-bottom: 0; margin-bottom: 4px; }
+  .rb-list { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 16px 10px 0; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .rb-card { flex: 0 0 168px; scroll-snap-align: start; border: 1px solid var(--border-strong); border-radius: 14px; }
+  .rb-link { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; min-height: 148px; }
+  .rb-tag { -webkit-line-clamp: 3; }
+  .rb-foot { padding-right: 16px; }
+}
+/* Nav */
+.nav-social-link .nav-new { margin-left: 6px; font-size: 12px; line-height: 16px; font-weight: 700; color: #0b5a94; background: #e8f4fd; border-radius: 8px; padding: 0 6px; }
+/* Right rail type tag */
+.news-item-tag.is-topic { color: #0b5a94; }
+.news-item-tag.is-domain { color: var(--text-muted); }
+/* Explore */
+.xp { padding: 0 16px 24px; }
+.xp-tabs { display: flex; border-bottom: 1px solid var(--border); margin: 0 -16px 8px; }
+.xp-tab { flex: 1; text-align: center; padding: 14px 8px; min-height: 48px; font-size: 15px; font-weight: 700; color: var(--text-muted); background: none; border: 0; border-bottom: 4px solid transparent; }
+.xp-tab[aria-selected="true"] { color: var(--text-strong); border-bottom-color: var(--accent); }
+.xp-sub { font-size: 14px; line-height: 19px; color: var(--text-muted); margin: 8px 0 4px; }
+.xp h2 { font-size: 20px; line-height: 24px; margin: 14px 0 0; }
+/* Phone only: topic chips under the search field so a topic room is visible in the first screen */
+.rb-chips { display: none; }
+@media (max-width: 700px) {
+  .rb-chips { display: block; margin: 10px 0 2px; }
+  .rb-chips-label { display: block; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--text-muted); letter-spacing: .04em; text-transform: uppercase; padding: 0 16px 4px; }
+  .rb-chips-row { list-style: none; margin: 0; padding: 0 16px 4px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .rb-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #3b8bc9; background: #e8f4fd; color: #0b5a94; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .rb-chip--all { background: transparent; border-color: var(--border-strong); color: var(--text-strong); }
+}
+html[data-theme="dark"] .rb-icon--topic, html[data-theme="dark"] .rb-chip:not(.rb-chip--all) { background: #0d2a3f; color: #9fd4f6; border-color: #3c8fcb; }
+html[data-theme="dark"] .rb-icon--domain { background: #eff3f4; color: #0f1419; }
+html[data-theme="dark"] .nav-social-link .nav-new, html[data-theme="dark"] .news-item-tag.is-topic { color: #9fd4f6; }
+/* Explore keeps list rows on every width; clear the phone hamburger */
+@media (max-width: 700px) {
+  .xp { padding-top: 52px; }
+  .rb-list--rows { display: block; overflow: visible; padding: 0; }
+  .rb-list--rows .rb-card { flex: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+  .rb-list--rows .rb-link { flex-direction: row; align-items: center; min-height: 56px; padding: 9px 2px; }
+}
+/* Popular rooms and chips leave with the hero when the home shows the Rooms tab (#rooms). */
+body.hub-home:has(#hub-rooms:not([hidden])) .rb,
+body.hub-home:has(#hub-rooms:not([hidden])) .rb-chips { display: none !important; }
+/* Directory pages (/t/, rooms.html) reuse the ranked rows inside the legal column. */
+.legal-doc .rb-list--rows { margin: 8px 0 16px; padding: 0; }
+.legal-doc .rb-list--rows .rb-link { color: inherit; text-decoration: none; }
+/* Hero name never breaks mid word (was "buffettc / hat" at 1200px): shrink, do not wrap. */
+body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name { overflow-wrap: normal; word-break: normal; hyphens: none; }
+/* Long names only (data-long, set by hub.js for 10+ characters): fit the card width; every other name keeps its size. */
+body.hub-home .hub-hero .hub-feat { container-type: inline-size; }
+@media (min-width: 701px) { body.hub-home .hub-hero h1.hub-hero-name.hub-hero-name[data-long] { font-size: min(72px, 16.5cqi); } }
+/* 1000 to 1239px: the 230px Also featured column squeezed the hero card (on main too). Stack Also featured under the card. */
+@media (min-width: 1000px) and (max-width: 1239px) {
+  body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hero-split.hero-split { grid-template-columns: minmax(0, 1fr); }
+  body.hub-home[data-home-design="hero-room"][data-hero-layout="also-featured"] .hub-hero .hub-also.hub-also { grid-column: 1; grid-row: auto; margin-top: 16px; }
+}
+/* Room header photo (topics.roomImages): 16:9 crop, rounded like x.com media, visible credit under it */
+.topic-room-photo { margin: 0 0 12px; }
+/* Per-image focal points from topics.heroImages (CSS variables, no per-slug rule): focal = phone 16:9 crop,
+   focalDesktop (optional) = desktop 3:1 strip; each falls back to the other, then to 50% 50%. */
+.topic-room-photo img { object-position: var(--room-focal, var(--room-focal-desktop, 50% 50%)); }
+@media (min-width: 701px) { .topic-room-photo img { object-position: var(--room-focal-desktop, var(--room-focal, 50% 50%)); } }
+.topic-room-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; max-height: 232px; object-fit: cover; border-radius: 16px; background: var(--border); }
+@media (max-width: 700px) { .topic-room-photo img { aspect-ratio: 16 / 9; max-height: none; } }
+html[data-theme="dark"] .topic-room-photo img { border: 1px solid rgba(255, 255, 255, 0.16); }
+/* Phone: cat + wordmark row in the topic header (the sidebar logo is off canvas under 901px) */
+.topic-room-brand { display: none; }
+@media (max-width: 900px) {
+  .topic-room-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 4px; color: var(--text-strong); text-decoration: none; font-weight: 800; font-size: 20px; }
+  .topic-room-brand .hub-page-cat { width: 28px; height: 28px; }
+}
+/* Nits: one-line track heads, sticky bar never covers the section head, no photo button where uploads are off */
+.rb-track-title, .rb-all { white-space: nowrap; }
+.rb { scroll-margin-top: 64px; }
+body.topic-room[data-uploads="off"] #compose-btn-image { display: none !important; }
+/* New cards, chips and credit links: the spec's 3px ring wins over the global 2px rule */
+:root .rb-link:focus-visible, :root .rb-all:focus-visible, :root .rb-chip:focus-visible, :root .topic-room-credit a:focus-visible, :root .topic-room-brand:focus-visible { outline: 3px solid var(--accent-ink) !important; outline-offset: 2px; }
+.topic-room-credit { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.topic-room-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; line-height: 24px; }
+.topic-room-credit a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
+.topic-room-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-strong); }

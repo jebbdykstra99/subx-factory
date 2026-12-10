@@ -254,11 +254,32 @@
   // src only when photo N becomes active, so a visitor who never sees a photo never downloads it.
   function hxMount(opts) {
     var v = hxValidate(opts.cfg);
-    if (v.refused.length && window.console) console.warn('heroImages: refused', v.refused);
+    var pendingIdx = {};
+    if (opts.cfg && Array.isArray(opts.cfg.items)) {
+      opts.cfg.items.forEach(function (it, n) {
+        if (!it || typeof it !== 'object') return;
+        if (it.pending === true) { pendingIdx[n] = true; return; }
+        for (var k = 0; k < HX_REQ.length; k++) {
+          if (typeof it[HX_REQ[k]] !== 'string' || !it[HX_REQ[k]].trim()) { pendingIdx[n] = true; return; }
+        }
+      });
+    }
+    if (v.refused.length && window.console) {
+      var loud = v.refused.filter(function (r) { return !pendingIdx[r.index]; });
+      if (loud.length) console.warn('heroImages: refused', loud);
+    }
     var items = v.items;
-    if (!items.length || !opts.host) return null;
+    if (!items.length || !(opts.figure || opts.host)) return null;
     var multi = items.length > 1;
-    var fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    var fig;
+    if (opts.figure) {
+      fig = hxEl(opts.figure, 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+      fig.classList.remove('hx-reserve');
+      fig.removeAttribute('aria-hidden');
+      while (fig.firstChild) fig.removeChild(fig.firstChild);
+    } else {
+      fig = hxEl(document.createElement('figure'), 'hx ' + (opts.cls || ''), { role: 'group', 'aria-roledescription': 'carousel', 'aria-label': opts.label || 'Photos' });
+    }
     var frame = hxEl(document.createElement('div'), 'hx-frame', {});
     var slides = items.map(function (it, n) {
       var s = hxEl(document.createElement('div'), 'hx-slide' + (n === 0 ? ' is-active' : ''), { role: 'group', 'aria-roledescription': 'slide', 'aria-label': (n + 1) + ' of ' + items.length });
@@ -333,7 +354,7 @@
     fig.addEventListener('focusout', function (e) { if (!fig.contains(e.relatedTarget)) { hover = false; tick(); } });
     document.addEventListener('visibilitychange', tick);
     if (reduce.addEventListener) reduce.addEventListener('change', syncReduce);
-    opts.host.insertBefore(fig, opts.before || null);
+    if (!opts.figure) opts.host.insertBefore(fig, opts.before || null);
     show(0);
     syncReduce();
     fig.hxShow = function (n) { show(n, true); };
@@ -506,14 +527,53 @@ function filterSuggestedRail(hideRooms) {
       if (drop) el.parentNode.removeChild(el);
     }
   }
+  // Suggested rooms rail (2026-12-09, Minerva final/SPEC.md 2): domain and topic rooms interleaved, 12 items, each tagged
+  // "Domain room" or "Topic room". RAIL_MIX is rendered at build time ({"domain":[{"name":"gpchat","tagline":"Nothing but Grand Prix.","url":"https://gpchat.com/","meta":"gpchat.com"},{"name":"gaichat","tagline":"Tools, not oracles.","url":"https://gaichat.com/","meta":"gaichat.com"},{"name":"cobrachat","tagline":"Hoods up.","url":"https://cobrachat.com/","meta":"cobrachat.com"},{"name":"buffettchat","tagline":"The Oracle still talks.","url":"https://buffettchat.com/","meta":"buffettchat.com"},{"name":"415chat","tagline":"San Francisco, talking.","url":"https://415chat.com/","meta":"415chat.com"},{"name":"popechat","tagline":"Pray. Sing. Meditate.","url":"https://popechat.com/","meta":"popechat.com"},{"name":"recruitchat","tagline":"The room, not the funnel.","url":"https://recruitchat.com/","meta":"recruitchat.com"},{"name":"808chat","tagline":"All things Hawaii. Local, not brochure.","url":"https://808chat.com/","meta":"808chat.com"},{"name":"samochat","tagline":"Santa Monica, talking.","url":"https://samochat.com/","meta":"samochat.com"},{"name":"bartchat","tagline":"Nothing but BART.","url":"https://bartchat.com/","meta":"bartchat.com"}],"topic":[{"name":"Books","tagline":"What you are reading, and what to read next.","url":"/t/books/","meta":"subx.it/t/books"},{"name":"Pets","tagline":"Dogs, cats, and other home pets: daily care, training, gear, and stories.","url":"/t/pets/","meta":"subx.it/t/pets"},{"name":"Jokes","tagline":"Clean jokes and puns, rated by groans.","url":"/t/jokes/","meta":"subx.it/t/jokes"},{"name":"Cute Animals","tagline":"Animals being adorable. Original posts only.","url":"/t/cute-animals/","meta":"subx.it/t/cute-animals"},{"name":"Photography","tagline":"Cameras, technique and feedback on your photos.","url":"/t/photography/","meta":"subx.it/t/photography"},{"name":"Gardening","tagline":"Soil, seasons and everything that grows.","url":"/t/gardening/","meta":"subx.it/t/gardening"},{"name":"Dogs","tagline":"Dog photos, training wins and everyday questions.","url":"/t/dogs/","meta":"subx.it/t/dogs"},{"name":"Camping","tagline":"Sites, gear, camp cooking and nights out.","url":"/t/camping/","meta":"subx.it/t/camping"},{"name":"Startups","tagline":"Building a company from zero.","url":"/t/startups/","meta":"subx.it/t/startups"},{"name":"Board Games","tagline":"Game nights, rules questions and what to play next.","url":"/t/board-games/","meta":"subx.it/t/board-games"}]}: both lists in score order). The hero
+  // and Also featured rooms are dropped first. Fewer than 6 left = leave the shell's rail as it is (never empty).
+  var RAIL_MIX = {"domain":[{"name":"gpchat","tagline":"Nothing but Grand Prix.","url":"https://gpchat.com/","meta":"gpchat.com"},{"name":"gaichat","tagline":"Tools, not oracles.","url":"https://gaichat.com/","meta":"gaichat.com"},{"name":"cobrachat","tagline":"Hoods up.","url":"https://cobrachat.com/","meta":"cobrachat.com"},{"name":"buffettchat","tagline":"The Oracle still talks.","url":"https://buffettchat.com/","meta":"buffettchat.com"},{"name":"415chat","tagline":"San Francisco, talking.","url":"https://415chat.com/","meta":"415chat.com"},{"name":"popechat","tagline":"Pray. Sing. Meditate.","url":"https://popechat.com/","meta":"popechat.com"},{"name":"recruitchat","tagline":"The room, not the funnel.","url":"https://recruitchat.com/","meta":"recruitchat.com"},{"name":"808chat","tagline":"All things Hawaii. Local, not brochure.","url":"https://808chat.com/","meta":"808chat.com"},{"name":"samochat","tagline":"Santa Monica, talking.","url":"https://samochat.com/","meta":"samochat.com"},{"name":"bartchat","tagline":"Nothing but BART.","url":"https://bartchat.com/","meta":"bartchat.com"}],"topic":[{"name":"Books","tagline":"What you are reading, and what to read next.","url":"/t/books/","meta":"subx.it/t/books"},{"name":"Pets","tagline":"Dogs, cats, and other home pets: daily care, training, gear, and stories.","url":"/t/pets/","meta":"subx.it/t/pets"},{"name":"Jokes","tagline":"Clean jokes and puns, rated by groans.","url":"/t/jokes/","meta":"subx.it/t/jokes"},{"name":"Cute Animals","tagline":"Animals being adorable. Original posts only.","url":"/t/cute-animals/","meta":"subx.it/t/cute-animals"},{"name":"Photography","tagline":"Cameras, technique and feedback on your photos.","url":"/t/photography/","meta":"subx.it/t/photography"},{"name":"Gardening","tagline":"Soil, seasons and everything that grows.","url":"/t/gardening/","meta":"subx.it/t/gardening"},{"name":"Dogs","tagline":"Dog photos, training wins and everyday questions.","url":"/t/dogs/","meta":"subx.it/t/dogs"},{"name":"Camping","tagline":"Sites, gear, camp cooking and nights out.","url":"/t/camping/","meta":"subx.it/t/camping"},{"name":"Startups","tagline":"Building a company from zero.","url":"/t/startups/","meta":"subx.it/t/startups"},{"name":"Board Games","tagline":"Game nights, rules questions and what to play next.","url":"/t/board-games/","meta":"subx.it/t/board-games"}]};
+  var RAIL_MAX = 12, RAIL_MIN = 6;
+  function railMixItems(hideRooms) {
+    var hide = {}, i, key, r;
+    for (i = 0; i < (hideRooms || []).length; i++) {
+      r = hideName(hideRooms[i]);
+      for (key in r) if (Object.prototype.hasOwnProperty.call(r, key)) hide[key] = 1;
+    }
+    function keep(x) { return !hide[String(x.name).toLowerCase()] && !hide[String(x.meta).toLowerCase()]; }
+    var dom = (RAIL_MIX.domain || []).filter(keep), tps = (RAIL_MIX.topic || []).filter(keep), out = [];
+    for (i = 0; out.length < RAIL_MAX && (i < dom.length || i < tps.length); i++) {
+      if (i < dom.length) out.push({ kind: 'domain', r: dom[i] });
+      if (out.length < RAIL_MAX && i < tps.length) out.push({ kind: 'topic', r: tps[i] });
+    }
+    return out;
+  }
+  function railMixHtml(items) {
+    return items.map(function (it) {
+      var topic = it.kind === 'topic', url = topic ? String(it.r.url) : safeUrl(it.r.url);
+      if (!url || (topic && url.indexOf('/t/') !== 0)) return '';
+      return '<a class="news-item" data-rail-mix="' + it.kind + '" href="' + esc(url) + '"' +
+        (topic ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' +
+        '<div class="news-item-tag ' + (topic ? 'is-topic' : 'is-domain') + '">' + (topic ? 'Topic room' : 'Domain room') + '</div>' +
+        '<div class="news-item-headline">' + esc(it.r.name) + '</div>' +
+        (it.r.tagline ? '<div class="news-item-snippet">' + esc(it.r.tagline) + '</div>' : '') +
+        '<div class="news-item-meta">' + esc(it.r.meta) + '</div></a>';
+    }).join('');
+  }
+  function paintRailMix(hideRooms) {
+    var rail = document.getElementById('news-feed');
+    if (!rail) return;
+    if (rail.querySelector('.news-item[data-rail-mix]') && !rail.querySelector('.news-item:not([data-rail-mix])')) return;
+    var items = railMixItems(hideRooms), html = railMixHtml(items);
+    if (items.length >= RAIL_MIN && html && rail.querySelector('.news-item')) rail.innerHTML = html;
+    else filterSuggestedRail(hideRooms);
+  }
   function watchSuggestedRail(hideRooms) {
     var rail = document.getElementById('news-feed');
     if (!rail) return;
-    filterSuggestedRail(hideRooms);
+    paintRailMix(hideRooms);
     if (rail._hubAlsoObs) rail._hubAlsoObs.disconnect();
     var obs = new MutationObserver(function () {
       obs.disconnect();
-      filterSuggestedRail(hideRooms);
+      paintRailMix(hideRooms);
       obs.observe(rail, { childList: true, subtree: true });
     });
     obs.observe(rail, { childList: true, subtree: true });
@@ -627,10 +687,17 @@ function filterSuggestedRail(hideRooms) {
     var alsoRooms = paintAlsoFeatured(list, heroId, design);
     var hideFromRail = [];
     if (hero && design === 'hero-room') hideFromRail.push(hero);
+    // long featured names (10+ characters, e.g. buffettchat) scale to the card in hub.css; every other name keeps its size
+    Array.prototype.forEach.call(document.querySelectorAll('.hub-hero h1.hub-hero-name'), function (el) {
+      if ((el.textContent || '').trim().length >= 10) el.setAttribute('data-long', ''); else el.removeAttribute('data-long');
+    });
     hideFromRail = hideFromRail.concat(alsoRooms || []);
     watchSuggestedRail(hideFromRail);
     placePartners(design, feed ? feed.querySelectorAll('.hub-card') : []);
   }
+  // Topic rooms: the same interleaved domain + topic rail as the hub (never the shell's list with held rooms), minus this room
+  var topicSlug = document.body && document.body.classList.contains('topic-room') ? document.body.getAttribute('data-topic') : null;
+  if (topicSlug && !feed) watchSuggestedRail([{ domain: 'subx.it/t/' + topicSlug }]);
   if (feed) {
     Promise.all([getJSON('/highlights.json?v=d9dc228224'), getJSON('/rooms.json?v=1d6fc16e69')]).then(function (pair) {
       paintHome(pair[0], (pair[1] && pair[1].rooms) || []);
@@ -965,6 +1032,11 @@ function filterSuggestedRail(hideRooms) {
     if (!pop && !sheet && !railInput) return;
 
     var searchRooms = [];
+    // Open topic rooms (Quinn D1): rendered at build time ([{"type":"topic","name":"Books","room":"books","tagline":"What you are reading, and what to read next.","keywords":["reading","novels","book club","fiction","nonfiction","authors"],"url":"/t/books/","meta":"subx.it/t/books"},{"type":"topic","name":"Pets","room":"pets","tagline":"Dogs, cats, and other home pets: daily care, training, gear, and stories.","keywords":["cats","rabbits","pet care","training","pet gear"],"url":"/t/pets/","meta":"subx.it/t/pets"},{"type":"topic","name":"Jokes","room":"jokes","tagline":"Clean jokes and puns, rated by groans.","keywords":["puns","comedy","funny","humor","one-liners"],"url":"/t/jokes/","meta":"subx.it/t/jokes"},{"type":"topic","name":"Cute Animals","room":"cute-animals","tagline":"Animals being adorable. Original posts only.","keywords":["animals","adorable","wildlife","baby animals","aww"],"url":"/t/cute-animals/","meta":"subx.it/t/cute-animals"},{"type":"topic","name":"Photography","room":"photography","tagline":"Cameras, technique and feedback on your photos.","keywords":["camera","photos","lenses","editing","composition"],"url":"/t/photography/","meta":"subx.it/t/photography"},{"type":"topic","name":"Gardening","room":"gardening","tagline":"Soil, seasons and everything that grows.","keywords":["plants","garden","vegetables","flowers","soil","seeds"],"url":"/t/gardening/","meta":"subx.it/t/gardening"},{"type":"topic","name":"Dogs","room":"dogs","tagline":"Dog photos, training wins and everyday questions.","keywords":["puppy","puppies","dog training","dog breeds"],"url":"/t/dogs/","meta":"subx.it/t/dogs"},{"type":"topic","name":"Camping","room":"camping","tagline":"Sites, gear, camp cooking and nights out.","keywords":["tents","outdoors","hiking","campfire","backpacking"],"url":"/t/camping/","meta":"subx.it/t/camping"},{"type":"topic","name":"Startups","room":"startups","tagline":"Building a company from zero.","keywords":["founders","fundraising","entrepreneur","saas","venture"],"url":"/t/startups/","meta":"subx.it/t/startups"},{"type":"topic","name":"Board Games","room":"board-games","tagline":"Game nights, rules questions and what to play next.","keywords":["tabletop","card games","strategy games","game night"],"url":"/t/board-games/","meta":"subx.it/t/board-games"}]: name, slug, tagline, keywords, /t/<slug>/ link),
+    // searched next to the domain rooms from rooms.json. Only same-site /t/<slug>/ links are kept.
+    var TOPIC_SEARCH = ([{"type":"topic","name":"Books","room":"books","tagline":"What you are reading, and what to read next.","keywords":["reading","novels","book club","fiction","nonfiction","authors"],"url":"/t/books/","meta":"subx.it/t/books"},{"type":"topic","name":"Pets","room":"pets","tagline":"Dogs, cats, and other home pets: daily care, training, gear, and stories.","keywords":["cats","rabbits","pet care","training","pet gear"],"url":"/t/pets/","meta":"subx.it/t/pets"},{"type":"topic","name":"Jokes","room":"jokes","tagline":"Clean jokes and puns, rated by groans.","keywords":["puns","comedy","funny","humor","one-liners"],"url":"/t/jokes/","meta":"subx.it/t/jokes"},{"type":"topic","name":"Cute Animals","room":"cute-animals","tagline":"Animals being adorable. Original posts only.","keywords":["animals","adorable","wildlife","baby animals","aww"],"url":"/t/cute-animals/","meta":"subx.it/t/cute-animals"},{"type":"topic","name":"Photography","room":"photography","tagline":"Cameras, technique and feedback on your photos.","keywords":["camera","photos","lenses","editing","composition"],"url":"/t/photography/","meta":"subx.it/t/photography"},{"type":"topic","name":"Gardening","room":"gardening","tagline":"Soil, seasons and everything that grows.","keywords":["plants","garden","vegetables","flowers","soil","seeds"],"url":"/t/gardening/","meta":"subx.it/t/gardening"},{"type":"topic","name":"Dogs","room":"dogs","tagline":"Dog photos, training wins and everyday questions.","keywords":["puppy","puppies","dog training","dog breeds"],"url":"/t/dogs/","meta":"subx.it/t/dogs"},{"type":"topic","name":"Camping","room":"camping","tagline":"Sites, gear, camp cooking and nights out.","keywords":["tents","outdoors","hiking","campfire","backpacking"],"url":"/t/camping/","meta":"subx.it/t/camping"},{"type":"topic","name":"Startups","room":"startups","tagline":"Building a company from zero.","keywords":["founders","fundraising","entrepreneur","saas","venture"],"url":"/t/startups/","meta":"subx.it/t/startups"},{"type":"topic","name":"Board Games","room":"board-games","tagline":"Game nights, rules questions and what to play next.","keywords":["tabletop","card games","strategy games","game night"],"url":"/t/board-games/","meta":"subx.it/t/board-games"}]).filter(function (r) {
+      return r && /^[a-z0-9-]{1,60}$/.test(r.room || '') && r.url === '/t/' + r.room + '/';
+    });
     var lastOpener = null;
     var activeIdx = -1;
     var resultIds = ['hub-search-results', 'hub-search-results-sheet', 'hub-search-results-rail'];
@@ -1027,7 +1099,9 @@ function filterSuggestedRail(hideRooms) {
       }
     }
     function roomBlob(r) {
-      return ((r.name || '') + '\n' + (r.room || '') + '\n' + (r.domain || '') + '\n' + (r.tagline || '')).toLowerCase();
+      // Quinn P2: "topic" and "topics" list every topic room (a type word added to topic entries only)
+      return ((r.name || '') + '\n' + (r.room || '') + '\n' + (r.domain || '') + '\n' + (r.tagline || '') + '\n' +
+        (r.keywords || []).join('\n') + (r.type === 'topic' ? '\ntopic topics' : '')).toLowerCase();
     }
     function clearActive() {
       activeIdx = -1;
@@ -1073,12 +1147,13 @@ function filterSuggestedRail(hideRooms) {
         html = '<div class="hub-search-results-label">Rooms</div>';
         html += '<div class="hub-search-list" role="listbox" aria-label="Rooms">';
         hits.forEach(function (r) {
-          var url = safeUrl('https://' + r.domain + '/');
+          var topic = r.type === 'topic';
+          var url = topic ? r.url : safeUrl('https://' + r.domain + '/');
           if (!url) return;
-          html += '<a class="hub-search-hit" role="option" href="' + esc(url) + '" rel="noopener">' +
+          html += '<a class="hub-search-hit" role="option" href="' + esc(url) + '"' + (topic ? ' data-type="topic"' : ' rel="noopener"') + '>' +
             '<span class="hub-search-hit-name">' + esc(r.name || r.room) + '</span>' +
             (r.tagline ? '<span class="hub-search-hit-tag">' + esc(r.tagline) + '</span>' : '') +
-            '<span class="hub-search-hit-meta">' + esc(r.domain) + '</span></a>';
+            '<span class="hub-search-hit-meta">' + esc(topic ? 'Topic room · ' + r.meta : r.domain) + '</span></a>';
         });
         html += '</div>' + hint;
       }
@@ -1229,13 +1304,14 @@ function filterSuggestedRail(hideRooms) {
     getJSON('/rooms.json?v=1d6fc16e69').then(function (d) {
       searchRooms = ((d && d.rooms) || []).filter(function (r) {
         return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain);
-      });
+      }).concat(TOPIC_SEARCH);
       renderResults(currentQuery());
     }).catch(function () {
-      searchRooms = [];
+      searchRooms = TOPIC_SEARCH.slice();
       renderResults(currentQuery());
     });
 
+    searchRooms = TOPIC_SEARCH.slice();
     setExpanded(false);
     renderResults('');
   })();

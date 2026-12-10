@@ -165,8 +165,160 @@
     ]
   },
   "trends": [],
-  "places": [],
-  "topics": [],
+  "places": [
+    {
+      "tag": "Domain room",
+      "title": "gpchat",
+      "snippet": "Nothing but Grand Prix.",
+      "url": "https://gpchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "gaichat",
+      "snippet": "Tools, not oracles.",
+      "url": "https://gaichat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "cobrachat",
+      "snippet": "Hoods up.",
+      "url": "https://cobrachat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "buffettchat",
+      "snippet": "The Oracle still talks.",
+      "url": "https://buffettchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "415chat",
+      "snippet": "San Francisco, talking.",
+      "url": "https://415chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "popechat",
+      "snippet": "Pray. Sing. Meditate.",
+      "url": "https://popechat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "recruitchat",
+      "snippet": "The room, not the funnel.",
+      "url": "https://recruitchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "808chat",
+      "snippet": "All things Hawaii. Local, not brochure.",
+      "url": "https://808chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "samochat",
+      "snippet": "Santa Monica, talking.",
+      "url": "https://samochat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "bartchat",
+      "snippet": "Nothing but BART.",
+      "url": "https://bartchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "27chat",
+      "snippet": "The work didn’t stop.",
+      "url": "https://27chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "311chat",
+      "snippet": "Non-emergency city help. Find your 311.",
+      "url": "https://311chat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "boyfriendchat",
+      "snippet": "His stories. Your table.",
+      "url": "https://boyfriendchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "buffetchat",
+      "snippet": "The plate never ends.",
+      "url": "https://buffetchat.com/"
+    },
+    {
+      "tag": "Domain room",
+      "title": "ciachat",
+      "snippet": "FOIA, not fanfic.",
+      "url": "https://ciachat.com/"
+    }
+  ],
+  "topics": [
+    {
+      "tag": "Topic room",
+      "title": "Books",
+      "snippet": "What you are reading, and what to read next.",
+      "url": "https://subx.it/t/books/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Pets",
+      "snippet": "Dogs, cats, and other home pets: daily care, training, gear, and stories.",
+      "url": "https://subx.it/t/pets/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Jokes",
+      "snippet": "Clean jokes and puns, rated by groans.",
+      "url": "https://subx.it/t/jokes/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Cute Animals",
+      "snippet": "Animals being adorable. Original posts only.",
+      "url": "https://subx.it/t/cute-animals/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Photography",
+      "snippet": "Cameras, technique and feedback on your photos.",
+      "url": "https://subx.it/t/photography/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Gardening",
+      "snippet": "Soil, seasons and everything that grows.",
+      "url": "https://subx.it/t/gardening/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Dogs",
+      "snippet": "Dog photos, training wins and everyday questions.",
+      "url": "https://subx.it/t/dogs/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Camping",
+      "snippet": "Sites, gear, camp cooking and nights out.",
+      "url": "https://subx.it/t/camping/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Startups",
+      "snippet": "Building a company from zero.",
+      "url": "https://subx.it/t/startups/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Board Games",
+      "snippet": "Game nights, rules questions and what to play next.",
+      "url": "https://subx.it/t/board-games/"
+    }
+  ],
   "nests": [],
   "shell": {
     "base": "v1.2.10",
@@ -202,7 +354,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "1dfa5252875e0e912acbda3e6cb96cd5974914d0640c6913e9e8c1aec280ccfd",
+        "sha256": "9daa2e354c03801d80844315485093666d2ba327023ad37cacd7194c521d9dc9",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },
@@ -259,14 +411,11 @@
       "t/san-diego/index.html",
       "t/japan/index.html",
       "t/italy/index.html",
-      "t/startups/index.html",
       "t/taxes/index.html",
       "t/retirement/index.html",
       "t/birding/index.html",
       "t/barbecue/index.html",
       "t/cheese/index.html",
-      "t/cute-animals/index.html",
-      "t/jokes/index.html",
       "t/songwriting/index.html",
       "t/interior-design/index.html",
       "t/orchids/index.html",
@@ -278,15 +427,8 @@
       "t/military-life/index.html",
       "t/beaches/index.html",
       "t/home-cooking/index.html",
-      "t/gardening/index.html",
-      "t/dogs/index.html",
-      "t/board-games/index.html",
-      "t/photography/index.html",
-      "t/books/index.html",
       "t/international-writers/index.html",
       "t/watches/index.html",
-      "t/pets/index.html",
-      "t/camping/index.html",
       "t/volleyball/index.html",
       "t/washington-dc/index.html",
       "t/dallas/index.html",

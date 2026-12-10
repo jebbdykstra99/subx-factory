@@ -88,6 +88,12 @@ jobs:
       - name: Room allowlist rules (config/allowedSites, hub sign-in file)
         working-directory: rules/tests
         run: npm run test:allowlist:hub
+      - name: Topic rooms (t-<slug> via the allowlist doc, proposed file)
+        working-directory: rules/tests
+        run: npm run test:topics
+      - name: Topic rooms (t-<slug> via the allowlist doc, baseline file plus the topic gate)
+        working-directory: rules/tests
+        run: npm run test:topics:baseline
       - name: Proposed Firestore rules, main suite
         working-directory: rules/tests
         run: npm run test:step1

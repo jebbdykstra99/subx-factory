@@ -8,8 +8,8 @@
   <article class="legal-doc">
     <p class="legal-kicker">{{brand.name}}</p>
     <h1>Page not found</h1>
-    <p>There is nothing at this address. {{brand.topicNoun.Many}} are not open yet, so {{brand.topicNoun.one}} links do not work yet either.</p>
-    <p><a href="/">Back to {{brand.name}}</a> · <a href="/rooms.html">{{brand.roomNoun.Many}}</a> · <a href="/about.html">About</a></p>
+    <p>There is nothing at this address. Some {{brand.topicNoun.one}} {{brand.roomNoun.many}} are open to read and post, and the rest are not live yet, so a {{brand.topicNoun.one}} link can land here.</p>
+    <p><a href="/">Back to {{brand.name}}</a> · <a href="/rooms.html">{{brand.roomNoun.Many}}</a> · <a href="{{brand.topicPathPrefix}}">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</a> · <a href="/about.html">About</a></p>
   </article>
 {{> footer}}
 {{> scripts-static}}

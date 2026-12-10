@@ -31,6 +31,20 @@ file in "topics.extraSeeds" (topics/seed_wave3_wed.json, topics/seed_wave4_tier1
 that template are kept or dropped per topic (status, profile, optional copy) and the markers never reach the output.
 A topic row with govNonAffiliation true (topics/seed_wave2_agency.json) shows brand.nonAffiliationGov under the title
 (if:gov) and as a line inside the footer.
+Topic rooms (2026-12-09): "topics.openSlugs" is the per-slug gate, an ordered list of rendered topic slugs (at most
+OPEN_CAP); the global "topics.open" switch is left alone. Each listed topic renders as a Shared Shell room instead of the not-live stub: templates/index.html in room mode
+(<!--if:room--> blocks kept, <!--if:hub--> blocks dropped) to <topicPathPrefix><slug>/index.html, with its own
+<topicPathPrefix><slug>/site.json (siteId TOPIC_SITE_PREFIX + slug). The list order is the order of the hub home cards,
+the topic directory and the Explore Topics tab. Open topic rooms keep their status robots (hidden = noindex,nofollow,
+out of the sitemap) until they meet the activity rule. topics.roomTaglines / roomRules hold card lines and room rules.
+Data-only rooms (2026-12-10): one slug in openSlugs derives the room page, its site.json (siteId t-<slug>), robots/noindex,
+the sitemap rule, a per-room share card (<prefix><slug>/og.png from tools/og_card.build_room) and the allowlist doc
+(tools/seed_allowed_sites.py --topics). topics.openCap (default OPEN_CAP_DEFAULT) caps the list. Optional per-slug data:
+popularScores (Popular track and rail), roomTaglines, roomRules, roomKeywords (hub search), and heroImages: a
+heroImages block {interval, items: [{src, srcSm, fallback, og, w, h, focal, alt, credit, license, licenseUrl, sourceUrl,
+modified, reviewed}]} (files in ROOM_IMAGE_DIR t-<slug>/) whose first item is the room header photo, a static <figure>
+with a visible credit (no hero JS), and whose og file (1200x630) is the room share image. An empty items list is a
+placeholder slot: no photo, the share card falls back to the og_card room card.
 Robots: "topics.hubNoindex" true = every page noindex,nofollow and an empty sitemap (the pre-launch lock, kept as the rollback switch). When it is false, a hub page
 is index,follow unless its config.json "pages" entry sets "robots" (404 and the topic index keep noindex,nofollow), and
 every topic page follows its own status (tools/topic_status.py: only "active" is indexable; hidden, eligible, quiet and
@@ -41,7 +55,7 @@ shell.keep sha256 values in site.json are filled from the rendered files.
 Usage: python3 tools/brand_render.py [--check] [--brand PATH] [--out DIR] [--src DIR]
   --check  render to a temp dir and fail (exit 1) if hub/site differs (names every differing file)
 """
-import argparse, base64, filecmp, hashlib, json, os, re, sys, tempfile, urllib.parse
+import argparse, base64, filecmp, hashlib, json, os, re, struct, sys, tempfile, urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import topic_slug, topic_status, logo_mask, og_card  # noqa: E402
@@ -57,6 +71,33 @@ UPSTREAM = [('legalEntity', 'Sub' + 'X, LLC'), ('takedownEmail', 'takedown@sub' 
 TOKEN_RE = re.compile(r'\{\{\s*([^{}]*?)\s*\}\}')
 KEY_RE = re.compile(r'^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)*$')
 TEXT_EXT = ('.html', '.json', '.js', '.css', '.txt', '.svg')
+OPEN_CAP_DEFAULT = 12  # topics.openCap when absent (first wave: 10)
+OPEN_CAP_MAX = 1000  # hard ceiling for topics.openCap
+ROOM_IMAGE_DIR = 'hub/site/assets/hero/'  # committed topic room photos: t-<slug>/<file>, served at /assets/hero/t-<slug>/
+ROOM_IMAGE_EXT = {'.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff\xd8\xff', '.png': b'\x89PNG\r\n\x1a\n', '.webp': b'RIFF'}
+ROOM_IMAGE_MAX = 600 * 1024
+ROOM_IMAGE_KEYS = {'src', 'srcSm', 'fallback', 'og', 'w', 'h', 'focal', 'focalDesktop', 'alt', 'credit', 'license', 'licenseUrl',
+                   'sourceUrl', 'reviewed', 'modified'}
+ROOM_LICENSE_RE = re.compile(r'(CC0( 1\.0)?|Public [Dd]omain( \(US Gov\)| Mark( 1\.0)?)?|CC BY( \d\.\d)?|CC BY-SA( \d\.\d)?)')
+
+
+def image_wh(data):
+    # (width, height) of a PNG or JPEG, or None
+    if data.startswith(b'\x89PNG'):
+        return struct.unpack('>II', data[16:24])
+    if data.startswith(b'\xff\xd8'):
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            if data[i + 1] in (0xC0, 0xC1, 0xC2):
+                h, w = struct.unpack('>HH', data[i + 5:i + 9])
+                return (w, h)
+            i += 2 + struct.unpack('>H', data[i + 2:i + 4])[0]
+    return None
+TRACK_MAX, TRACK_MIN, CHIPS = 8, 6, 6  # Popular rooms tracks (final/SPEC.md): 8 per type, build fails under 6; 6 phone chips
+TOPIC_SITE_PREFIX = 't-'  # topic room siteId = t-<slug>; it needs config/allowedSites before posts are accepted
+BLOCK_RE = re.compile(r'<!--if:([A-Za-z0-9-]+)-->\n(.*?)<!--/if:\1-->\n', re.S)
 
 
 class RenderError(Exception):
@@ -112,12 +153,12 @@ def og_meta(template, ctx):
     logo = brand.get('logo') or {}
     page = ctx.get('page') or {}
     domain = brand['primaryDomain']
-    path = logo.get('ogImage') or '/og.png'
+    path = page.get('ogImage') or logo.get('ogImage') or '/og.png'
     image = 'https://%s%s' % (domain, path)
     title = expand(str(page.get('title') or brand['name']), ctx)
     desc = expand(str(page.get('description') or brand['tagline']), ctx)
     url = page.get('canonical') or ('https://%s/' % domain)
-    alt = '%s cat logo' % brand['name']
+    alt = page.get('ogAlt') or ('%s cat logo' % brand['name'])
     rows = [
         ('property', 'og:type', 'website'),
         ('property', 'og:site_name', brand['name']),
@@ -343,10 +384,11 @@ class Renderer:
         self.topic_dir = prefix.strip('/')
         # footer: "Topics (soon)" until at least one rendered topic is active or quiet (topic_status: only those are live
         # pages); today approved_waves.json is empty, so every topic is hidden and the label keeps "(soon)"
-        live = [t for t in self.topics() if t.get('status') in ('active', 'quiet')]
+        live = [t for t in self.topics() if t.get('status') in ('active', 'quiet')] + self.open_topics()
         self.ctx['topicsNav'] = {'soon': '' if live else ' (soon)'}
         self.assets = {}
         self.written = set()
+        self.site_asset = None  # room mode: {{asset:/site.json}} names the topic room's own site.json
 
     # ---- token rendering ----
     def render_text(self, text, ext, page=None, where='?', extra=None):
@@ -363,6 +405,26 @@ class Renderer:
 
         def rep(m):
             k = m.group(1)
+            if k == 'asset:/site.json' and self.site_asset:
+                return self.site_asset
+            if k == 'rail:mix':
+                return self.rail_mix_json()
+            if k == 'topics:homeCards':
+                return self.track_html('topic')
+            if k == 'topics:chips':
+                return self.topic_chips_html()
+            if k == 'topics:directory':
+                return self.topic_cards_html(rows=True)
+            if k == 'topics:roomsList':
+                return self.topic_cards_html(rows=True)
+            if k == 'rooms:homeCards':
+                return self.track_html('domain')
+            if k == 'topics:credits':
+                return self.topic_credits_html()
+            if k == 'topics:search':
+                return self.topic_search_json()
+            if k == 'topics:count':
+                return str(len(self.open_topics()))
             if k.startswith('asset:'):
                 path = k[6:]
                 if path.startswith('brand.'):
@@ -400,7 +462,7 @@ class Renderer:
                 return urllib.parse.quote(expand(lookup(ctx, k[4:]), ctx), safe='')
             if not KEY_RE.fullmatch(k):
                 raise RenderError('%s: bad token {{%s}}' % (where, k))
-            if k.startswith('topic.'):
+            if k.startswith('topic.') or k.startswith('room.'):
                 # topic data is content: escaped, never token-expanded; braces become entities so text such as
                 # "{{x}}" in a description shows as typed instead of tripping the leftover-token check
                 return esc(lookup(ctx, k)).replace('{', '&#123;').replace('}', '&#125;')
@@ -507,6 +569,7 @@ class Renderer:
             else:
                 sized[px] = (href, data)
         try:
+            self.og_mask = mask_bytes
             card = og_card.build(self.ctx['brand'], mask_bytes)
         except og_card.CardError as e:
             raise RenderError(str(e))
@@ -589,6 +652,16 @@ class Renderer:
             self.assets['/' + n] = hashlib.sha256(data).hexdigest()[:10]
         site = json.loads(self.render_text(open(os.path.join(tdir, 'site.json'), encoding='utf-8').read(), '.json',
                                            where='site.json'))
+        # Explore: Topics tab = open topic rooms (list order), Places tab = the domain rooms in the room directory
+        # Explore (final/SPEC.md): Topic rooms tab = open topic rooms, Domain rooms tab = every domain room; score order
+        b = self.ctx['brand']
+        site['topics'] = [{'tag': '%s %s' % (b['topicNoun']['One'], b['roomNoun']['one']), 'title': r['name'],
+                           'snippet': r.get('tagline', ''), 'url': 'https://%s%s' % (b['primaryDomain'], self.row_href(r))}
+                          for r in self.listed_topics()] if self.open_topics() else []
+        doms = self.popular_rows('domain')
+        doms.sort(key=lambda r: (-(r['score'] if r['score'] is not None else -1), r['id']))
+        site['places'] = [{'tag': 'Domain %s' % b['roomNoun']['one'], 'title': r['name'], 'snippet': r.get('tagline', ''),
+                           'url': 'https://%s/' % r['domain']} for r in doms]
         # the self-hosted shell is a declared hub-only fork (header line only; shell_drift reports FORK with 2 diff lines), E21
         site.setdefault('shell', {}).update({'fork': True, 'file': self.shell_rel, 'sha256': self.shell_sha,
                                              'reason': 'Self-hosted hub fork of shell/%s/factory.js: header source line only, new SRI; static pages are self only, the shell page adds only the Firebase Auth origins' % self.cfg['shell']['base'],
@@ -603,7 +676,8 @@ class Renderer:
         # nothing in this renderer may add one to featuredRooms, roomOrder, or hub navigation.
         self._partner_rooms = self.partner_rooms()
         ns = site.setdefault('shell', {}).setdefault('noShell', [])
-        ns += [self.topic_path(t['slug']) for t in topics]
+        open_slugs = set(t['slug'] for t in self.open_topics())
+        ns += [self.topic_path(t['slug']) for t in topics if t['slug'] not in open_slugs]
         ns += [self.partner_rel(slug) for slug, _room, _html in self._partner_rooms]
         import partner_room_render as PR
         try:
@@ -641,11 +715,20 @@ class Renderer:
             extra = None
             if self.out_path(n) not in shell_noshell:
                 extra = {'shell': dict(self.ctx['shell'], csp=self.csp_auth)}
-            text = self.render_text(open(os.path.join(tdir, n), encoding='utf-8').read(), '.html', page, where=n, extra=extra)
+            # rollback (topics.openSlugs []) or a half-open wave: fewer than 6 scored topic rooms hides the Popular rooms section and chips
+            no_open = len(self.ranked('topic', cap=None)) < TRACK_MIN
+            raw = self.blocks(open(os.path.join(tdir, n), encoding='utf-8').read(),
+                              {'hub': True, 'room': False, 'room-not-advice': False, 'room-rule': False, 'room-image': False,
+                               'topics-open': not no_open, 'topics-closed': no_open}, n)
+            text = self.render_text(raw, '.html', page, where=n, extra=extra)
             self.write(self.out_path(n), text.encode('utf-8'))
         # 4. topic pages (non-HOLD seed rows) and the sitemap (eligible topics only)
         for t in topics:
+            if t['slug'] in open_slugs:
+                continue
             self.write(self.topic_path(t['slug']), self.render_topic(t).encode('utf-8'))
+        for t in self.open_topics():
+            self.write_topic_room(t, site, open(os.path.join(tdir, 'index.html'), encoding='utf-8').read())
         for slug, room, html_path in self._partner_rooms:
             self.write(self.partner_rel(slug), self.render_partner(slug, room, html_path).encode('utf-8'))
         self.write('sitemap.xml', self.sitemap(topics).encode('utf-8'))
@@ -741,6 +824,382 @@ class Renderer:
                 if topic_status.rendered(t.get('status')):
                     out.append(t)
         return out
+
+    def open_topics(self):
+        """Rendered topic rows named by topics.openSlugs (the per-slug gate), in that order (absent/empty = none)."""
+        o = self.topic_cfg().get('openSlugs') or []
+        if not isinstance(o, list) or any(not isinstance(x, str) for x in o) or len(set(o)) != len(o):
+            raise RenderError('topics.openSlugs must be a list of distinct topic slugs')
+        cap = self.open_cap()
+        if len(o) > cap:
+            raise RenderError('topics.openSlugs lists %d topics; at most %d topic rooms may be open (topics.openCap)' % (len(o), cap))
+        rows = {t['slug']: t for t in self.topics()}
+        miss = [x for x in o if x not in rows]
+        if miss:
+            raise RenderError('topics.openSlugs names topics that are not rendered (add the seed to topics.extraSeeds): %s' % ', '.join(miss))
+        bad = [x for x in o if rows[x].get('status') not in ('hidden', 'eligible', 'quiet', 'active')]
+        if bad:
+            raise RenderError('topics.openSlugs: %s cannot open (status)' % ', '.join(bad))
+        adult = [x for x in o if rows[x].get('legalProfile', 'standard-18') not in ('standard-18', 'sensitive-18')]
+        if adult:
+            raise RenderError('topics.openSlugs: %s needs a 21+ gate the shared shell does not have (18+ only)' % ', '.join(adult))
+        return [rows[x] for x in o]
+
+    def open_cap(self):
+        """topics.openCap: how many topic rooms may be open at once (data, so the list can grow past 100)."""
+        cap = self.topic_cfg().get('openCap', OPEN_CAP_DEFAULT)
+        if isinstance(cap, bool) or not isinstance(cap, int) or cap < 1 or cap > OPEN_CAP_MAX:
+            raise RenderError('topics.openCap must be a whole number from 1 to %d' % OPEN_CAP_MAX)
+        return cap
+
+    def listed_topics(self):
+        """Every open topic room for the directory, Explore and search: scored rooms in score order, then the unscored
+        (new) rooms in openSlugs order, so a room added with only its slug is still listed everywhere."""
+        scored = self.ranked('topic', cap=None)
+        have = {r['id'] for r in scored}
+        return scored + [r for r in self.popular_rows('topic') if r['id'] not in have]
+
+    def topic_credits_html(self):
+        """Credits page rows for the open topic rooms' header photos (topics.heroImages), one <article> per room in openSlugs
+        order, in the same wording as the featured-photo rows. Credit, license, license URL and source URL are the same fields
+        the room page figcaption uses, so the two always agree. A new room with a photo gets its row automatically."""
+        e = esc_for('.html')
+        b = self.ctx['brand']
+        rows = []
+        for t in self.open_topics():
+            slug = t['slug']
+            img = self.room_image(slug)
+            if not img:
+                continue
+            it = img[1]
+            src_name = urllib.parse.unquote(it['sourceUrl'].rstrip('/').rsplit('/', 1)[-1])
+            if src_name.lower().startswith('file:'):
+                src_name = src_name[5:]
+            mod = (' %s' % it['modified']) if it.get('modified') else ''
+            lic = it['license']
+            stmt = ('Dedicated to the public domain under %s.' % lic) if lic.upper().startswith('CC0') else \
+                   ('Licensed under %s.' % lic if lic.upper().startswith('CC BY') else 'In the public domain.')
+            modtxt = (' %s%s by %s.' % (it['modified'][0].upper(), it['modified'][1:], b['legalEntity'])) if it.get('modified') else ''
+            anchor = 't-%s-%s' % (slug, os.path.splitext(os.path.basename(it['fallback']))[0])
+            rows.append(
+                '    <article id="%s" data-topic-credit="%s">\n'
+                '      <h3><a href="%s">%s</a> · %s %s</h3>\n'
+                '      <p>Photo: <a href="%s" rel="noopener nofollow">%s</a> · <a href="%s" rel="noopener nofollow license">%s</a>%s</p>\n'
+                '      <p>"<a href="%s" rel="noopener nofollow">%s</a>" by %s, <a href="%s" rel="noopener nofollow license">%s</a>, via Wikimedia Commons.</p>\n'
+                '      <p>%s</p>\n'
+                '    </article>'
+                % (e(anchor), e(slug), e(self.topic_url(slug)), e(t['title']), e(b['topicNoun']['one']), e(b['roomNoun']['one']),
+                   e(it['sourceUrl']), e(it['credit']), e(it['licenseUrl']), e(lic), e((' · %s' % it['modified']) if it.get('modified') else ''),
+                   e(it['sourceUrl']), e(src_name), e(it['credit']), e(it['licenseUrl']), e(lic),
+                   e(stmt + modtxt)))
+        if not rows:
+            return ''
+        return ('    <section class="credits-topic-rooms" aria-labelledby="credits-topic-rooms">\n'
+                '      <h2 id="credits-topic-rooms">%s %s photo credits</h2>\n'
+                '      <p>These are the header photographs of the %s %s at %s%s.</p>\n'
+                % (e(b['topicNoun']['One']), e(b['roomNoun']['one']), e(b['topicNoun']['one']), e(b['roomNoun']['many']),
+                   e(b['primaryDomain']), e(b['topicPathPrefix']))
+                + '\n\n'.join(rows) + '\n    </section>\n')
+
+    def topic_keywords(self, slug):
+        kw = (self.topic_cfg().get('roomKeywords') or {}).get(slug, [])
+        if not isinstance(kw, list) or any(not isinstance(k, str) or not k.strip() or len(k) > 40 for k in kw) or len(kw) > 20:
+            raise RenderError('topics.roomKeywords.%s must be a list of up to 20 short words' % slug)
+        return kw
+
+    def topic_search_json(self):
+        """Hub search entries for the open topic rooms (Quinn D1): name, slug, tagline and keywords, as a JS literal."""
+        b = self.ctx['brand']
+        kws = self.topic_cfg().get('roomKeywords') or {}
+        if not isinstance(kws, dict):
+            raise RenderError('topics.roomKeywords must map topic slugs to word lists')
+        known = {t['slug'] for t in self.topics()}
+        stray = sorted(k for k in kws if k not in known)
+        if stray:
+            raise RenderError('topics.roomKeywords names unknown topics: %s' % ', '.join(stray))
+        out = [{'type': 'topic', 'name': r['name'], 'room': r['id'], 'tagline': r.get('tagline', ''),
+                'keywords': self.topic_keywords(r['id']), 'url': self.row_href(r),
+                'meta': b['primaryDomain'] + self.row_href(r).rstrip('/')} for r in self.listed_topics()]
+        txt = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
+        return txt.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+
+    def room_image(self, slug):
+        """The room header photo for an open topic. topics.heroImages.<slug> is a heroImages block (the shape rooms.json
+        and the shell hero slot use); its first item renders as a static <figure> with a visible credit, so the room needs
+        no hero JS. Files are committed under ROOM_IMAGE_DIR (assets/hero/t-<slug>/) and copied byte for byte.
+        Returns (block for site.json, header item) or None (no entry, or an empty items list = placeholder)."""
+        imgs = self.topic_cfg().get('heroImages') or {}
+        if not isinstance(imgs, dict):
+            raise RenderError('topics.heroImages must map topic slugs to heroImages blocks')
+        known = {t['slug'] for t in self.topics()}
+        stray = sorted(k for k in imgs if k not in known)
+        if stray:
+            raise RenderError('topics.heroImages names unknown topics: %s' % ', '.join(stray))
+        blk = imgs.get(slug)
+        if blk is None:
+            return None
+        if not isinstance(blk, dict) or not isinstance(blk.get('items'), list) or set(blk) - {'interval', 'items'}:
+            raise RenderError('topics.heroImages.%s must be {"interval": n, "items": [...]}' % slug)
+        interval = blk.get('interval', 0)
+        if isinstance(interval, bool) or not isinstance(interval, int) or interval < 0:
+            raise RenderError('topics.heroImages.%s.interval must be a whole number of ms' % slug)
+        if not blk['items']:
+            return None
+        prefix = '/assets/hero/t-%s/' % slug
+        items = []
+        for i, it in enumerate(blk['items']):
+            where = 'topics.heroImages.%s.items[%d]' % (slug, i)
+            if not isinstance(it, dict):
+                raise RenderError('%s must be an object' % where)
+            extra = set(it) - ROOM_IMAGE_KEYS
+            if extra:
+                raise RenderError('%s has unknown keys: %s' % (where, ', '.join(sorted(extra))))
+            for k in ('src', 'fallback', 'alt', 'credit', 'license', 'licenseUrl', 'sourceUrl'):
+                if not isinstance(it.get(k), str) or not it[k].strip():
+                    raise RenderError('%s needs %s' % (where, k))
+            rv = it.get('reviewed')
+            if rv is not True and not (isinstance(rv, str) and re.fullmatch(r'20\d\d-\d\d-\d\d', rv)):
+                raise RenderError('%s is not reviewed (reviewed: true or a YYYY-MM-DD date) and cannot ship' % where)
+            if not ROOM_LICENSE_RE.fullmatch(it['license']):
+                raise RenderError('%s.license %r is not CC0, Public domain, CC BY or CC BY-SA' % (where, it['license']))
+            for k in ('licenseUrl', 'sourceUrl'):
+                if not re.fullmatch(r'https://[^\s"\x27<>]+', it[k]):
+                    raise RenderError('%s.%s must be an https URL with no quotes' % (where, k))
+            for k in ('w', 'h'):
+                if isinstance(it.get(k), bool) or not isinstance(it.get(k), int) or not 1 <= it[k] <= 4096:
+                    raise RenderError('%s.%s must be a pixel size' % (where, k))
+            for fk in ('focal', 'focalDesktop'):
+                if fk in it and not (isinstance(it[fk], str) and re.fullmatch(r'(100|\d{1,2})% (100|\d{1,2})%', it[fk])):
+                    raise RenderError('%s.%s must be "x%% y%%"' % (where, fk))
+            for k in ('src', 'srcSm', 'fallback', 'og'):
+                if k not in it:
+                    continue
+                src = it[k]
+                if not isinstance(src, str) or not re.fullmatch(r'%s[a-z0-9][a-z0-9._-]{0,100}' % re.escape(prefix), src) or '..' in src:
+                    raise RenderError('%s.%s must be a file under %s' % (where, k, prefix))
+                ext = os.path.splitext(src)[1].lower()
+                if ext not in ROOM_IMAGE_EXT or (k in ('og', 'fallback') and ext == '.webp'):
+                    raise RenderError('%s.%s has the wrong file type' % (where, k))
+                rel = src[len('/assets/hero/'):]
+                full = os.path.join(ROOT, ROOM_IMAGE_DIR, rel)
+                if not os.path.isfile(full):
+                    raise RenderError('%s.%s is missing: %s%s' % (where, k, ROOM_IMAGE_DIR, rel))
+                data = open(full, 'rb').read()
+                if len(data) > ROOM_IMAGE_MAX:
+                    raise RenderError('%s is %d bytes, over %d' % (src, len(data), ROOM_IMAGE_MAX))
+                if not data.startswith(ROOM_IMAGE_EXT[ext]) or (ext == '.webp' and data[8:12] != b'WEBP'):
+                    raise RenderError('%s is not a %s file' % (src, ext))
+                if k == 'og' and image_wh(data) != (og_card.WIDTH, og_card.HEIGHT):
+                    raise RenderError('%s.og must be %dx%d' % (where, og_card.WIDTH, og_card.HEIGHT))
+                self.write(src.lstrip('/'), data)
+                self.assets[src] = hashlib.sha256(data).hexdigest()[:10]
+            items.append(dict(it))
+        # the rest of the delivered set in the room folder (600 jpg, 1600x900) ships too, same name and type checks
+        folder = os.path.join(ROOT, ROOM_IMAGE_DIR, 't-%s' % slug)
+        for fn in sorted(os.listdir(folder)):
+            src = prefix + fn
+            if src in self.assets:
+                continue
+            ext = os.path.splitext(fn)[1].lower()
+            data = open(os.path.join(folder, fn), 'rb').read()
+            if (not re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,100}', fn) or ext not in ROOM_IMAGE_EXT or len(data) > ROOM_IMAGE_MAX
+                    or not data.startswith(ROOM_IMAGE_EXT[ext])):
+                raise RenderError('%st-%s/%s is not an allowed room image' % (ROOM_IMAGE_DIR, slug, fn))
+            self.write(src.lstrip('/'), data)
+            self.assets[src] = hashlib.sha256(data).hexdigest()[:10]
+        return {'interval': interval, 'items': items}, items[0]
+
+    def room_og(self, slug, name):
+        """Per-room share card at <prefix><slug>/og.png (room name + address); None = use the brand card."""
+        b = self.ctx['brand']
+        mask = getattr(self, 'og_mask', None)
+        if mask is None:
+            return None
+        try:
+            card = og_card.build_room(b, mask, name, '%s%s%s' % (b['primaryDomain'], b['topicPathPrefix'], slug))
+        except og_card.CardError:
+            return None  # a name too long for the card falls back to the brand card
+        rel = '%s/%s/og.png' % (self.topic_dir, slug)
+        self.write(rel, card)
+        self.assets['/' + rel] = hashlib.sha256(card).hexdigest()[:10]
+        return '/' + rel
+
+    def topic_url(self, slug):
+        return '%s%s/' % (self.ctx['brand']['topicPathPrefix'], slug)
+
+    def topic_tagline(self, t):
+        return (self.topic_cfg().get('roomTaglines') or {}).get(t['slug']) or t['description']
+
+    def directory(self):
+        p = os.path.join(self.src, 'data', 'rooms-directory.json')
+        return json.load(open(p, encoding='utf-8')).get('rooms', []) if os.path.isfile(p) else []
+
+    def scores(self):
+        return {k: v for k, v in (self.topic_cfg().get('popularScores') or {}).items() if isinstance(v, (int, float))}
+
+    def popular_rows(self, kind):
+        """Rows of one type for the Popular tracks and Explore: domain rows = rooms-directory.json rows without a path;
+        topic rows = open topics (topics.openSlugs) with their card tagline. Each row gets its score (or None)."""
+        sc = self.scores()
+        if kind == 'domain':
+            return [dict(r, type='domain', score=sc.get(r['id'])) for r in self.directory() if not r.get('path') and r.get('domain')]
+        # K2 (2026-12-10): an open topic room with no popularScores entry scores 0 (listed last), so adding a room stays data-only
+        return [{'id': t['slug'], 'type': 'topic', 'name': t['title'], 'tagline': self.topic_tagline(t), 'score': sc.get(t['slug'], 0)}
+                for t in self.open_topics()]
+
+    def ranked(self, kind, cap=TRACK_MAX):
+        """Popular track rows of one type: scored rows only, score descending, ties by id (Minerva final/SPEC.md 4)."""
+        known = {r['id'] for r in self.directory()} | {t['slug'] for t in self.topics()}
+        stray = sorted(k for k in self.scores() if k not in known)
+        if stray:
+            raise RenderError('topics.popularScores names unknown rooms: %s' % ', '.join(stray))
+        out = [r for r in self.popular_rows(kind) if r['score'] is not None]
+        out.sort(key=lambda r: (-r['score'], r['id']))
+        for r in out:
+            href = self.row_href(r)
+            if not (href.startswith('https://') or href.startswith(self.ctx['brand']['topicPathPrefix'])):
+                raise RenderError('%s link %r is not https:// or a topic path' % (r['id'], href))
+        return out[:cap]
+
+    def row_href(self, r):
+        """Link for a directory row: topic rows follow the brand topic prefix (/t/<slug>/), domain rows their own https domain."""
+        if r.get('type') == 'topic':
+            return self.topic_url(r['id'])
+        return 'https://%s/' % r['domain']
+
+    @staticmethod
+    def initials(name, kind):
+        if kind == 'domain':
+            w = re.sub(r'chat$', '', name, flags=re.I) or name
+            return w if w.isdigit() else w[:2].lower()
+        return name[:1].upper()
+
+    def card_html(self, r, kind, rank, total):
+        e = esc_for('.html')
+        b = self.ctx['brand']
+        href = self.row_href(r)
+        meta = ('%s%s' % (b['primaryDomain'], href.rstrip('/'))) if r.get('type') == 'topic' else r['domain']
+        label = '%s %s' % ('domain' if kind == 'domain' else b['topicNoun']['one'], b['roomNoun']['many'])
+        if r['score'] is None:  # a new room listed by its slug alone (no popularScores entry yet)
+            score, rank_txt = '', 'New %s %s' % (b['topicNoun']['one'], b['roomNoun']['one'])
+        else:
+            score, rank_txt = '%.1f' % r['score'], 'Ranked %d of %d popular %s' % (rank, total, label)
+        return ('<li class="rb-card" data-room="%s" data-score="%s" data-type="%s"><a class="rb-link" href="%s">'
+                '<span aria-hidden="true" class="rb-icon rb-icon--%s">%s</span><span class="rb-text">'
+                '<span class="rb-name">%s</span><span class="rb-tag">%s</span><span class="rb-meta">%s</span></span>'
+                '<span class="rb-rank">%s</span></a></li>'
+                % (e(r['id']), score, kind, e(href), kind, e(self.initials(r['name'], kind)), e(r['name']),
+                   e(r.get('tagline', '')), e(meta), e(rank_txt)))
+
+    def track_html(self, kind, rows=False, cap=TRACK_MAX, allow_short=False):
+        rs = self.ranked(kind, cap)
+        if len(rs) < TRACK_MIN and not (allow_short and kind == 'topic'):
+            raise RenderError('Popular %s track has %d scored rooms; at least %d are needed' % (kind, len(rs), TRACK_MIN))
+        tid = 'rb-dom' if kind == 'domain' else 'rb-top'
+        return '<ul aria-labelledby="%s" class="rb-list%s">%s</ul>' % (
+            tid, ' rb-list--rows' if rows else '', ''.join(self.card_html(r, kind, i + 1, len(rs)) for i, r in enumerate(rs)))
+
+    def topic_cards_html(self, rows=True):
+        if not self.open_topics():
+            return ''
+        # directory pages list whatever is open (rollback: none; half-open wave: 1 to 5), never fail the build
+        rs = self.listed_topics()
+        return '<ul class="rb-list%s">%s</ul>' % (' rb-list--rows' if rows else '',
+                                                 ''.join(self.card_html(r, 'topic', i + 1, len(rs)) for i, r in enumerate(rs)))
+
+    def rail_mix_json(self):
+        """Right rail "Suggested rooms" candidates (Minerva final/SPEC.md 2): the scored domain and open topic rooms, each list in
+        score order, as a JS literal for hub.js. hub.js drops the hero and Also featured rooms, interleaves domain / topic /
+        domain / topic and keeps 12, tagging each Domain room or Topic room. Fewer than 6 rooms of a kind = no mix (the rail stays)."""
+        b = self.ctx['brand']
+        out = {}
+        for kind in ('domain', 'topic'):
+            rows = self.ranked(kind, cap=None)
+            out[kind] = [{'name': r['name'], 'tagline': r.get('tagline', ''),
+                          'url': self.row_href(r),
+                          'meta': (b['primaryDomain'] + self.row_href(r).rstrip('/')) if kind == 'topic' else r['domain']}
+                         for r in rows]
+        if any(len(out[k]) < TRACK_MIN for k in ('domain', 'topic')):
+            return '{}'  # no mix: hub.js keeps the shell's own Suggested rooms rail (the documented rollback)
+        txt = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
+        return txt.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
+
+    def topic_chips_html(self):
+        e = esc_for('.html')
+        items = ''.join('<li><a class="rb-chip" href="%s">%s</a></li>' % (e(self.topic_url(t['slug'])), e(t['title']))
+                        for t in self.open_topics()[:CHIPS])
+        if not items:
+            return ''
+        return items + '<li><a class="rb-chip rb-chip--all" href="%s">All topics</a></li>' % e(self.ctx['brand']['topicPathPrefix'])
+
+    def blocks(self, text, cond, where):
+        """Keep or drop <!--if:NAME--> blocks (NAME in cond); markers never reach the output."""
+        if '<!--if:' not in text:
+            return text
+        for _ in range(5):
+            def keep(m):
+                if m.group(1) not in cond:
+                    raise RenderError('%s: unknown block if:%s' % (where, m.group(1)))
+                return m.group(2) if cond[m.group(1)] else ''
+            text = BLOCK_RE.sub(keep, text)
+        if '<!--if:' in text or '<!--/if:' in text:
+            raise RenderError('%s: unbalanced <!--if:--> block' % where)
+        return text
+
+    def write_topic_room(self, topic, hub_site, index_text):
+        """One open topic as a Shared Shell room: <prefix><slug>/site.json + templates/index.html in room mode."""
+        b = self.ctx['brand']
+        slug, name, desc = topic['slug'], topic['title'], topic['description']
+        site = json.loads(json.dumps(hub_site))
+        site.update({'siteId': TOPIC_SITE_PREFIX + slug, 'name': name, 'tagline': desc,
+                     'composePlaceholder': 'Post in %s' % name,
+                     'emptyState': 'No posts in %s yet. Start the conversation.' % name,
+                     'trustBlurb': 'One %s account signs you in here, on the hub and in every %s.' % (b['name'], b['roomNoun']['one'])})
+        site['stories'] = {'enabled': False}
+        img = self.room_image(slug)
+        if img:
+            site['heroImages'] = img[0]
+        words = [w for w in re.split(r'[^A-Za-z0-9]+', name) if w and w.lower() not in ('and', 'the', 'of')]
+        site.setdefault('skin', {})['avatarInitials'] = ''.join(w[0] for w in words[:2]).upper() or name[:1].upper()
+        site_rel = '%s/%s/site.json' % (self.topic_dir, slug)
+        data = (json.dumps(site, indent=2, ensure_ascii=False) + '\n').encode('utf-8')
+        self.write(site_rel, data)
+        st = topic.get('status', 'hidden')
+        prof = topic.get('legalProfile', 'standard-18')
+        rule = (self.topic_cfg().get('roomRules') or {}).get(slug, '')
+        text = self.blocks(index_text, {'hub': False, 'room': True, 'room-not-advice': prof == 'sensitive-18', 'room-rule': bool(rule),
+                                        'room-image': bool(img)},
+                           'index.html (topic room %s)' % slug)
+        page = {'title': '%s · %s' % (name, b['name']), 'description': desc,
+                'robots': topic_status.robots(st, self.topic_cfg()['hubNoindex']),
+                'canonical': self.canonical(self.topic_path(slug))}
+        og = img[1].get('og') if img else None
+        og = og or self.room_og(slug, name)
+        if og:
+            page.update({'ogImage': og, 'ogAlt': '%s, a %s %s %s' % (name, b['name'], b['topicNoun']['one'], b['roomNoun']['one'])})
+        room = {'slug': slug, 'name': name, 'description': desc, 'siteId': site['siteId'], 'rule': rule,
+                'uploads': 'off' if site.get('imageUploads') is False else 'on',
+                'where': '%s%s%s/' % (b['primaryDomain'], b['topicPathPrefix'], slug)}
+        if img:
+            it = img[1]
+            v = lambda k: '%s?v=%s' % (it[k], self.assets[it[k]])
+            foc = []
+            if it.get('focal'):
+                foc.append('--room-focal: %s' % it['focal'])
+            if it.get('focalDesktop'):
+                foc.append('--room-focal-desktop: %s' % it['focalDesktop'])
+            room.update({'imageSrc': v('src'), 'imageSrcSm': v('srcSm') if it.get('srcSm') else v('src'), 'imageFallback': v('fallback'),
+                         'imageW': str(it['w']), 'imageH': str(it['h']), 'imageFocalStyle': '; '.join(foc) or '--room-focal: 50% 50%',
+                         'imageAlt': it['alt'], 'imageCredit': it['credit'], 'imageLicense': it['license'],
+                         'imageModified': (' · %s' % it['modified']) if it.get('modified') else '',
+                         'imageLicenseUrl': it['licenseUrl'], 'imageSourceUrl': it['sourceUrl']})
+        self.site_asset = '/%s?v=%s' % (site_rel, hashlib.sha256(data).hexdigest()[:10])
+        try:
+            out = self.render_text(text, '.html', page, where='index.html (topic room %s)' % slug,
+                                   extra={'shell': dict(self.ctx['shell'], csp=self.csp_auth), 'room': room})
+        finally:
+            self.site_asset = None
+        self.write(self.topic_path(slug), out.encode('utf-8'))
 
     def sitemap(self, topics):
         b = self.ctx['brand']

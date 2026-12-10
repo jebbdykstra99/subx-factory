@@ -8,12 +8,16 @@
   <article class="legal-doc">
     <p class="legal-kicker">{{brand.name}}</p>
     <h1>{{brand.roomNoun.Many}}</h1>
-    <p>Live {{brand.name}} {{brand.roomNoun.many}}, one {{brand.topicNoun.one}} each. Featured {{brand.roomNoun.many}} come first. Each {{brand.roomNoun.one}} has its own address and its own posted rules. Paused {{brand.roomNoun.many}} are not listed.</p>
+    <p>Live {{brand.name}} {{brand.roomNoun.many}}, one {{brand.topicNoun.one}} each. Each {{brand.roomNoun.one}} has its own posted rules. Paused {{brand.roomNoun.many}} are not listed.</p>
+    <h2>{{brand.topicNoun.One}} {{brand.roomNoun.many}} on {{brand.primaryDomain}}</h2>
+    {{topics:roomsList}}
+    <p><a href="{{brand.topicPathPrefix}}">All {{brand.topicNoun.one}} {{brand.roomNoun.many}}</a></p>
+    <h2>{{brand.roomNoun.Many}} with their own address</h2>
+    <p>Featured {{brand.roomNoun.many}} come first.</p>
   </article>
   {{partner:roomsTab}}
   <div class="hub-rooms hub-rooms-directory" id="hub-rooms" aria-live="polite"><div class="empty-note">Loading {{brand.roomNoun.many}}…</div></div>
   <article class="legal-doc">
-    <p>{{brand.topicNoun.Many}} are not open yet. <a href="{{brand.topicPathPrefix}}">See what is planned.</a></p>
     <p><a href="/">Back to {{brand.name}}</a> · <a href="/about.html">About</a> · <a href="/guidelines.html">Community guidelines</a> · <a href="/report.html">Report</a></p>
   </article>
 {{> footer}}

@@ -181,11 +181,13 @@
   /* Desktop MacBook widths: show a Room Brief right rail and let the center
      column fill the space between the left nav and that rail. Phone is unchanged. */
   @media (min-width: 1000px) {
-    body.hub-home[data-home-design="hero-room"] .right-panel {
+    body.hub-home[data-home-design="hero-room"] .right-panel,
+    body.hub-home.topic-room .right-panel {
       display: flex;
       flex-direction: column;
     }
-    body.hub-home[data-home-design="hero-room"] .main {
+    body.hub-home[data-home-design="hero-room"] .main,
+    body.hub-home.topic-room .main {
       margin-right: var(--right-w);
     }
     body.hub-home[data-home-design="hero-room"] #page-thoughts {
@@ -430,7 +432,12 @@
   </style>
   <link rel="preload" href="{{asset:/site.json}}" as="fetch" crossorigin="anonymous">
 </head>
+<!--if:hub-->
 <body class="hub-home" data-home-design="hero-room" data-hero-room="gpchat" data-hero-layout="also-featured" data-hero-also="">
+<!--/if:hub-->
+<!--if:room-->
+<body class="hub-home topic-room" data-topic="{{room.slug}}" data-site-id="{{room.siteId}}" data-uploads="{{room.uploads}}">
+<!--/if:room-->
 
 <button class="hamburger" id="hamburger" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
   <span></span><span></span><span></span>
@@ -462,18 +469,36 @@
           Home
         </a>
       </li>
+<!--if:hub-->
       <li>
         <a href="#rooms" class="nav-social-link" id="nav-rooms" data-home-pane="rooms">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 20V9h6v11"/><circle cx="13.2" cy="14.5" r="0.7" fill="currentColor" stroke="none"/></svg>
           {{brand.roomNoun.Many}}
         </a>
       </li>
+<!--/if:hub-->
+<!--if:room-->
+      <li>
+        <a href="/rooms.html" class="nav-social-link" id="nav-rooms-page">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 20V9h6v11"/><circle cx="13.2" cy="14.5" r="0.7" fill="currentColor" stroke="none"/></svg>
+          {{brand.roomNoun.Many}}
+        </a>
+      </li>
+<!--/if:room-->
+      <li>
+        <a href="{{brand.topicPathPrefix}}" class="nav-social-link" id="nav-topic-rooms">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 3 7 21M17 3l-2 18M4 9h17M3 15h17"/></svg>
+          {{brand.topicNoun.One}} {{brand.roomNoun.many}}
+        </a>
+      </li>
+<!--if:hub-->
       <li>
         <a href="#hub-following" class="nav-social-link" id="nav-hub-following" data-hub-view="following">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           Following
         </a>
       </li>
+<!--/if:hub-->
     </ul>
     <details class="nav-more">
       <summary>
@@ -487,6 +512,7 @@
           Explore
         </a>
       </li>
+<!--if:hub-->
       <li>
         <a href="#hub-notifications" class="nav-social-link" id="nav-hub-notifications" data-hub-view="notifications">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -500,6 +526,7 @@
           Chat
         </a>
       </li>
+<!--/if:hub-->
       <li>
         <a href="#profile" class="nav-social-link" id="nav-profile" data-social="profile">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -538,6 +565,26 @@
 <main class="main">
 
   <section class="page active" id="page-thoughts">
+<!--if:room-->
+    <header class="topic-room-top" id="topic-room-intro">
+<!--if:room-image-->
+      <figure class="topic-room-photo"><picture><source type="image/webp" srcset="{{room.imageSrcSm}} 600w, {{room.imageSrc}} 1200w" sizes="(max-width: 700px) 100vw, 600px"><img src="{{room.imageFallback}}" width="{{room.imageW}}" height="{{room.imageH}}" alt="{{room.imageAlt}}" style="{{room.imageFocalStyle}}" decoding="async" fetchpriority="high"></picture><figcaption class="topic-room-credit">Photo: <a href="{{room.imageSourceUrl}}" rel="noopener nofollow">{{room.imageCredit}}</a> · <a href="{{room.imageLicenseUrl}}" rel="noopener nofollow license">{{room.imageLicense}}</a>{{room.imageModified}}</figcaption></figure>
+<!--/if:room-image-->
+      <a class="topic-room-brand" href="/" aria-label="{{brand.name}} home"><span class="brand-icon hub-page-cat" aria-hidden="true"></span><span class="hub-wordmark">{{brand.name}}</span></a>
+      <p class="topic-room-crumb"><a href="/">{{brand.name}}</a> <span aria-hidden="true">›</span> <a href="{{brand.topicPathPrefix}}">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</a></p>
+      <h1 class="topic-room-name">{{room.name}}</h1>
+      <p class="topic-room-desc">{{room.description}}</p>
+      <p class="topic-room-where">A {{brand.name}} {{brand.topicNoun.one}} {{brand.roomNoun.one}} · <span>{{room.where}}</span></p>
+<!--if:room-rule-->
+      <p class="topic-room-rule">{{room.rule}}</p>
+<!--/if:room-rule-->
+<!--if:room-not-advice-->
+      <p class="topic-room-advice" data-profile="sensitive-18">{{brand.notAdvice}}</p>
+<!--/if:room-not-advice-->
+      <p class="topic-room-note">New {{brand.roomNoun.one}}: open to read and post, not in search yet. It can show up in search once 20 or more posts from at least 5 different people land here within 14 days. AI steward posts carry the AI steward label.</p>
+    </header>
+<!--/if:room-->
+<!--if:hub-->
     <header class="hub-top" id="hub-intro">
       <div class="hub-brand-bar">
         <div class="hub-search-closed hub-search-closed-center">
@@ -562,6 +609,9 @@
           <span class="hub-search-field-label">Search rooms</span>
         </button>
       </div>
+      <!--if:topics-open-->
+      <nav aria-label="{{brand.topicNoun.One}} {{brand.roomNoun.many}}" class="rb-chips"><span class="rb-chips-label" id="rb-chips-label">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</span><ul aria-labelledby="rb-chips-label" class="rb-chips-row">{{topics:chips}}</ul></nav>
+      <!--/if:topics-open-->
       <div class="hub-search-anchor" id="hub-search-anchor">
         <div class="hub-search-popover" id="hub-search-popover" role="dialog" aria-modal="true" aria-label="Search rooms" aria-hidden="true">
           <div class="hub-search-sheet-head">
@@ -784,6 +834,15 @@
         </div>
       </section>
       <!-- featured-rotation:end -->
+      <!--if:topics-open-->
+      <section aria-labelledby="rb-title" class="rb" id="hub-rooms-balance">
+        <div class="rb-head"><div><h2 class="rb-title" id="rb-title">Popular {{brand.roomNoun.many}}</h2><p class="rb-note">Two ways in: a {{brand.roomNoun.one}} with its own address, or a {{brand.topicNoun.one}} on {{brand.primaryDomain}}. Ranked by interest in the {{brand.topicNoun.one}}.</p></div></div>
+        <div class="rb-grid">
+          <div class="rb-track"><div class="rb-track-head"><h3 class="rb-track-title" id="rb-dom">Popular domain {{brand.roomNoun.many}}</h3><a class="rb-all" href="#rooms">All {{brand.roomNoun.many}}</a></div>{{rooms:homeCards}}</div>
+          <div class="rb-track"><div class="rb-track-head"><h3 class="rb-track-title" id="rb-top">Popular {{brand.topicNoun.one}} {{brand.roomNoun.many}}</h3><a class="rb-all" href="{{brand.topicPathPrefix}}">All {{brand.topicNoun.many}}</a></div>{{topics:homeCards}}</div>
+        </div>
+      </section>
+      <!--/if:topics-open-->
       <div class="hub-cta-row" id="hub-feed-cta" hidden>
         <a class="hub-cta" id="hub-browse-rooms" href="#rooms">Browse rooms</a>
       </div>
@@ -806,6 +865,7 @@
     {{partner:widget}}
     <div id="hub-rooms-partner" hidden></div>
     <div class="hub-rooms" id="hub-rooms" hidden></div>
+<!--/if:hub-->
     <div class="thoughts-tabs" role="tablist">
       <button class="thoughts-tab active" data-thoughts-tab="foryou" role="tab">For You</button>
       <button class="thoughts-tab" data-thoughts-tab="hot" role="tab">Hot</button>
@@ -861,6 +921,11 @@
     </div>
 
     <div class="thoughts-feed" id="thoughts-feed"></div>
+<!--if:room-->
+    <div class="topic-room-legend">
+{{> legend}}
+    </div>
+<!--/if:room-->
   </section>
 
   <section class="page" id="page-news">
@@ -952,15 +1017,16 @@
     </div>
   </div>
   <div class="explore-tabs thoughts-tabs">
-    <button class="thoughts-tab active" data-explore-tab="places">Places</button>
-    <button class="thoughts-tab" data-explore-tab="topics">Topics</button>
+    <button class="thoughts-tab active" data-explore-tab="topics">{{brand.topicNoun.One}} {{brand.roomNoun.many}}</button>
+    <button class="thoughts-tab" data-explore-tab="places">Domain {{brand.roomNoun.many}}</button>
   </div>
-  <div class="explore-pane active" id="explore-pane-places"></div>
-  <div class="explore-pane" id="explore-pane-topics"></div>
+  <div class="explore-pane active" id="explore-pane-topics"></div>
+  <div class="explore-pane" id="explore-pane-places"></div>
 </div>
 
 <!-- ── Right rail ───────────────────────────────────── -->
 <aside class="right-panel" id="right-panel">
+<!--if:hub-->
   <div class="hub-rail-search" id="hub-rail-search">
     <div class="hub-search-field" role="search">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -972,6 +1038,7 @@
       <div class="hub-search-results" id="hub-search-results-rail"></div>
     </div>
   </div>
+<!--/if:hub-->
   <div class="hub-rail-scroll" id="hub-rail-scroll">
   <div class="right-panel-header">
     <div class="right-panel-brief-kicker">Room Brief</div>
@@ -1066,6 +1133,7 @@
     <button type="button" class="hub-pick-close" data-hub-close>Close</button>
   </div>
 </div>
+<!--if:hub-->
 <div class="hub-search-scrim" id="hub-search-scrim" data-hub-search-close tabindex="-1" aria-label="Close search"></div>
 <div class="hub-search-sheet" id="hub-search-sheet" role="dialog" aria-modal="true" aria-label="Search rooms" aria-hidden="true">
   <div class="hub-search-sheet-head">
@@ -1080,6 +1148,7 @@
   </div>
   <div class="hub-search-results" id="hub-search-results-sheet"></div>
 </div>
+<!--/if:hub-->
 {{> scripts}}
 </body>
 </html>
