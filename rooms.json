@@ -825,6 +825,51 @@
       },
       "allowLoss": [],
       "notes": "Preview lock on (noindex, nofollow). Independent room, not the FAA. keepFiles includes takedown.js to match the fleet. Do not add to the hub featured rail. pixel is false until privacy copy names the beacon. topics/seed_wave2_agency.json still lists faachat.com as an aviation-safety doorway; that seed file is unchanged in this PR."
+    },
+    {
+      "room": "praychat",
+      "repo": "jebbdykstra99/praychat",
+      "domain": "praychat.com",
+      "siteId": "praychat",
+      "cluster": "F-pray",
+      "order": 23,
+      "status": "blocked",
+      "accountsOpen": true,
+      "waitFor": [
+        "repo, Pages and DNS (owner)",
+        "allowlist seed for this siteId (owner)",
+        "Key 1 and Key 2 clear"
+      ],
+      "keepFiles": [
+        "takedown.js"
+      ],
+      "features": {},
+      "skin": {
+        "avatarInitials": "PR",
+        "bioDefault": "Pray together, across faiths."
+      },
+      "sitePatch": {
+        "preview": true,
+        "robots": "noindex, nofollow",
+        "pixel": false,
+        "redditCrosspost": false,
+        "imageUploads": false,
+        "stories": {
+          "enabled": false
+        },
+        "_dropKeys": [
+          "redditSr"
+        ],
+        "minAge": 18,
+        "theme": {
+          "accentLight": "#4338a8",
+          "accentDark": "#a9a4f5",
+          "accentFill": "#4338a8",
+          "accentOn": "#ffffff"
+        }
+      },
+      "allowLoss": [],
+      "notes": "Preview lock on (noindex, nofollow). Independent room, not a church. Accent colors are a proposal pending Vesta and Minerva agreement. Do not add to the hub featured rail. imageUploads false at launch. dms off until the abuse panel agrees."
     }
   ]
 }

@@ -32,7 +32,7 @@ const DOCS = allowedDocs();
 await env.clearFirestore();
 const seeded = await seedAllowed(env, DOCS);
 console.log('variant: ' + (HUB ? 'hub-signin' : 'proposed') + ', seeded ' + seeded.length + ' siteIds');
-await t('A0 seed plan has 26 siteIds and no subx', seeded.length === 26 && !seeded.includes('subx') ? Promise.resolve() : Promise.reject(new Error(String(seeded.length))));
+await t('A0 seed plan has 27 siteIds and no subx', seeded.length === 27 && !seeded.includes('subx') ? Promise.resolve() : Promise.reject(new Error(String(seeded.length))));
 
 // 1. allowed siteId passes (canonical, short room id, alias, preview room)
 await t('A1 allowed gpchat member post + throttle batch ok', assertSucceeds(guardedPost(db('u1'), 'u1', post('u1', 'gpchat'))));

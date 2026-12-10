@@ -133,7 +133,7 @@ ok('--accent-ink: var(--accentDark, var(--subx-accent-ink-dark' in w3, 'Lights O
 ok('--subx-fill-aa: var(--accentFill,' in w3 and '--subx-on-aa: var(--accentOn,' in w3, 'filled buttons prefer rooms.json accentFill / accentOn')
 rooms = json.load(open(os.path.join(ROOT, 'rooms.json')))['rooms']
 live = [e for e in rooms if e['room'] not in HELD]
-ok(len(live) == 16, '16 non-held rooms (%d)' % len(live))
+ok(len(live) == 17, '17 non-held rooms (%d)' % len(live))
 for e in rooms:
     th = e.get('sitePatch', {}).get('theme') or {}
     if e['room'] in HELD:
