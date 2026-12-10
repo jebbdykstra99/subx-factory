@@ -833,7 +833,7 @@
       "siteId": "praychat",
       "cluster": "F-pray",
       "order": 23,
-      "status": "blocked",
+      "status": "ready",
       "accountsOpen": true,
       "waitFor": [
         "repo, Pages and DNS (owner)",
@@ -869,7 +869,7 @@
         }
       },
       "allowLoss": [],
-      "notes": "Preview lock on (noindex, nofollow). Independent room, not a church. Accent colors are a proposal pending Vesta and Minerva agreement. Do not add to the hub featured rail. imageUploads false at launch. dms off until the abuse panel agrees."
+      "notes": "Preview lock on (noindex, nofollow). Independent room, not a church. Accent colors are a proposal pending Vesta and Minerva agreement. Do not add to the hub featured rail. imageUploads false at launch. dms off until the abuse panel agrees. Status is ready only so tools/stamp.py can stamp the SubX cat link (Jebb, Dec 10 2026 12:45 PM MT); the launch gates in waitFor (repo, Pages, DNS, allowlist seed, Key 1 and Key 2) still apply."
     }
   ]
 }
