@@ -14,6 +14,8 @@
     "test:hub": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-hub 'DM=off RULES=firestore.rules node hub-signin.test.mjs'",
     "test:hub:dm-on": "cp ../firestore.rules.hub-signin.proposed.dm-on firestore.rules && firebase emulators:exec --only firestore --project demo-subx-hub 'DM=on RULES=firestore.rules node hub-signin.test.mjs'",
     "test:hub:main": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-guard 'RULES=firestore.rules node test.mjs'",
+    "test:live": "cp ../firestore.rules.live firestore.rules && firebase emulators:exec --only firestore --project demo-subx-live 'RULES=firestore.rules node live_rules.test.mjs'",
+    "test:live:allowlist": "cp ../firestore.rules.live firestore.rules && firebase emulators:exec --only firestore --project demo-subx-allow 'VARIANT=hub RULES=firestore.rules node allowlist.test.mjs'",
     "test:topics": "cp ../firestore.rules.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'RULES=firestore.rules node topic_rooms.test.mjs'",
     "test:topics:baseline": "cp ../firestore.rules.BASELINE_box_subx-og firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'VARIANT=baseline RULES=firestore.rules node topic_rooms.test.mjs'"
   },
