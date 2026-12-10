@@ -21,7 +21,7 @@ const ALIASES = DOCS.filter((d) => d.source === 'alias').map((d) => d.siteId);
 const BASE15 = ['samochat', 'bartchat', '415chat', 'gpchat', '27chat', '808chat', 'buffettchat', 'gaichat', 'popechat', 'recruitchat',
   'booze', 'buffet', 'boyfriend', 'cia', 'cobra'];
 // Proposed uploads-off rooms (uploadsAllowed() in storage.rules.proposed; unchanged by the allowlist PR).
-const NO_UPLOADS = ['gpchat', '311chat', 'booze', 'popechat', 'faachat', 'upsetchat'];
+const NO_UPLOADS = ['gpchat', '311chat', 'booze', 'popechat', 'faachat', 'upsetchat', 'praychat'];
 const canUpload = (sid) => (BASELINE ? BASE15.includes(sid) : !NO_UPLOADS.includes(sid));
 const results = []; let failN = 0;
 async function t(name, p) { try { await p; results.push('PASS ' + name); } catch (e) { failN++; results.push('FAIL ' + name + ' :: ' + String(e.message || e).slice(0, 160)); } }

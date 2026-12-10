@@ -23,7 +23,7 @@ service firebase.storage {
     // download-token URL is fetched, so media URL revocation on hide/takedown is handled by revoking
     // metadata.firebaseStorageDownloadTokens via Admin SDK (hide_content.cjs --revoke-token --object-path <path>).
     function uploadsAllowed(siteId) {
-      return factorySiteId(siteId) && !(siteId in ['gpchat', '311chat', 'booze', 'popechat', 'faachat', 'upsetchat']);
+      return factorySiteId(siteId) && !(siteId in ['gpchat', '311chat', 'booze', 'popechat', 'faachat', 'upsetchat', 'praychat']);
     }
     function uploadSiteId(siteId) {
       return uploadsAllowed(siteId);
