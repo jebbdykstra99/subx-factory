@@ -317,6 +317,12 @@
       "title": "Board Games",
       "snippet": "Game nights, rules questions and what to play next.",
       "url": "https://subx.it/t/board-games/"
+    },
+    {
+      "tag": "Topic room",
+      "title": "Birding",
+      "snippet": "Sightings, ID help, gear, and good spots for watching birds.",
+      "url": "https://subx.it/t/birding/"
     }
   ],
   "nests": [],
@@ -354,7 +360,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "7376c5d85406a9ae04b2cf0cb738d2ea990dfeaf6e4f5103b94c8d96c7ea72a6",
+        "sha256": "14abcda27a5e2aba219290624434134dcdcf0c2db5b2cc1535183f370153f097",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },
@@ -413,7 +419,6 @@
       "t/italy/index.html",
       "t/taxes/index.html",
       "t/retirement/index.html",
-      "t/birding/index.html",
       "t/barbecue/index.html",
       "t/cheese/index.html",
       "t/songwriting/index.html",
