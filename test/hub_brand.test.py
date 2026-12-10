@@ -1105,5 +1105,48 @@ ok('publicdomain/mark/1.0/' in re.search(r'data-topic-credit="pets">(.*?)</artic
    and 'licenses/by/2.0/' in re.search(r'data-topic-credit="camping">(.*?)</article>', _sec, re.S).group(1),
    'credits.html: pets uses the Public Domain Mark deed, camping uses CC BY 2.0')
 
+# ---- Quinn P2 #119 (32de16ad): credits.html scrolled sideways at 375px (427px wide); long Commons file-name links ----
+_csrc = read(os.path.join(ROOT, 'hub', 'src', 'templates', 'credits.html'))
+_csite = read(os.path.join(SITE, 'credits.html'))
+_wrap = re.compile(r'\.credits-topic-rooms\s*,\s*\.credits-topic-rooms a\s*\{\s*overflow-wrap:\s*anywhere;\s*\}')
+ok(bool(_wrap.search(_csrc)) and bool(_wrap.search(_csite))
+   and _csite.find('.credits-topic-rooms a') < _csite.find('</head>'),
+   'credits.html: the topic-room photo credit rows wrap long file-name links (overflow-wrap: anywhere) in source and rendered page')
+_node = shutil.which('node')
+_chrome = os.environ.get('CHROME') or '/usr/bin/google-chrome'
+if not _node or not os.path.exists(_chrome) or not os.path.isdir(os.path.join(ROOT, 'node_modules', 'puppeteer-core')):
+    print('skip credits.html 375px layout check (no node, Chrome or puppeteer-core)')
+else:
+    _js = r"""
+const req = require('module').createRequire(process.argv[2] + '/package.json');
+const puppeteer = req('puppeteer-core');
+const { pathToFileURL } = require('url');
+const path = require('path');
+(async () => {
+  const b = await puppeteer.launch({ executablePath: process.argv[3], headless: 'new', args: ['--no-sandbox'] });
+  const p = await b.newPage();
+  const out = [];
+  for (const w of [320, 375]) {
+    await p.setViewport({ width: w, height: 812, isMobile: true, deviceScaleFactor: 1 });
+    await p.goto(pathToFileURL(path.join(process.argv[2], 'hub', 'site', 'credits.html')).href, { waitUntil: 'load' });
+    out.push(await p.evaluate((w) => ({ w, client: document.documentElement.clientWidth, scroll: document.documentElement.scrollWidth,
+      rows: document.querySelectorAll('[data-topic-credit]').length }), w));
+  }
+  await b.close();
+  console.log(JSON.stringify(out));
+})().catch((e) => { console.error(String(e)); process.exit(2); });
+"""
+    with tempfile.TemporaryDirectory() as _td:
+        _f = os.path.join(_td, 'credits_375.cjs')
+        open(_f, 'w', encoding='utf-8').write(_js)
+        _r = subprocess.run([_node, _f, ROOT, _chrome], capture_output=True, text=True, timeout=120)
+    try:
+        _res = json.loads(_r.stdout.strip().splitlines()[-1]) if _r.returncode == 0 else []
+    except (ValueError, IndexError):
+        _res = []
+    ok(len(_res) == 2 and all(x['scroll'] <= x['w'] and x['client'] == x['w'] and x['rows'] == len(_with_photo) for x in _res),
+       'credits.html (Chrome): no sideways scroll at 375px or 320px, scrollWidth <= viewport (%s)'
+       % (', '.join('%dpx: scroll %d' % (x['w'], x['scroll']) for x in _res) or (_r.stdout + _r.stderr).strip()[-300:]))
+
 print('\n%d failure(s)' % len(fails))
 sys.exit(1 if fails else 0)
