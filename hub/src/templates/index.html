@@ -1084,7 +1084,12 @@
   <div class="hub-rail-scroll" id="hub-rail-scroll">
   <div class="right-panel-header">
     <div class="right-panel-brief-kicker">Room Brief</div>
+<!--if:hub-->
     <div class="right-panel-brief-title">What {{brand.name}} is</div>
+<!--/if:hub-->
+<!--if:room-->
+    <div class="right-panel-brief-title">Room Brief</div>
+<!--/if:room-->
   </div>
   <div class="right-panel-brief">
     <p>{{brand.name}} is a home for small public {{brand.roomNoun.many}}, each about one {{brand.topicNoun.one}}. Some {{brand.roomNoun.many}} also have their own web address. This hub at {{brand.primaryDomain}} brings the live {{brand.roomNoun.many}} together in one place.</p>

@@ -1317,3 +1317,11 @@ body.hub-topic .topic-shell .legal-footer { margin: 2rem 0 0; }
   body.hub-topic .topic-shell-tabs { padding-left: 0; }
 }
 body.hub-topic .topic-shell .sidebar .nav-social-link { color: var(--text-strong); text-decoration: none; }
+
+/* Open topic rooms (/t/books/, /t/pets/, /t/dogs/ ...): at 1440/1200 the 240px nav squeezed
+   "Notifications" so it broke mid-word ("Notification" / "s") and the SOON badge wrapped.
+   Keep the label on one line and the badge at full size. */
+@media (min-width: 901px) {
+  body.topic-room .sidebar .nav-social-link { white-space: nowrap; overflow-wrap: normal; gap: 0.75rem; }
+  body.topic-room .sidebar .nav-social-link .nav-soon { flex-shrink: 0; white-space: nowrap; }
+}
