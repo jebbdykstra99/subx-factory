@@ -52,7 +52,7 @@
       "cluster": "T0",
       "order": 2,
       "status": "ready",
-      "accountsOpen": true,
+      "accountsOpen": false,
       "waitFor": [],
       "keepFiles": [
         "gate.js"
@@ -68,7 +68,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "nestSlugNorm"
+      ],
       "notes": ""
     },
     {
@@ -79,7 +81,7 @@
       "cluster": "T0",
       "order": 3,
       "status": "ready",
-      "accountsOpen": true,
+      "accountsOpen": false,
       "waitFor": [],
       "keepFiles": [],
       "features": {},
@@ -93,7 +95,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "nestSlugNorm"
+      ],
       "notes": "HTTPS cert SAN mismatch on behindtheblackwall.com (known, out of band). Drift check reports ERROR but does not fail.",
       "driftIgnore": [
         "https"
