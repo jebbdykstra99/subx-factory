@@ -542,7 +542,9 @@
   // Display-name cleaning (Aegis K1 + Juno K2): NFKC, drop every Default_Ignorable_Code_Point
   // (incl. U+115F, U+1160, U+3164), but keep a U+200D that joins emoji: kept only when the
   // nearest character on each side, skipping emoji modifiers and variation selectors, is
-  // Extended_Pictographic. Every other U+200D (e.g. between letters) is dropped. Then trim.
+  // Extended_Pictographic. Every other U+200D (e.g. between letters) is dropped.
+  // U+FE0F is kept only directly after an Extended_Pictographic character. U+2800 (braille
+  // blank) is treated as blank and dropped. Then trim.
   function cleanDisplayName(raw) {
     var chars = Array.from(String(raw || '').normalize('NFKC'));
     var picto = /\p{Extended_Pictographic}/u;
@@ -563,10 +565,21 @@
         if (emojiSide(i, -1) && emojiSide(i, 1)) out += ch;
         continue;
       }
+      if (ch === '\uFE0F') {
+        if (i > 0 && picto.test(chars[i - 1])) out += ch;
+        continue;
+      }
+      if (ch === '\u2800') continue;
       if (ignorable.test(ch)) continue;
       out += ch;
     }
     return out.trim();
+  }
+
+  // Comparison skeleton (Aegis K1): the cleaned name without U+200D and U+FE0F, used for the
+  // reserved-name check only. The display name keeps the cleaned form.
+  function nameSkeleton(name) {
+    return String(name || '').replace(/[\u200D\uFE0F]/g, '');
   }
 
   function onRegister() {
@@ -593,7 +606,7 @@
         err.classList.add('show');
         return;
       }
-      if (name && !host.nameOk(name)) {
+      if (name && !host.nameOk(nameSkeleton(name))) {
         err.textContent = 'That display name is reserved.';
         err.classList.add('show');
         return;

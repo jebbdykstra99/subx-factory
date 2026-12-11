@@ -263,4 +263,48 @@ for (const [label, src] of guardCopies) {
   assert.equal(only.created, false, label + ': U+200D-only name is rejected as blank');
 }
 
+// ---- Round 5 (Aegis K1 + Juno K2) ----
+// U+FE0F is kept only directly after an Extended_Pictographic character; U+2800 (braille blank) is dropped.
+// The reserved check runs on a skeleton of the cleaned name with U+200D and U+FE0F removed; the stored
+// display name keeps the cleaned form.
+for (const [label, src] of guardCopies) {
+  // "admin" wrapped in emoji with a ZWJ is rejected as reserved.
+  for (const typed of ['\u{1F468}\u200Dadmin\u200D\u{1F469}', '\u{1F600}\u200Dadmin', 'admin\u200D\u{1F600}']) {
+    const w = await runRegister(src, typed);
+    assert.equal(w.created, false, label + ': admin wrapped in emoji with ZWJ creates no account');
+    assert.equal(w.msg, 'That display name is reserved.', label + ': admin wrapped in emoji with ZWJ is reserved');
+  }
+  // "🏳️‍🌈 Jane" keeps its display form byte-identical.
+  const flag = '\u{1F3F3}\uFE0F\u200D\u{1F308} Jane';
+  const f = await runRegister(src, flag);
+  assert.equal(f.created, true, label + ': rainbow-flag name is accepted');
+  assert.deepEqual(f.pending, [flag], label + ': rainbow-flag name keeps its display form byte-identical (pending)');
+  assert.deepEqual(f.profile, [flag], label + ': rainbow-flag name keeps its display form byte-identical (profile)');
+  // A U+FE0F inside "admin" is rejected as reserved.
+  for (const typed of ['ad\uFE0Fmin', 'adm\uFE0Fin', '\uFE0Fadmin']) {
+    const v = await runRegister(src, typed);
+    assert.equal(v.created, false, label + ': FE0F inside admin creates no account');
+    assert.equal(v.msg, 'That display name is reserved.', label + ': FE0F inside admin is reserved');
+  }
+  // A lone U+FE0F is blank.
+  const lone = await runRegister(src, '\uFE0F');
+  assert.equal(lone.created, false, label + ': FE0F-only name is rejected as blank');
+  // ❤️ keeps its FE0F.
+  const heart = '\u2764\uFE0F';
+  const h = await runRegister(src, heart);
+  assert.equal(h.created, true, label + ': heart emoji name is accepted');
+  assert.deepEqual(h.pending, [heart], label + ': heart emoji keeps its FE0F (pending)');
+  assert.deepEqual(h.profile, [heart], label + ': heart emoji keeps its FE0F (profile)');
+  // U+2800 (braille blank) only is rejected as blank; embedded U+2800 is dropped.
+  for (const typed of ['\u2800', '\u2800\u2800', ' \u2800\u00a0']) {
+    const b = await runRegister(src, typed);
+    assert.equal(b.created, false, label + ': braille-blank-only name creates no account');
+    assert.equal(b.msg, 'Enter a display name.', label + ': braille-blank-only name is rejected as blank');
+  }
+  const bb = await runRegister(src, 'ad\u2800min');
+  assert.equal(bb.created, false, label + ': braille blank inside admin is reserved');
+  const bn = await runRegister(src, 'Jane\u2800 Doe');
+  assert.deepEqual(bn.pending, ['Jane Doe'], label + ': embedded braille blank is dropped');
+}
+
 console.log('ok   signup_display_name');
