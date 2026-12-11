@@ -548,7 +548,7 @@
     var fbAuth = host.fbAuth;
     host.runWithAuth(err, function () {
       host.authPersistPromise.then(function () {
-      var name = (document.getElementById('cv-reg-name').value || '').trim();
+      var name = (document.getElementById('cv-reg-name').value || '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim();
       var email = (document.getElementById('cv-reg-email').value || '').trim();
       var pw = document.getElementById('cv-reg-pw').value || '';
       var age = document.getElementById('cv-reg-age');

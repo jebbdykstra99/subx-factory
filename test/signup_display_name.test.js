@@ -112,4 +112,97 @@ assert.equal(minted.name, 'Fan 4182');
 assert.equal(minted.handle, 'fan4182');
 assert.equal(minted.minted, true);
 
+// ---- Sign-up display-name guard (onRegister in factory-signin.js) ----
+// Runs the real onRegister from every shipped copy against a fake host + fake DOM (no network, no Firebase),
+// using the real nameOk from factory.js. Rules:
+//  - the typed name has zero-width/invisible characters (U+200B-U+200D, U+2060, U+FEFF) stripped, then is trimmed;
+//  - if nothing is left (empty, spaces, tab, NBSP, zero-width-only) sign-up stops with "Enter a display name." and no account is created;
+//  - a name with an embedded zero-width character that still has visible text is CLEANED and accepted: "Ja\u200bne Doe" is stored
+//    as "Jane Doe"; the cleaned name is what nameOk checks, so "ad\u200bmin" is rejected as reserved, not smuggled past nameOk.
+async function runRegister(src, typed) {
+  const els = {};
+  const mk = (id) => (els[id] = {
+    id, value: '', checked: false, textContent: '', style: {}, parentNode: null,
+    classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); }, contains(c) { return this.s.has(c); } },
+    appendChild() {}, setAttribute() {}, addEventListener() {},
+  });
+  ['cv-reg-name', 'cv-reg-email', 'cv-reg-pw', 'cv-reg-age', 'cv-reg-err', 'cv-login-email', 'cv-login-pw', 'cv-login-err'].forEach(mk);
+  const calls = { create: 0, pending: [], profile: [], signIn: 0 };
+  const host = {
+    fbAuth: {
+      createUserWithEmailAndPassword() { calls.create++; return Promise.resolve({ user: { sendEmailVerification: () => Promise.resolve() } }); },
+      signInWithEmailAndPassword() { calls.signIn++; return Promise.resolve({}); },
+    },
+    authPersistPromise: Promise.resolve(), ACC_CLOSED: 'closed', ADMIN_UID: 'x',
+    accountsOpen: () => true, ageGateMessage: () => 'age', isLiveUser: () => false, closeAuth() {},
+    runWithAuth: (e, fn) => fn(), markAuthLand() {}, composeErr() {}, setAuthOpenWhenReady() {},
+    setPendingName: (n) => calls.pending.push(n),
+    nameOk: (n) => context.nameOk(n),
+    ensurePublicProfile: (u, n) => { calls.profile.push(n); return Promise.resolve(); },
+    fbDb: {}, install(o) { host._api = o; },
+  };
+  const sandbox = {
+    window: { __subxSigninHost: host, addEventListener() {}, removeEventListener() {}, location: { href: 'http://x/', search: '' } },
+    document: { getElementById: (id) => els[id] || null, createElement: () => mk('_' + Math.random()), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, body: { appendChild() {} } },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    firebase: { firestore: { FieldValue: { serverTimestamp: () => 'ts' } }, auth: { GoogleAuthProvider: function () {} } },
+    console, setTimeout, clearTimeout, navigator: { userAgent: 'test' },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(src, sandbox);
+  assert.ok(host._api && typeof host._api.onRegister === 'function', 'factory-signin installs onRegister');
+  els['cv-reg-name'].value = typed;
+  els['cv-reg-email'].value = 'qa@example.invalid';
+  els['cv-reg-pw'].value = 'secret12';
+  els['cv-reg-age'].checked = true;
+  host._api.onRegister();
+  await new Promise((r) => setTimeout(r, 10));
+  const err = els['cv-reg-err'];
+  return { created: calls.create > 0, shown: err.classList.contains('show'), msg: err.textContent, pending: calls.pending, profile: calls.profile };
+}
+
+const guardCopies = [
+  ['factory/factory-signin.js', signinSrc],
+  ['shell/v1.2.12/factory-signin.js', fs.readFileSync(path.join(root, 'shell/v1.2.12/factory-signin.js'), 'utf8')],
+  ['shell/v1.2.10/factory-signin.js', fs.readFileSync(path.join(root, 'shell/v1.2.10/factory-signin.js'), 'utf8')],
+  ['hub/site/shell/v1.2.10/factory-signin.js', hubSignin],
+];
+const blank = [
+  ['empty', ''], ['spaces', '    '], ['tab', '\t'], ['newline', '\n'], ['NBSP', '\u00a0'],
+  ['U+200B', '\u200b'], ['U+200C', '\u200c'], ['U+200D', '\u200d'], ['U+2060', '\u2060'], ['U+FEFF', '\ufeff'],
+  ['zero-width mixed with spaces and NBSP', ' \u200b\u00a0\u200c\u2060\ufeff\u200d \t'],
+];
+for (const [label, src] of guardCopies) {
+  for (const [what, typed] of blank) {
+    const r = await runRegister(src, typed);
+    assert.equal(r.created, false, label + ': ' + what + '-only name must not create an account');
+    assert.equal(r.shown, true, label + ': ' + what + '-only name shows the inline error');
+    assert.equal(r.msg, 'Enter a display name.', label + ': ' + what + ' error text');
+    assert.deepEqual(r.pending, [], label + ': ' + what + ' never stashes a pending name');
+  }
+  for (const typed of ['admin', 'adm1n']) {
+    const r = await runRegister(src, typed);
+    assert.equal(context.nameOk(typed), false, 'nameOk still reserves ' + typed);
+    assert.equal(r.created, false, label + ': reserved ' + typed + ' creates no account');
+    assert.equal(r.msg, 'That display name is reserved.', label + ': reserved ' + typed + ' message');
+  }
+  // Zero-width characters cannot smuggle a reserved name past nameOk.
+  for (const typed of ['ad\u200bmin', 'adm\u200d1n', '\ufeffadmin']) {
+    const r = await runRegister(src, typed);
+    assert.equal(r.created, false, label + ': zero-width-split reserved name creates no account');
+    assert.equal(r.msg, 'That display name is reserved.', label + ': zero-width-split reserved name message');
+  }
+  // A normal name passes untouched.
+  const ok = await runRegister(src, 'Jane Doe');
+  assert.equal(ok.created, true, label + ': "Jane Doe" creates the account');
+  assert.equal(ok.shown, false, label + ': "Jane Doe" shows no error');
+  assert.deepEqual(ok.pending, ['Jane Doe'], label + ': "Jane Doe" stashed as typed');
+  // Embedded zero-width characters with visible text: cleaned, then accepted.
+  const emb = await runRegister(src, 'Ja\u200bne\u200d \u2060Doe\ufeff');
+  assert.equal(emb.created, true, label + ': visible text with embedded zero-width characters is accepted');
+  assert.deepEqual(emb.pending, ['Jane Doe'], label + ': embedded zero-width characters are stripped before the name is stashed');
+  assert.deepEqual(emb.profile, ['Jane Doe'], label + ': the cleaned name is what ensurePublicProfile receives');
+}
+
 console.log('ok   signup_display_name');

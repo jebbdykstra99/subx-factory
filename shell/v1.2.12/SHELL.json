@@ -16,9 +16,9 @@
       "integrity": "sha384-NRt/+F96IhBdXeyPanL7ozxqZs27zog5F7kz6Y57SfDpvAfHxCBwzXIvyfunuILE"
     },
     "factory-signin.js": {
-      "bytes": 24872,
-      "sha256": "3623bbd7dd66af1dff76ab00141f458f109d87113fa354826f1145e1d536703b",
-      "integrity": "sha384-TyTqN3zQ2VoLNGssdJeYGKM7I3RU60Fv6MGQ7blsUjKz15wnjuH2P0aMdRsiSVG4"
+      "bytes": 24916,
+      "sha256": "cb1d9c1ec06f88f41df7e08752bda0c1a1bf7b7d9bde411816faafe2a27a80f9",
+      "integrity": "sha384-DrdbQgdjnJvZQ072I2iLad0wDHi+P3vwHi86YTbRBvAQ2tQtZFUd2tsbysJ7MKLj"
     },
     "factory-gp.js": {
       "bytes": 34935,
