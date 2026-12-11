@@ -240,4 +240,27 @@ for (const [label, src] of guardCopies) {
   assert.deepEqual(acc.pending, ['Ren\u00e9e'], label + ': accented normal name kept');
 }
 
+// ---- Juno K2 note: joined emoji ----
+// A U+200D is kept only when it joins emoji (the nearest character on each side, skipping emoji modifiers and
+// variation selectors, is Extended_Pictographic). Every other U+200D is stripped, so "ad\u200Dmin" is still reserved.
+for (const [label, src] of guardCopies) {
+  const fam = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const f = await runRegister(src, fam);
+  assert.equal(f.created, true, label + ': family emoji name is accepted');
+  assert.deepEqual(f.pending, [fam], label + ': family emoji survives cleaning unchanged (pending name)');
+  assert.deepEqual(f.profile, [fam], label + ': family emoji survives cleaning unchanged (public profile)');
+  const skin = '\u{1F468}\u{1F3FB}\u200D\u{1F4BB}';
+  const sk = await runRegister(src, skin);
+  assert.deepEqual(sk.pending, [skin], label + ': skin-tone joined emoji survives cleaning unchanged');
+  for (const typed of ['ad\u200Dmin', 'adm\u200D1n']) {
+    const z = await runRegister(src, typed);
+    assert.equal(z.created, false, label + ': U+200D-split reserved name creates no account');
+    assert.equal(z.msg, 'That display name is reserved.', label + ': U+200D-split reserved name message');
+  }
+  const mix = await runRegister(src, 'Ja\u200Dne Doe');
+  assert.deepEqual(mix.pending, ['Jane Doe'], label + ': U+200D between letters is stripped');
+  const only = await runRegister(src, '\u200D\u200D');
+  assert.equal(only.created, false, label + ': U+200D-only name is rejected as blank');
+}
+
 console.log('ok   signup_display_name');
