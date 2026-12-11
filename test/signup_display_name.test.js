@@ -205,4 +205,39 @@ for (const [label, src] of guardCopies) {
   assert.deepEqual(emb.profile, ['Jane Doe'], label + ': the cleaned name is what ensurePublicProfile receives');
 }
 
+// ---- Aegis K1 must-fix: invisible/ignorable characters beyond zero-width ----
+// The typed name is NFKC-normalised, every Default_Ignorable_Code_Point is removed (this already includes
+// U+115F, U+1160 and U+3164), then trimmed. Each character below, alone, must be rejected as a blank name, and each one
+// inserted inside "admin" or "adm1n" must be rejected as reserved. The existing cases above are kept.
+const ignorable = [
+  ['U+00AD', 0x00ad], ['U+180E', 0x180e],
+  ['U+200B', 0x200b], ['U+200C', 0x200c], ['U+200D', 0x200d], ['U+200E', 0x200e], ['U+200F', 0x200f],
+  ['U+2060', 0x2060], ['U+2061', 0x2061], ['U+2062', 0x2062], ['U+2063', 0x2063], ['U+2064', 0x2064],
+  ['U+FEFF', 0xfeff], ['U+034F', 0x034f], ['U+115F', 0x115f], ['U+1160', 0x1160], ['U+3164', 0x3164],
+];
+for (const [label, src] of guardCopies) {
+  for (const [what, cp] of ignorable) {
+    const ch = String.fromCodePoint(cp);
+    const r = await runRegister(src, ch);
+    assert.equal(r.created, false, label + ': ' + what + '-only name must not create an account');
+    assert.equal(r.shown, true, label + ': ' + what + '-only name shows the inline error');
+    assert.equal(r.msg, 'Enter a display name.', label + ': ' + what + '-only error text');
+    assert.deepEqual(r.pending, [], label + ': ' + what + '-only never stashes a pending name');
+    for (const [word, split] of [['admin', 'ad' + ch + 'min'], ['adm1n', 'adm' + ch + '1n']]) {
+      const s = await runRegister(src, split);
+      assert.equal(s.created, false, label + ': ' + what + '-split reserved ' + word + ' creates no account');
+      assert.equal(s.msg, 'That display name is reserved.', label + ': ' + what + '-split reserved ' + word + ' message');
+      assert.deepEqual(s.pending, [], label + ': ' + what + '-split reserved ' + word + ' never stashes a pending name');
+    }
+  }
+  // NFKC: compatibility forms of reserved names are folded before the reserved check.
+  const fw = await runRegister(src, '\uff41\uff44\uff4d\uff49\uff4e');
+  assert.equal(fw.created, false, label + ': fullwidth "admin" is rejected as reserved');
+  assert.equal(fw.msg, 'That display name is reserved.', label + ': fullwidth "admin" message');
+  // A normal name with accents/compatibility characters is stored NFKC-normalised but otherwise intact.
+  const acc = await runRegister(src, 'Ren\u00e9e');
+  assert.equal(acc.created, true, label + ': accented normal name is accepted');
+  assert.deepEqual(acc.pending, ['Ren\u00e9e'], label + ': accented normal name kept');
+}
+
 console.log('ok   signup_display_name');
