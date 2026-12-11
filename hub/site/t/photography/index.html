@@ -33,10 +33,10 @@
   <link rel="icon" type="image/png" sizes="128x128" href="/assets/brand/cat-128.png?v=c604c8dac0">
   <link rel="icon" type="image/png" sizes="128x128" href="/assets/brand/cat-128-dark.png?v=b1d9ec81d3" media="(prefers-color-scheme: dark)">
   <link rel="apple-touch-icon" sizes="256x256" href="/assets/brand/cat-256.png?v=7888ab1b45">
-  <script src="/theme.js?v=1e742e3342"></script>
-  <link rel="stylesheet" href="/styles.css?v=1af20dc005">
+  <script src="/theme.js?v=67657aeeb2"></script>
+  <link rel="stylesheet" href="/styles.css?v=910678505f">
   <link rel="stylesheet" href="/nests.css?v=a67c57a6bb">
-  <link rel="stylesheet" href="/hub.css?v=91346bb202">
+  <link rel="stylesheet" href="/hub.css?v=14b458c587">
   <style>
     /* hub only: the sidebar brand mark already shows the cat, so hide the shared room cat link */
     [class$="-cat-link"] { display: none !important; }
@@ -465,7 +465,7 @@
     }
   }
   </style>
-  <link rel="preload" href="/t/photography/site.json?v=722a0abda6" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="/t/photography/site.json?v=58d6755685" as="fetch" crossorigin="anonymous">
 </head>
 <body class="hub-home topic-room" data-topic="photography" data-site-id="t-photography" data-uploads="off">
 
@@ -500,6 +500,43 @@
         </a>
       </li>
       <li>
+        <a href="#following" class="nav-social-link" id="nav-following" data-social="following" data-soon>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Following
+        </a>
+      </li>
+      <li>
+        <a href="#explore" class="nav-social-link" id="nav-explore" data-social="explore">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Explore
+        </a>
+      </li>
+      <li>
+        <a href="#notifications" class="nav-social-link" id="nav-notifications" data-social="notifications" data-soon>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          Notifications
+          <span class="nav-badge" id="notif-badge" hidden></span>
+        </a>
+      </li>
+      <li>
+        <a href="#chat" class="nav-social-link" id="nav-chat" data-social="chat" data-soon>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Chat
+        </a>
+      </li>
+      <li>
+        <a href="#profile" class="nav-social-link" id="nav-profile" data-social="profile">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          Profile
+        </a>
+      </li>
+      <li>
+        <a href="#news" class="nav-social-link" id="nav-news" data-social="news">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+          News
+        </a>
+      </li>
+      <li>
         <a href="/rooms.html" class="nav-social-link" id="nav-rooms-page">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M9 20V9h6v11"/><circle cx="13.2" cy="14.5" r="0.7" fill="currentColor" stroke="none"/></svg>
           Rooms
@@ -512,37 +549,17 @@
         </a>
       </li>
     </ul>
-    <details class="nav-more">
-      <summary>
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
-        More
-      </summary>
-      <ul>
-      <li>
-        <a href="#explore" class="nav-social-link" id="nav-explore" data-social="explore">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Explore
-        </a>
-      </li>
-      <li>
-        <a href="#profile" class="nav-social-link" id="nav-profile" data-social="profile">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Profile
-        </a>
-      </li>
-      </ul>
-    </details>
+
+    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
 
     <div class="sidebar-post-wrap">
       <button class="sidebar-post-btn" id="sidebar-post-btn">Post</button>
     </div>
 
     <div class="sidebar-auth" id="sidebar-auth"></div>
-
-    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
-      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
-      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
-    </div>
 
     <div class="nav-legal">
       <a href="/terms.html">Terms</a>
@@ -573,6 +590,7 @@
     </header>
     <div class="thoughts-tabs" role="tablist">
       <button class="thoughts-tab active" data-thoughts-tab="foryou" role="tab">For You</button>
+      <button class="thoughts-tab" data-thoughts-tab="following" role="tab">Following <span class="tab-soon">Soon</span></button>
       <button class="thoughts-tab" data-thoughts-tab="hot" role="tab">Hot</button>
       <button class="thoughts-tab" data-thoughts-tab="new" role="tab">New</button>
     </div>
@@ -744,7 +762,7 @@
   <div class="hub-rail-scroll" id="hub-rail-scroll">
   <div class="right-panel-header">
     <div class="right-panel-brief-kicker">Room Brief</div>
-    <div class="right-panel-brief-title">What SubX is</div>
+    <div class="right-panel-brief-title">Room Brief</div>
   </div>
   <div class="right-panel-brief">
     <p>SubX is a home for small public rooms, each about one topic. Some rooms also have their own web address. This hub at subx.it brings the live rooms together in one place.</p>
@@ -841,7 +859,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
-<script src="/shell/v1.2.10/factory.js" integrity="sha384-q2GN5tYHX6JKEjIG7qxp9FY5W0V/dmGGhlWHRSZ99D6GhfeXVlz9q3nwd230BClH" crossorigin="anonymous" data-site="/t/photography/site.json?v=722a0abda6"></script>
+<script src="/shell/v1.2.10/factory.js" integrity="sha384-q2GN5tYHX6JKEjIG7qxp9FY5W0V/dmGGhlWHRSZ99D6GhfeXVlz9q3nwd230BClH" crossorigin="anonymous" data-site="/t/photography/site.json?v=58d6755685"></script>
 <script src="/hub.js?v=9daa2e354c" defer></script>
 <script src="/takedown.js?v=34894c915e" defer></script>
 </body>

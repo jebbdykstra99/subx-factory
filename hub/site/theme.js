@@ -4,8 +4,11 @@
 (function () {
   var KEY = 'subx_theme';
   var LEGACY = 'subx-hub-theme';
-  var WHITE = { r: 255, g: 255, b: 255 };
   var BLACK = { r: 0, g: 0, b: 0 };
+  /* Light-mode link ink is checked on the darkest light surface the shell paints text on
+     (#eff3f4 hover/panel; the sign-in modal is #f7f9f9), not only on white, so links and
+     the active Sign In tab clear WCAG 2.2 AA 4.5:1 everywhere (Dec 11, 2026). */
+  var SURFACE = { r: 239, g: 243, b: 244 };
 
   function parseColor(v) {
     if (!v) return null;
@@ -37,8 +40,8 @@
     }
     return '#' + h(c.r) + h(c.g) + h(c.b);
   }
-  function darkenForWhite(color, minRatio) {
-    if (contrastRatio(color, WHITE) >= minRatio) return color;
+  function darkenFor(color, bg, minRatio) {
+    if (contrastRatio(color, bg) >= minRatio) return color;
     var lo = 0, hi = 1, best = BLACK, i, mid, cand;
     for (i = 0; i < 24; i++) {
       mid = (lo + hi) / 2;
@@ -47,7 +50,7 @@
         g: color.g + (BLACK.g - color.g) * mid,
         b: color.b + (BLACK.b - color.b) * mid
       };
-      if (contrastRatio(cand, WHITE) >= minRatio) { best = cand; hi = mid; }
+      if (contrastRatio(cand, bg) >= minRatio) { best = cand; hi = mid; }
       else lo = mid;
     }
     return best;
@@ -55,8 +58,8 @@
   function lightAccent(hex) {
     var c = parseColor(hex);
     if (!c) return '';
-    if (contrastRatio(c, WHITE) >= 4.6) return toHex(c);
-    return toHex(darkenForWhite(c, 4.6));
+    if (contrastRatio(c, SURFACE) >= 4.6) return toHex(c);
+    return toHex(darkenFor(c, SURFACE, 4.6));
   }
 
   function read() {

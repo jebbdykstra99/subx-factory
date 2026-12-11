@@ -1009,6 +1009,20 @@ class Renderer:
             self.assets[src] = hashlib.sha256(data).hexdigest()[:10]
         return {'interval': interval, 'items': items}, items[0]
 
+    def room_image_vars(self, it):
+        """Template vars for the room header photo figure ({{room.image*}}), shared by open rooms and topic pages."""
+        v = lambda k: '%s?v=%s' % (it[k], self.assets[it[k]])
+        foc = []
+        if it.get('focal'):
+            foc.append('--room-focal: %s' % it['focal'])
+        if it.get('focalDesktop'):
+            foc.append('--room-focal-desktop: %s' % it['focalDesktop'])
+        return {'imageSrc': v('src'), 'imageSrcSm': v('srcSm') if it.get('srcSm') else v('src'), 'imageFallback': v('fallback'),
+                'imageW': str(it['w']), 'imageH': str(it['h']), 'imageFocalStyle': '; '.join(foc) or '--room-focal: 50% 50%',
+                'imageAlt': it['alt'], 'imageCredit': it['credit'], 'imageLicense': it['license'],
+                'imageModified': (' · %s' % it['modified']) if it.get('modified') else '',
+                'imageLicenseUrl': it['licenseUrl'], 'imageSourceUrl': it['sourceUrl']}
+
     def room_og(self, slug, name):
         """Per-room share card at <prefix><slug>/og.png (room name + address); None = use the brand card."""
         b = self.ctx['brand']
@@ -1181,18 +1195,7 @@ class Renderer:
                 'uploads': 'off' if site.get('imageUploads') is False else 'on',
                 'where': '%s%s%s/' % (b['primaryDomain'], b['topicPathPrefix'], slug)}
         if img:
-            it = img[1]
-            v = lambda k: '%s?v=%s' % (it[k], self.assets[it[k]])
-            foc = []
-            if it.get('focal'):
-                foc.append('--room-focal: %s' % it['focal'])
-            if it.get('focalDesktop'):
-                foc.append('--room-focal-desktop: %s' % it['focalDesktop'])
-            room.update({'imageSrc': v('src'), 'imageSrcSm': v('srcSm') if it.get('srcSm') else v('src'), 'imageFallback': v('fallback'),
-                         'imageW': str(it['w']), 'imageH': str(it['h']), 'imageFocalStyle': '; '.join(foc) or '--room-focal: 50% 50%',
-                         'imageAlt': it['alt'], 'imageCredit': it['credit'], 'imageLicense': it['license'],
-                         'imageModified': (' · %s' % it['modified']) if it.get('modified') else '',
-                         'imageLicenseUrl': it['licenseUrl'], 'imageSourceUrl': it['sourceUrl']})
+            room.update(self.room_image_vars(img[1]))
         self.site_asset = '/%s?v=%s' % (site_rel, hashlib.sha256(data).hexdigest()[:10])
         try:
             out = self.render_text(text, '.html', page, where='index.html (topic room %s)' % slug,
@@ -1240,6 +1243,9 @@ class Renderer:
                 'rulesShort': has('rulesShort'), 'rules-default': not has('rulesShort'),
                 'profile-not-advice': prof in ('sensitive-18', 'alcohol-21'), 'profile-21': prof == 'alcohol-21',
                 'gov': topic.get('govNonAffiliation') is True}
+        # a topic page that is not open yet can still show its header photo (topics.heroImages.<slug>, same checks)
+        img = self.room_image(topic['slug'])
+        cond['room-image'] = bool(img)
         if cond['gov'] and not str(self.ctx['brand'].get('nonAffiliationGov') or '').strip():
             raise RenderError('topic %s: govNonAffiliation needs brand.nonAffiliationGov' % topic['slug'])
         text = open(os.path.join(self.src, 'topic-template.html'), encoding='utf-8').read()
@@ -1256,7 +1262,8 @@ class Renderer:
                 'robots': topic_status.robots(st, tc['hubNoindex']), 'canonical': self.canonical(self.topic_path(topic['slug']))}
         gov = cond['gov']
         topic = {k: v for k, v in topic.items() if isinstance(v, str)}
-        out = self.render_text(text, '.html', page, where='topic-template.html', extra={'topic': topic})
+        out = self.render_text(text, '.html', page, where='topic-template.html',
+                               extra={'topic': topic, 'room': self.room_image_vars(img[1]) if img else {}})
         if gov:
             # the shared footer partial has no per-topic blocks; add the line inside this page's footer
             end = out.rfind('</footer>')

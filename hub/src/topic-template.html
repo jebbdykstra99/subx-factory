@@ -4,76 +4,122 @@
 {{> head}}
 </head>
 <body class="legal-page hub-topic" data-topic="{{topic.slug}}" data-topic-status="{{topic.status}}">
-  <article class="legal-doc">
-    <header class="topic-header">
-      <h1>{{topic.name}}</h1>
+<div class="topic-shell">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand topic-shell-brand">
+    <a class="topic-shell-home" href="/"><span class="brand-icon hub-page-cat" aria-hidden="true"></span><span class="hub-wordmark">{{brand.name}}</span></a>
+  </div>
+  <nav aria-label="Main navigation">
+    <ul>
+        <li><a href="/" class="nav-social-link" id="nav-home"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg> Home</a></li>
+        <li><a href="/#hub-following" class="nav-social-link" id="nav-following"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Following</a></li>
+        <li><a href="/rooms.html" class="nav-social-link" id="nav-explore"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Explore</a></li>
+        <li><a href="/#hub-notifications" class="nav-social-link" id="nav-notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notifications</a></li>
+        <li><a href="/#hub-chat" class="nav-social-link" id="nav-chat"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Chat</a></li>
+        <li><a href="/#profile" class="nav-social-link" id="nav-profile"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Profile</a></li>
+        <li><a href="/" class="nav-social-link" id="nav-news"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 0-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg> News</a></li>
+    </ul>
+    <div class="hub-theme-toggle-group" role="group" aria-label="Color theme" id="hub-theme-toggle">
+      <button type="button" data-theme-set="light" aria-pressed="true">Light</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
+    </div>
+  </nav>
+</aside>
+
+<main class="main" id="main">
+  <div class="thoughts-tabs topic-shell-tabs" role="tablist" aria-label="{{topic.name}} feed">
+    <button class="thoughts-tab active" type="button" role="tab" aria-selected="true">For You</button>
+    <button class="thoughts-tab" type="button" role="tab" aria-selected="false" aria-disabled="true">Following <span class="tab-soon">Soon</span></button>
+    <button class="thoughts-tab" type="button" role="tab" aria-selected="false" aria-disabled="true">Hot</button>
+    <button class="thoughts-tab" type="button" role="tab" aria-selected="false" aria-disabled="true">New</button>
+  </div>
+    <article class="legal-doc">
+      <header class="topic-header">
+<!--if:room-image-->
+        <figure class="topic-room-photo"><picture><source type="image/webp" srcset="{{room.imageSrcSm}} 600w, {{room.imageSrc}} 1200w" sizes="(max-width: 700px) 100vw, 600px"><img src="{{room.imageFallback}}" width="{{room.imageW}}" height="{{room.imageH}}" alt="{{room.imageAlt}}" style="{{room.imageFocalStyle}}" decoding="async" fetchpriority="high"></picture><figcaption class="topic-room-credit">Photo: <a href="{{room.imageSourceUrl}}" rel="noopener nofollow">{{room.imageCredit}}</a> · <a href="{{room.imageLicenseUrl}}" rel="noopener nofollow license">{{room.imageLicense}}</a>{{room.imageModified}}</figcaption></figure>
+<!--/if:room-image-->
+        <h1>{{topic.name}}</h1>
 <!--if:gov-->
-      <p class="topic-gov" data-gov="title">{{brand.nonAffiliationGov}}</p>
+        <p class="topic-gov" data-gov="title">{{brand.nonAffiliationGov}}</p>
 <!--/if:gov-->
-      <p class="topic-desc">{{topic.description}}</p>
-      <p class="topic-where">A {{brand.name}} {{brand.topicNoun.one}} · <code>{{brand.primaryDomain}}{{brand.topicPathPrefix}}{{topic.slug}}/</code></p>
+        <p class="topic-desc">{{topic.description}}</p>
+        <p class="topic-where">A {{brand.name}} {{brand.topicNoun.one}} · <code>{{brand.primaryDomain}}{{brand.topicPathPrefix}}{{topic.slug}}/</code></p>
 <!--if:doorway-->
-      <p class="topic-doorway">Also reachable at {{topic.legacyDomain}}.</p>
+        <p class="topic-doorway">Also reachable at {{topic.legacyDomain}}.</p>
 <!--/if:doorway-->
-    </header>
+      </header>
 
 <!--if:not-live-->
-    <section class="topic-state" data-topic-state="not-live">
-      <p class="hub-soon"><strong>Not live yet.</strong> {{topic.name}} is not open yet, so there is nothing to read or post here today. Until it opens, the live {{brand.roomNoun.many}} are the place to read and talk.</p>
-      <p class="hub-ctas"><a class="hub-cta" href="/rooms.html">Browse {{brand.roomNoun.many}}</a> <a href="{{brand.topicPathPrefix}}">How {{brand.topicNoun.many}} will open</a></p>
-    </section>
+      <section class="topic-state" data-topic-state="not-live">
+        <p class="hub-soon"><strong>Not live yet.</strong> {{topic.name}} is not open yet, so there is nothing to read or post here today. Until it opens, the live {{brand.roomNoun.many}} are the place to read and talk.</p>
+        <p class="hub-ctas"><a class="hub-cta" href="/rooms.html">Browse {{brand.roomNoun.many}}</a> <a href="{{brand.topicPathPrefix}}">How {{brand.topicNoun.many}} will open</a></p>
+      </section>
 <!--/if:not-live-->
 <!--if:state-hidden-->
-    <section class="topic-state" data-topic-state="hidden">
-      <h2>{{topic.name}} is just getting started.</h2>
-      <p>This {{brand.topicNoun.one}} is open to read and post, but it is not listed in search yet. It can show up in search once 20 or more posts from at least 5 different people land here within 14 days.</p>
-      <p class="topic-state-seeding">The first posts here are from the AI steward and carry the AI steward label. Posts from verified people are what move this {{brand.topicNoun.one}} into search.</p>
-    </section>
+      <section class="topic-state" data-topic-state="hidden">
+        <h2>{{topic.name}} is just getting started.</h2>
+        <p>This {{brand.topicNoun.one}} is open to read and post, but it is not listed in search yet. It can show up in search once 20 or more posts from at least 5 different people land here within 14 days.</p>
+        <p class="topic-state-seeding">The first posts here are from the AI steward and carry the AI steward label. Posts from verified people are what move this {{brand.topicNoun.one}} into search.</p>
+      </section>
 <!--/if:state-hidden-->
 <!--if:state-archived-->
-    <section class="topic-state" data-topic-state="archived">
-      <p><strong>{{topic.name}} is resting.</strong> Everything here stays readable and nothing has been deleted. It is out of search for now and can come back once it is approved for listing again.</p>
-    </section>
+      <section class="topic-state" data-topic-state="archived">
+        <p><strong>{{topic.name}} is resting.</strong> Everything here stays readable and nothing has been deleted. It is out of search for now and can come back once it is approved for listing again.</p>
+      </section>
 <!--/if:state-archived-->
 <!--if:state-quiet-->
-    <p class="topic-badge" data-topic-state="quiet">Quiet lately. New posts welcome.</p>
+      <p class="topic-badge" data-topic-state="quiet">Quiet lately. New posts welcome.</p>
 <!--/if:state-quiet-->
 <!--if:state-active-new-->
-    <p class="topic-badge" data-topic-state="active-new">{{topic.name}} is now listed in search. Thanks to everyone who got the conversation going.</p>
+      <p class="topic-badge" data-topic-state="active-new">{{topic.name}} is now listed in search. Thanks to everyone who got the conversation going.</p>
 <!--/if:state-active-new-->
 
 <!--if:about-->
-    <section class="topic-about">
-      <h2>About this {{brand.topicNoun.one}}</h2>
-      <p>{{topic.longDescription}}</p>
+      <section class="topic-about">
+        <h2>About this {{brand.topicNoun.one}}</h2>
+        <p>{{topic.longDescription}}</p>
 <!--if:goodPosts-->
-      <p><strong>Good posts here:</strong> {{topic.goodPosts}}</p>
+        <p><strong>Good posts here:</strong> {{topic.goodPosts}}</p>
 <!--/if:goodPosts-->
 <!--if:offTopic-->
-      <p><strong>Off topic here:</strong> {{topic.offTopic}}</p>
+        <p><strong>Off topic here:</strong> {{topic.offTopic}}</p>
 <!--/if:offTopic-->
-    </section>
+      </section>
 <!--/if:about-->
 
-    <section class="topic-rules">
+      <section class="topic-rules">
 <!--if:rulesShort-->
-      <p><strong>{{topic.name}} rules:</strong> {{topic.rulesShort}}</p>
+        <p><strong>{{topic.name}} rules:</strong> {{topic.rulesShort}}</p>
 <!--/if:rulesShort-->
 <!--if:rules-default-->
-      <p><strong>{{topic.name}} rules:</strong> the <a href="/guidelines.html">community guidelines</a> apply.</p>
+        <p><strong>{{topic.name}} rules:</strong> the <a href="/guidelines.html">community guidelines</a> apply.</p>
 <!--/if:rules-default-->
-      <p>Every post carries a {{brand.disclosureMark}} label. Report a post with the Report link; appeals go to {{brand.reviewerLine}}. Notices: <a data-takedown href="mailto:{{brand.takedownEmail}}">{{brand.takedownEmail}}</a>.</p>
+        <p>Every post carries a {{brand.disclosureMark}} label. Report a post with the Report link; appeals go to {{brand.reviewerLine}}. Notices: <a data-takedown href="mailto:{{brand.takedownEmail}}">{{brand.takedownEmail}}</a>.</p>
 <!--if:profile-not-advice-->
-      <p data-profile="sensitive-18 alcohol-21">{{brand.notAdvice}}</p>
+        <p data-profile="sensitive-18 alcohol-21">{{brand.notAdvice}}</p>
 <!--/if:profile-not-advice-->
 <!--if:profile-21-->
-      <p data-profile="alcohol-21">21+ only.</p>
+        <p data-profile="alcohol-21">21+ only.</p>
 <!--/if:profile-21-->
-    </section>
+      </section>
 
-{{> legend}}
-  </article>
+  {{> legend}}
+    </article>
 {{> footer}}
+</main>
+
+<aside class="right-panel" id="right-panel" aria-label="Room Brief">
+  <div class="right-panel-header">
+    <div class="right-panel-kicker">{{brand.topicNoun.One}} {{brand.roomNoun.one}}</div>
+    <div class="right-panel-title">Room Brief</div>
+  </div>
+  <div class="right-panel-body topic-shell-brief">
+    <p class="topic-shell-brief-name">{{topic.name}}</p>
+    <p>{{topic.description}}</p>
+    <p><a href="/rooms.html">Browse live {{brand.roomNoun.many}}</a></p>
+  </div>
+</aside>
+</div>
 {{> scripts-static}}
 </body>
 </html>
