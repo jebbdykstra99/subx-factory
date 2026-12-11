@@ -7,8 +7,8 @@ room checkout.
 
 Checks: HTML structure and internal links; sitemap coverage and robots Allow
 for lifted rooms; site.json schema (redditCrosspost must be false); typography
-(no en/em dashes, no word Grok) in public copy; private-contact hashes (values
-never printed); noindex/banner vs expect_indexable; factory.js byte budget via
+(no en/em dashes, no word Grok) in public copy; private-contact checks (email
+hashes, and a phone allowlist; values never printed); noindex/banner vs expect_indexable; factory.js byte budget via
 tools/check_budget.sh; FACTORY.lock sha256 vs the room tree and vs this
 factory release (STALE is a warning unless --fail-on-stale).
 """
@@ -16,11 +16,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import html
 import json
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -35,7 +37,267 @@ DASH_RE = re.compile(r'[\u2012\u2013\u2014\u2015]')
 DASH_ENTITY_RE = re.compile(r'&(?:[nN][dD]ash|[mM][dD]ash);|&#(?:8210|8211|8212|8213|x201[2-5X]|X201[2-5]);', re.I)
 GROK_WORD_RE = re.compile(r'(?<![A-Za-z0-9])Grok(?![A-Za-z0-9])')
 EMAIL_RE = re.compile(r'[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}')
-PHONE_RE = re.compile(r'(?<!\d)(?:\+?1[\s.\-]*)?(?:\(?\d{3}\)?[\s.\-]*)\d{3}[\s.\-]*\d{4}(?!\d)')
+# Phone numbers in public copy fail unless they are on PHONE_ALLOWLIST
+# (10-digit national form). Each entry is public and auditable: digits, a
+# non-empty label, and an https source URL. Nothing about any private number
+# is stored. Every file except those with a binary extension is scanned, and a
+# NUL byte inside an otherwise text file does not hide anything; an unreadable
+# file is reported as an error. Each line and each 3-line joined window is
+# normalized first. Formatted numbers and tel: links are caught everywhere. A
+# bare 10 or 11 digit run is caught when it is US-shaped, in every file type
+# including JS and CSS, unless a skip word (z-index, size, seed and similar)
+# comes right before it in a code or data file (.css, .js and its variants,
+# .json, .map).
+# 6505395005 is the SubX public contact. The other entries are third-party
+# public-resource numbers that are page content, not SubX contacts (NCMEC
+# CyberTipline on report pages, and 311chat city service lines). Remove an
+# entry to block it.
+PHONE_ALLOWLIST = {
+    '6505395005': {
+        'label': 'SubX public contact (Google Voice)',
+        'source': 'https://subx.it/about',
+    },
+    '8008435678': {
+        'label': 'NCMEC CyberTipline (1-800-THE-LOST)',
+        'source': 'https://www.missingkids.org/gethelpnow/cybertipline',
+    },
+    '4087773200': {
+        'label': 'Cupertino 311',
+        'source': 'https://www.cupertino.gov/Residents/Cupertino-311',
+    },
+    '7209131311': {
+        'label': 'Denver 311 (from outside the city)',
+        'source': 'https://www.denvergov.org/311',
+    },
+    '6503306600': {
+        'label': 'ACT Menlo Park',
+        'source': 'https://www.menlopark.gov/Services/ACT-Menlo-Park',
+    },
+    '6509036300': {
+        'label': 'Ask Mountain View',
+        'source': 'https://www.mountainview.gov/our-city/departments/information-technology/ask-mountain-view',
+    },
+    '6503292100': {
+        'label': 'Palo Alto 311',
+        'source': 'https://www.paloalto.gov/Residents/Services/Report-an-Issue/Palo-Alto-311',
+    },
+    '6022627844': {
+        'label': 'Phoenix 311',
+        'source': 'https://www.phoenix.gov/cityclerk/public-records/311',
+    },
+    '6507807000': {
+        'label': 'Redwood City myRWC',
+        'source': 'https://www.redwoodcity.org/myrwc',
+    },
+    '4157012311': {
+        'label': 'SF 311 (from outside the city)',
+        'source': 'https://sf311.org/',
+    },
+    '4085353500': {
+        'label': 'San Jose 311',
+        'source': 'https://311.sanjoseca.gov/',
+    },
+    '4086153080': {
+        'label': 'MySantaClara',
+        'source': 'https://www.santaclaraca.gov/services/make-a-service-request',
+    },
+    '2066842489': {
+        'label': 'Seattle Customer Service Bureau',
+        'source': 'https://www.seattle.gov/customer-service-bureau',
+    },
+    '4087307500': {
+        'label': 'MySunnyvale',
+        'source': 'https://www.sunnyvale.ca.gov/city-services/online-services/mysunnyvale',
+    },
+}
+# --- phone detection -------------------------------------------------------
+# Every line is normalized first (HTML entities, \uXXXX and \xXX escapes, percent-encoding, NFKC,
+# non-ASCII digits, zero-width and soft-hyphen characters), then matched with a regex that is at
+# least as broad as the earlier PHONE_RE (optional +1, optional parentheses, any run of separators,
+# no word-boundary lookbehind, so telNNN-..., _NNN-..., phone:NNNNNNNNNN and extensions all match).
+# A second view with tags removed catches numbers split by markup. UTF-16 files are decoded by BOM.
+# Binary extensions are never scanned; every other file is (M2).
+BINARY_EXT = {
+    '.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp', '.tif', '.tiff', '.ico', '.icns', '.psd',
+    '.woff', '.woff2', '.ttf', '.otf', '.eot',
+    '.zip', '.gz', '.tgz', '.bz2', '.xz', '.7z', '.rar', '.tar', '.br',
+    '.mp3', '.mp4', '.m4a', '.m4v', '.mov', '.avi', '.webm', '.mkv', '.wav', '.ogg', '.ogv', '.flac', '.aac',
+    '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+    '.wasm', '.bin', '.exe', '.dll', '.so', '.dylib', '.class', '.jar', '.pyc', '.sqlite', '.db',
+}
+_PSEP = r'[\s.\-\u2010-\u2015\u2212\u00b7\u2022]*'
+# Digits must not continue a longer comma-grouped number (1,2345678902 and the like). A digit plus a dot
+# before a number does not hide it: only the comma lookbehind is kept.
+_PEDGE_L = r'(?<!\d)(?<!\d,)'
+_PEDGE_R = r'(?!\d)(?![.,]\d)'
+PHONE_CAND_RE = re.compile(
+    _PEDGE_L + r'(?:\+?1' + _PSEP + r')?(?:\(\s*\d{3}\s*\)|\d{3})' + _PSEP + r'\d{3}' + _PSEP + r'\d{4}' + _PEDGE_R)
+# Slash-separated numbers (NNN/NNN/NNNN) only in the exact 3/3/4 shape, so URLs, paths and dates do not match.
+PHONE_SLASH_RE = re.compile(r'(?<![\w/.])(?:\+?1[ /])?\(?\d{3}\)?/\d{3}/\d{4}(?![\w/])')
+# A bare run of digits must also look like a NANP number (area code and exchange start 2-9, after an
+# optional 1), so ten-digit IDs such as SEC CIKs and accession numbers do not match.
+_BARE_NANP_RE = re.compile(r'\+?1?[2-9]\d{2}[2-9]\d{6}')
+_ZERO_WIDTH_RE = re.compile('[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180e\u200b-\u200f'
+                            '\u202a-\u202e\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0]')
+_CSS_ESC_RE = re.compile(r'\\([0-9a-fA-F]{1,6})(?:\r\n|[ \t\n\r\f])?')
+_UNICODE_ESC_RE = re.compile(r'\\{1,2}u\{([0-9a-fA-F]{1,6})\}|\\{1,2}u([0-9a-fA-F]{4})|\\{1,2}x([0-9a-fA-F]{2})')
+_TAG_RE = re.compile(r'<(?:[^<>"\']|"[^"]*"|\'[^\']*\')*>')
+# A 32+ hex token is masked only when it contains a hex letter, and a leading or trailing US-shaped
+# 10/11-digit run of the token is kept, so a phone number touching the token is not swallowed (L3).
+_HEX_TOKEN_RE = re.compile(r'(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])')
+_NONPHONE_CTX_RE = re.compile(r'(?:z-?index|etag|bytes|size|width|height|length|seed|timeout|offset)\W{0,8}(?:W/\W{0,3})?$', re.I)
+_ZINDEX_CTX_RE = re.compile(r'z-?index\W{0,6}$', re.I)
+_PHONE_CTX_RE = re.compile(r'(?:tel|sms|phone|mobile|cell|fax|whatsapp|call|contact)\W{0,8}$', re.I)
+# Skip words (z-index, size, seed ...) right before a bare run mark it as a constant, only in code/data files.
+_SKIPWORD_EXT = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.json', '.jsonld', '.map'}
+
+
+def _u_css(m):
+    try:
+        code = int(m.group(1), 16)
+    except ValueError:
+        return m.group(0)
+    if code == 0 or code > 0x10FFFF:
+        return m.group(0)
+    return chr(code)
+
+
+def _unescape_once(s: str, suffix_css: bool = False) -> str:
+    if '&' in s:
+        s = html.unescape(s)
+    if '\\' in s:
+        def _u(m):
+            code = m.group(1) or m.group(2) or m.group(3)
+            try:
+                return chr(int(code, 16))
+            except (ValueError, OverflowError):
+                return m.group(0)
+        s = _UNICODE_ESC_RE.sub(_u, s)
+        if suffix_css:
+            s = _CSS_ESC_RE.sub(_u_css, s)
+    if '%' in s:
+        s = unquote(s)
+    return s
+
+
+def normalize_phone_text(s: str, suffix_css: bool = False) -> str:
+    """Return a line with encodings undone and look-alike digits and invisible characters folded."""
+    for _ in range(3):
+        t = _unescape_once(s, suffix_css)
+        if t == s:
+            break
+        s = t
+    s = _ZERO_WIDTH_RE.sub('', s)
+    s = unicodedata.normalize('NFKC', s)
+    s = _ZERO_WIDTH_RE.sub('', s)
+    return ''.join(str(unicodedata.digit(c)) if c.isdigit() and not c.isascii() else c for c in s)
+
+
+def decode_scan_bytes(b: bytes) -> str:
+    """Decode file bytes for scanning: BOM aware, and UTF-16 without a BOM is detected by NUL bytes."""
+    if b.startswith((b'\xff\xfe\x00\x00', b'\x00\x00\xfe\xff')):
+        return b.decode('utf-32', errors='replace')
+    if b.startswith((b'\xff\xfe', b'\xfe\xff')):
+        return b.decode('utf-16', errors='replace')
+    if b.startswith(b'\xef\xbb\xbf'):
+        return b[3:].decode('utf-8', errors='replace')
+    head = b[:4096]
+    if len(head) >= 4 and head.count(b'\x00') * 4 >= len(head):
+        even = head[0::2].count(b'\x00')
+        odd = head[1::2].count(b'\x00')
+        return b.decode('utf-16-be' if even > odd else 'utf-16-le', errors='replace')
+    return b.decode('utf-8', errors='replace')
+
+
+def looks_like_text(b: bytes) -> bool:
+    if b.startswith((b'\xff\xfe', b'\xfe\xff', b'\xef\xbb\xbf')):
+        return True
+    head = b[:4096]
+    if head.count(b'\x00') * 4 >= len(head) > 3:
+        return True
+    return b'\x00' not in head
+
+
+_DIGEST_LENS = {32, 40, 64, 96, 128}  # md5, sha1, sha256, sha384, sha512 hex lengths
+_CODE_EXT = {'.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.css', '.scss', '.py', '.sh', '.rb', '.go', '.java'}
+_CSS_EXT = {'.css', '.scss'}
+# Programming constants that are bare 10-digit runs: 2^31-1, 2^31, 2^32-2, 2^32-1, legal-bar z-index
+# values, the FNV-1a 32-bit offset basis, and the decimal form of 192.168.1.1. Code files only.
+_CODE_CONSTANTS = {str(v) for v in (
+    2 ** 31 - 1, 2 ** 31, 2 ** 32 - 2, 2 ** 32 - 1, 2 ** 32,   # integer limits
+    0x7FFFFD78, 0x7FFFFD79,                                      # legal-bar z-index values
+    0x811C9DC5,                                                  # FNV-1a 32-bit offset basis
+    (192 << 24) | (168 << 16) | (1 << 8) | 1,                    # 192.168.1.1 as one decimal number
+)}
+_CODE_CONSTANTS |= {''.join(str(i % 10) for i in range(1, n + 1)) for n in (10, 11)}  # ascending digit runs
+
+
+
+def _mask_hex(m):
+    """Mask a 32+ hex token that contains a hex letter, keeping a leading or trailing US-shaped 10/11-digit
+    run when the token is not exactly a digest length (L3)."""
+    tok = m.group(0)
+    if not re.search(r'[a-fA-F]', tok):
+        return tok
+    if len(tok) in _DIGEST_LENS:
+        return 'X' * len(tok)
+    head = tail = 0
+    for n in (11, 10):
+        if len(tok) > n and tok[:n].isdigit() and _BARE_NANP_RE.fullmatch(tok[:n]):
+            head = n
+            break
+    for n in (11, 10):
+        if len(tok) - head > n and tok[-n:].isdigit() and _BARE_NANP_RE.fullmatch(tok[-n:]):
+            tail = n
+            break
+    return tok[:head] + 'X' * (len(tok) - head - tail) + tok[len(tok) - tail:]
+
+
+def is_reserved_fictional(d: str) -> bool:
+    """True for the reserved fictional range NXX-555-0100 through NXX-555-0199 (any area code).
+    These are not private numbers. This is not an allowlist entry and not a path exemption."""
+    return len(d) == 10 and d[3:6] == '555' and d[6:8] == '01'
+
+
+def phone_numbers(line: str, suffix: str):
+    """Yield 10-digit national forms of every phone-like number on a line (no values leave this function)."""
+    suffix = suffix.lower()
+    norm = normalize_phone_text(line, suffix in _CSS_EXT)
+    views = [norm]
+    if '<' in norm:
+        stripped = _TAG_RE.sub('', norm)
+        if stripped != norm:
+            views.append(stripped)
+    seen = set()
+    for view in views:
+        view = _HEX_TOKEN_RE.sub(_mask_hex, view)
+        matches = list(PHONE_CAND_RE.finditer(view)) + list(PHONE_SLASH_RE.finditer(view))
+        for m in matches:
+            raw = m.group(0)
+            d = re.sub(r'\D', '', raw)
+            full_digits = d
+            if len(d) == 11 and d.startswith('1'):
+                d = d[1:]
+            if len(d) != 10:
+                continue
+            if re.fullmatch(r'\+?\d+', raw):  # bare digit run
+                before = view[max(0, m.start() - 24):m.start()]
+                if not _BARE_NANP_RE.fullmatch(raw):
+                    continue
+                # Skip words apply only in code/data files (L2); a phone word in the same lookback wins.
+                if ((_ZINDEX_CTX_RE.search(before) or
+                        (suffix in _SKIPWORD_EXT and _NONPHONE_CTX_RE.search(before)))
+                        and not _PHONE_CTX_RE.search(before)):
+                    continue
+            if suffix in _CODE_EXT and (d in _CODE_CONSTANTS or full_digits in _CODE_CONSTANTS) and re.fullmatch(r'\+?\d+', raw):
+                continue
+            if is_reserved_fictional(d):
+                continue
+            if d not in seen:
+                seen.add(d)
+                yield d
+
+
 DENVER_RE = re.compile(r'\bDenver\b.{0,40}\b(?:CO|Colorado)\b|\b(?:CO|Colorado)\b.{0,40}\bDenver\b|\b802\d{2}\b', re.I)
 NOINDEX_META_RE = re.compile(r'<meta\b[^>]*\brobots\b[^>]*>', re.I)
 PREVIEW_WORD_RE = re.compile(r'\bPreview\b')
@@ -43,7 +305,7 @@ BANNER_BLOCK_RE = re.compile(
     r'<([A-Za-z][A-Za-z0-9]*)\b[^>]*class=["\'][^"\']*preview-banner[^"\']*["\'][^>]*>(.*?)</\1>',
     re.I | re.S,
 )
-# sha256 of known private emails (lowercase) and phone digit forms. Not the values.
+# sha256 of known private emails (lowercase). Not the values. Phone numbers use PHONE_ALLOWLIST.
 PRIVATE_EMAIL_HASHES = {
     '67780f8474807c9cebdc1f89fa17a4dc8c7c29fa8a9036f34ed378dc0214b267',
     '4e5fa5feb3efc43eb6526cedf6a2036afbc25862a581cae8d5cfd7acbbe8a1ee',
@@ -51,10 +313,6 @@ PRIVATE_EMAIL_HASHES = {
 # Operator mailbox allowed only on start.html / /start (hash only; value is never printed).
 START_ONLY_EMAIL_HASHES = {
     '35105d77a479aace5aa5f2d685ee60fa64b813016b6f1668d762e4d680ef5b80',
-}
-PRIVATE_PHONE_HASHES = {
-    'a581f7cd3985be994e0e03db59c7877728c75bf0d0e741e6ccf2fe490a486d7f',
-    'db2eb141f529992d56d16434db65f96cc89ffb654ea367d9024054d49ba56803',
 }
 
 DEFAULT_BUDGET = 255000
@@ -720,7 +978,11 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
             continue
         if p.name == 'styles.css':
             continue
-        text = p.read_text(encoding='utf-8', errors='replace')
+        try:
+            text = p.read_text(encoding='utf-8', errors='replace')
+        except OSError:
+            err('pii', '%s: file could not be read, so it was not scanned for private contacts' % rel(room, p))
+            continue
         rname = rel(room, p)
         for i, line in enumerate(text.splitlines(), 1):
             if DASH_RE.search(line) or DASH_ENTITY_RE.search(line):
@@ -730,26 +992,49 @@ def collect(room: Path, factory: Path, *, expect_indexable: bool, fail_on_stale:
 
     # 4. private contacts (public copy and other room text, including JS)
     for p in walk_files:
-        if p.suffix.lower() not in TEXT_SCAN_EXT:
+        suffix = p.suffix.lower()
+        if suffix in BINARY_EXT:
             continue
-        text = p.read_text(encoding='utf-8', errors='replace')
         rname = rel(room, p)
-        for i, line in enumerate(text.splitlines(), 1):
+        try:
+            raw_bytes = p.read_bytes()
+        except OSError:
+            err('pii', '%s: file could not be read, so it was not scanned for private contacts' % rname)
+            continue
+        text = decode_scan_bytes(raw_bytes).replace('\x00', '')
+        # Lines split on \n and \r only, so U+2028, \x0b and similar stay inside a line as separators.
+        lines = re.split(r'\r\n|\r|\n', text)
+        seen_at = []  # per line: set of non-allowlisted phone digits found on that line alone
+        for i, line in enumerate(lines, 1):
             for em in EMAIL_RE.findall(line):
                 digest = sha256_text(em.lower())
                 if digest in PRIVATE_EMAIL_HASHES:
                     err('pii', '%s:%d: private email' % (rname, i))
                 elif digest in START_ONLY_EMAIL_HASHES and not is_start_path(room, p):
                     err('pii', '%s:%d: operator email is only allowed on /start' % (rname, i))
-            for m in PHONE_RE.finditer(line):
-                digits = re.sub(r'\D', '', m.group(0))
-                forms = {digits}
-                if len(digits) == 11 and digits.startswith('1'):
-                    forms.add(digits[1:])
-                if any(sha256_text(d) in PRIVATE_PHONE_HASHES for d in forms):
-                    err('pii', '%s:%d: private phone' % (rname, i))
+            here = set()
+            for digits in phone_numbers(line, p.suffix):
+                if digits in PHONE_ALLOWLIST:
+                    continue
+                here.add(digits)
+                err('pii', '%s:%d: phone number is not on the allowlist' % (rname, i))
+            seen_at.append(here)
             if DENVER_RE.search(line):
                 err('pii', '%s:%d: Denver address pattern' % (rname, i))
+        # 4b. numbers split across up to 3 adjacent lines (M3). A hit already reported on one of the
+        # window's own lines is not reported again.
+        reported = set()
+        for i in range(len(lines) - 1):
+            window = ' '.join(lines[i:i + 3])
+            own = set().union(*seen_at[i:i + 3])
+            for digits in phone_numbers(window, p.suffix):
+                if digits in PHONE_ALLOWLIST or digits in own:
+                    continue
+                # Overlapping windows (start i-1, i-2) see the same split number; report it once.
+                if any((i - k, digits) in reported for k in (1, 2)):
+                    continue
+                reported.add((i, digits))
+                err('pii', '%s:%d: phone number is not on the allowlist (split across lines)' % (rname, i + 1))
 
     # 5. noindex / banner
     if expect_indexable:

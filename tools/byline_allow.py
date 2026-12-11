@@ -5,7 +5,7 @@ Author bylines are approved in every clone room. Operator / provider / agent /
 appeal / reviewer / legal lines, meta author tags, JSON-LD publisher and
 provider, footers, attributes, steward-pill titles and llms.txt operator lines
 must still name SubX, LLC and must fail if his personal name appears there.
-Private-contact checks (jebb emails, j@subx.it, 310-428-9218, Denver
+Private-contact checks (jebb emails, j@subx.it, any non-allowlisted phone, Denver
 registered-agent address) are unchanged and are not handled here.
 
 What may be masked (Key 1 E1-E4, tightened 2026-11-05):
