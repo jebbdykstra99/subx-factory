@@ -539,6 +539,36 @@
       });
     });
   }
+  // Display-name cleaning (Aegis K1 + Juno K2): NFKC, drop every Default_Ignorable_Code_Point
+  // (incl. U+115F, U+1160, U+3164), but keep a U+200D that joins emoji: kept only when the
+  // nearest character on each side, skipping emoji modifiers and variation selectors, is
+  // Extended_Pictographic. Every other U+200D (e.g. between letters) is dropped. Then trim.
+  function cleanDisplayName(raw) {
+    var chars = Array.from(String(raw || '').normalize('NFKC'));
+    var picto = /\p{Extended_Pictographic}/u;
+    var ignorable = /\p{Default_Ignorable_Code_Point}/u;
+    function isSkip(ch) {
+      var cp = ch.codePointAt(0);
+      return (cp >= 0x1F3FB && cp <= 0x1F3FF) || cp === 0xFE0E || cp === 0xFE0F;
+    }
+    function emojiSide(i, step) {
+      var j = i + step;
+      while (j >= 0 && j < chars.length && isSkip(chars[j])) j += step;
+      return j >= 0 && j < chars.length && picto.test(chars[j]);
+    }
+    var out = '';
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (ch === '\u200D') {
+        if (emojiSide(i, -1) && emojiSide(i, 1)) out += ch;
+        continue;
+      }
+      if (ignorable.test(ch)) continue;
+      out += ch;
+    }
+    return out.trim();
+  }
+
   function onRegister() {
     if (typeof host.isLiveUser === 'function' && host.isLiveUser()) {
       if (typeof host.closeAuth === 'function') host.closeAuth();
@@ -548,7 +578,7 @@
     var fbAuth = host.fbAuth;
     host.runWithAuth(err, function () {
       host.authPersistPromise.then(function () {
-      var name = (document.getElementById('cv-reg-name').value || '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim();
+      var name = cleanDisplayName(document.getElementById('cv-reg-name').value || '');
       var email = (document.getElementById('cv-reg-email').value || '').trim();
       var pw = document.getElementById('cv-reg-pw').value || '';
       var age = document.getElementById('cv-reg-age');
