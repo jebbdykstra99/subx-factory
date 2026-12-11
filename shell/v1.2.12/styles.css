@@ -1761,3 +1761,10 @@ html[data-subx-shell] .subx-disc-legal-link:hover {
 /* Display-name dialog (openDisplayNamePrompt) is injected on <body> at z-index:80 by factory.js, below the
    z-index:300 Profile/Chat/Notifications/Explore overlays, so "Edit profile" opened it out of sight. */
 html body .name-prompt { z-index: 3800; }
+
+/* Modal Terms/Privacy links: theme-aware link ink (accentLight in light mode, accentDark in dark),
+   never the raw --teal room accent, so the links clear WCAG 2.2 AA 4.5:1 on every room (Dec 11, 2026). */
+html[data-subx-shell] .conv-modal-check a,
+html[data-subx-shell] .conv-modal-note a {
+  color: var(--accent-ink);
+}

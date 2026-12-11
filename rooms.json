@@ -68,7 +68,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "nestSlugNorm"
+      ],
       "notes": ""
     },
     {
@@ -93,7 +95,9 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
+      "allowLoss": [
+        "nestSlugNorm"
+      ],
       "notes": "HTTPS cert SAN mismatch on behindtheblackwall.com (known, out of band). Drift check reports ERROR but does not fail.",
       "driftIgnore": [
         "https"
@@ -596,12 +600,9 @@
       "siteId": "airlineschat",
       "cluster": "F-w4",
       "order": 17,
-      "status": "blocked",
+      "status": "ready",
       "accountsOpen": true,
-      "waitFor": [
-        "userNests -> memberNests migration (R3, read-only count first)",
-        "airlineschat PR #3 (gate) decided"
-      ],
+      "waitFor": [],
       "keepFiles": [
         "gate.js",
         "takedown.js"
@@ -617,8 +618,24 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
-      "notes": ""
+      "allowLoss": [
+        "nestSlugNorm",
+        "nestSlugFromSearch",
+        "searchKeeping",
+        "ensureNestCss",
+        "catalogNests",
+        "nestsFromUserDoc",
+        "mergeUserNestRows",
+        "listenUserNests",
+        "slugifyNest",
+        "nestSlugTaken",
+        "closeNestCreate",
+        "ensureNestCreate",
+        "openNestCreate",
+        "submitUserNest",
+        "activeNestSlug"
+      ],
+      "notes": "Unblocked for a full restamp by Jebb Dec 11, 2026 (room-only nest functions removed in the draft PR; no functions deploy). Before merge: Firestore rules step 1 published (write guards) and the userNests -> memberNests migration (R3, read-only count first). Was waiting on: userNests -> memberNests migration (R3, read-only count first); airlineschat PR #3 (gate) decided"
     },
     {
       "room": "amachat",
@@ -627,11 +644,9 @@
       "siteId": "amachat",
       "cluster": "F-w4",
       "order": 18,
-      "status": "blocked",
+      "status": "ready",
       "accountsOpen": true,
-      "waitFor": [
-        "userNests -> memberNests migration (R3, read-only count first)"
-      ],
+      "waitFor": [],
       "keepFiles": [],
       "features": {},
       "skin": {},
@@ -644,8 +659,25 @@
           "redditSr"
         ]
       },
-      "allowLoss": [],
-      "notes": ""
+      "allowLoss": [
+        "syncPreviewChrome",
+        "nestSlugNorm",
+        "nestSlugFromSearch",
+        "searchKeeping",
+        "ensureNestCss",
+        "catalogNests",
+        "nestsFromUserDoc",
+        "mergeUserNestRows",
+        "listenUserNests",
+        "slugifyNest",
+        "nestSlugTaken",
+        "closeNestCreate",
+        "ensureNestCreate",
+        "openNestCreate",
+        "submitUserNest",
+        "activeNestSlug"
+      ],
+      "notes": "Unblocked for a full restamp by Jebb Dec 11, 2026 (room-only nest functions removed in the draft PR; no functions deploy). Before merge: Firestore rules step 1 published (write guards) and the userNests -> memberNests migration (R3, read-only count first). Was waiting on: userNests -> memberNests migration (R3, read-only count first)"
     },
     {
       "room": "popechat",
@@ -769,10 +801,13 @@
           "notes": "Opt-in market fork for vertical tabs, sub-pills, and Most Impactful voting. Shared Shell core files stay untouched."
         },
         "theme": {
-          "accentLight": "#875900",
-          "accentDark": "#c69540",
-          "accentFill": "#9a6b00",
-          "accentOn": "#ffffff"
+          "accentLight": "#7a5500",
+          "accentDark": "#de9c06",
+          "accentFill": "#8b6100",
+          "accentOn": "#ffffff",
+          "accent": "#8b6100",
+          "accent-dark": "#7a5500",
+          "teal": "#8b6100"
         }
       },
       "allowLoss": [],
@@ -817,10 +852,13 @@
         ],
         "earlyWelcomeCopy": "You're early. This room is live but unfinished. Bring a rule, a NAS status item, or a sourced safety question. This room is not the FAA.",
         "theme": {
-          "accentLight": "#974f00",
+          "accentLight": "#906300",
           "accentDark": "#ffb000",
-          "accentFill": "#ffb000",
-          "accentOn": "#0f1419"
+          "accentFill": "#bc8200",
+          "accentOn": "#0f1419",
+          "accent": "#bc8200",
+          "accent-dark": "#906300",
+          "teal": "#bc8200"
         }
       },
       "allowLoss": [],

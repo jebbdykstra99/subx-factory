@@ -1265,3 +1265,55 @@ body.topic-room[data-uploads="off"] #compose-btn-image { display: none !importan
 .topic-room-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; line-height: 24px; }
 .topic-room-credit a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
 .topic-room-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-strong); }
+
+/* Dec 11, 2026 (Shared Shell uniformity): the compose GIF label is text, so it uses AA link ink
+   (#1570b8 is 4.92:1 on #f7f9f9; dark mode uses the dark link ink, 6.38:1 on the dark surface). */
+:root #compose-btn-gif { color: #1570b8 !important; }
+html[data-theme="dark"] #compose-btn-gif { color: var(--accent-ink) !important; }
+/* Skip link: plain high-contrast colours in both themes, never the accent. */
+:root a.skip-link, :root a.skip-link:visited { background: #0f1419 !important; color: #ffffff !important; }
+html[data-theme="dark"] a.skip-link, html[data-theme="dark"] a.skip-link:visited { background: #ffffff !important; color: #0f1419 !important; }
+/* "Soon" pill on the Following tab: AA link ink (5.16:1 on white light, 6.38:1 dark), not --accent-dark (3.63:1). */
+:root .tab-soon { color: var(--accent-ink); }
+/* Theme toggle directly under the nav list, left-aligned like the rooms. */
+.sidebar nav > .hub-theme-toggle-group { margin: 10px 1rem 6px; }
+
+/* Topic pages that are not open yet (/t/*): same three-column Shared Shell geometry as the open rooms
+   (80/240, 320/720, 1040/320 at 1440px), left nav + Light/Dark toggle, tabs, Room Brief rail. Static page. */
+body.hub-topic .topic-shell .sidebar { align-items: stretch; }
+body.hub-topic .topic-shell-brand { text-align: left; padding: 1.4rem 1rem 0.6rem; }
+body.hub-topic .topic-shell-home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text-strong); text-decoration: none; font-weight: 800; font-size: 20px; }
+body.hub-topic .topic-shell-home .hub-page-cat { width: 28px; height: 28px; }
+body.hub-topic .topic-shell .legal-doc { margin: 0 auto; padding-top: 1.4rem; }
+body.hub-topic .topic-shell-tabs { position: static; }
+body.hub-topic .topic-shell-tabs .thoughts-tab[aria-disabled="true"] { cursor: default; }
+body.hub-topic .topic-shell-brief { padding: 1rem 1.4rem; }
+body.hub-topic .topic-shell-brief p { margin: 0 0 0.7rem; font-size: 15px; line-height: 1.5; color: var(--text); }
+body.hub-topic .topic-shell-brief .topic-shell-brief-name { font-weight: 700; color: var(--text-strong); }
+body.hub-topic .topic-shell-brief a { color: var(--accent-ink); }
+body.hub-topic .topic-shell .legal-footer { margin: 2rem 0 0; }
+@media (min-width: 1101px) {
+  body.hub-topic { --nav-w: 240px; --right-w: 320px; }
+}
+@media (min-width: 1440px) {
+  body.hub-topic .topic-shell .sidebar { left: calc((100% - 1280px) / 2); }
+  body.hub-topic .topic-shell .right-panel { right: calc((100% - 1280px) / 2); }
+  body.hub-topic .topic-shell .main {
+    margin-left: calc((100% - 1280px) / 2 + var(--nav-w));
+    margin-right: calc((100% - 1280px) / 2 + var(--right-w));
+  }
+}
+@media (max-width: 900px) {
+  body.hub-topic .topic-shell .sidebar {
+    position: static; transform: none; width: auto; height: auto; padding: 0 0 6px;
+    border-right: 0; border-bottom: 1px solid var(--border); overflow: visible; z-index: auto;
+  }
+  body.hub-topic .topic-shell-brand { padding: 0.6rem 12px 0; }
+  body.hub-topic .topic-shell .sidebar nav > ul { display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 4px 8px; }
+  body.hub-topic .topic-shell .sidebar nav > ul .nav-social-link { min-height: 40px; padding: 0 10px; font-size: 15px; }
+  body.hub-topic .topic-shell .sidebar nav > ul .nav-social-link svg { display: none; }
+  body.hub-topic .topic-shell .sidebar nav > .hub-theme-toggle-group { margin: 4px 12px 2px; width: auto; }
+  body.hub-topic .topic-shell .main { margin-left: 0; }
+  body.hub-topic .topic-shell-tabs { padding-left: 0; }
+}
+body.hub-topic .topic-shell .sidebar .nav-social-link { color: var(--text-strong); text-decoration: none; }
