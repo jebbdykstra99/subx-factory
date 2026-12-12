@@ -762,18 +762,32 @@ with tempfile.TemporaryDirectory() as t:
     BR.Renderer(SRC, bp, out).run()
     names = files(out)
     ok('z/index.html' in names and 't/index.html' not in names, 'rename: topic index follows topicPathPrefix (/z/)')
+    def rename_left(f, t_):
+        """Brand literals left in rendered file f with text t_ (the rename check)."""
+        for a in ALLOW:
+            t_ = t_.replace(a, '')
+        if f == 'terms.html':
+            # The Agent Room API keys / Abuse Costs clause names the legal entity literally (Jebb, 12 Dec 2026):
+            # only the exact string "SubX, LLC", and only in terms.html, is allowed. A bare "SubX" still fails.
+            t_ = t_.replace('SubX, LLC', '')
+        found = []
+        for m in re.finditer(r'sub\s?x|whomark™|small rooms for big|\broom\b|\brooms\b|\btopics?\b', t_, re.I):
+            if m.group(0).lower().startswith('sub') or 'small rooms' in m.group(0).lower() or m.group(0) == 'WHOMARK™':
+                found.append('%s: %r' % (f, t_[max(0, m.start() - 30):m.end() + 20]))
+        return found
     left = []
     for f in names:
         if not f.endswith(TEXT) or f == SHELL_REL or f == _si_rel:
             # the self-hosted shell and its lazy factory-signin.js are upstream forks, not brand copy
             continue
-        t_ = read(os.path.join(out, f))
-        for a in ALLOW:
-            t_ = t_.replace(a, '')
-        for m in re.finditer(r'sub\s?x|whomark™|small rooms for big|\broom\b|\brooms\b|\btopics?\b', t_, re.I):
-            if m.group(0).lower().startswith('sub') or 'small rooms' in m.group(0).lower() or m.group(0) == 'WHOMARK™':
-                left.append('%s: %r' % (f, t_[max(0, m.start() - 30):m.end() + 20]))
+        left += rename_left(f, read(os.path.join(out, f)))
     ok(not left, 'rename: zero "SubX" / "subx.it" / old tagline literals left in any rendered file outside brand.json (%d: %s)' % (len(left), left[:4]))
+    ok(not rename_left('terms.html', 'you agree to pay SubX, LLC’s reasonable costs') and not rename_left('terms.html', 'SubX, LLC will not take'),
+       'rename self-test: the exact string "SubX, LLC" is allowed in terms.html')
+    ok(rename_left('terms.html', 'welcome to SubX') and rename_left('terms.html', 'pay SubX, LLC then visit SubX') and rename_left('terms.html', 'see subx.it'),
+       'rename self-test: a bare "SubX" (or "subx.it") in terms.html still fails')
+    ok(rename_left('about.html', 'operated by SubX, LLC') and rename_left('privacy.html', 'SubX, LLC') and rename_left('index.html', 'SubX, LLC'),
+       'rename self-test: "SubX, LLC" on any other hub page still fails')
     for f in [x for x in names if x.endswith('.html')]:
         h = read(os.path.join(out, f))
         fm = re.search(r'<footer class="legal-footer"[^>]*>(.*?)</footer>', h, re.S)
