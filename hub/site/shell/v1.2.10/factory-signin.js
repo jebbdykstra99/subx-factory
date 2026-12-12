@@ -539,6 +539,49 @@
       });
     });
   }
+  // Display-name cleaning (Aegis K1 + Juno K2): NFKC, drop every Default_Ignorable_Code_Point
+  // (incl. U+115F, U+1160, U+3164), but keep a U+200D that joins emoji: kept only when the
+  // nearest character on each side, skipping emoji modifiers and variation selectors, is
+  // Extended_Pictographic. Every other U+200D (e.g. between letters) is dropped.
+  // U+FE0F is kept only directly after an Extended_Pictographic character. U+2800 (braille
+  // blank) is treated as blank and dropped. Then trim.
+  function cleanDisplayName(raw) {
+    var chars = Array.from(String(raw || '').normalize('NFKC'));
+    var picto = /\p{Extended_Pictographic}/u;
+    var ignorable = /\p{Default_Ignorable_Code_Point}/u;
+    function isSkip(ch) {
+      var cp = ch.codePointAt(0);
+      return (cp >= 0x1F3FB && cp <= 0x1F3FF) || cp === 0xFE0E || cp === 0xFE0F;
+    }
+    function emojiSide(i, step) {
+      var j = i + step;
+      while (j >= 0 && j < chars.length && isSkip(chars[j])) j += step;
+      return j >= 0 && j < chars.length && picto.test(chars[j]);
+    }
+    var out = '';
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (ch === '\u200D') {
+        if (emojiSide(i, -1) && emojiSide(i, 1)) out += ch;
+        continue;
+      }
+      if (ch === '\uFE0F') {
+        if (i > 0 && picto.test(chars[i - 1])) out += ch;
+        continue;
+      }
+      if (ch === '\u2800') continue;
+      if (ignorable.test(ch)) continue;
+      out += ch;
+    }
+    return out.trim();
+  }
+
+  // Comparison skeleton (Aegis K1): the cleaned name without U+200D and U+FE0F, used for the
+  // reserved-name check only. The display name keeps the cleaned form.
+  function nameSkeleton(name) {
+    return String(name || '').replace(/[\u200D\uFE0F]/g, '');
+  }
+
   function onRegister() {
     if (typeof host.isLiveUser === 'function' && host.isLiveUser()) {
       if (typeof host.closeAuth === 'function') host.closeAuth();
@@ -548,7 +591,7 @@
     var fbAuth = host.fbAuth;
     host.runWithAuth(err, function () {
       host.authPersistPromise.then(function () {
-      var name = (document.getElementById('cv-reg-name').value || '').trim();
+      var name = cleanDisplayName(document.getElementById('cv-reg-name').value || '');
       var email = (document.getElementById('cv-reg-email').value || '').trim();
       var pw = document.getElementById('cv-reg-pw').value || '';
       var age = document.getElementById('cv-reg-age');
@@ -558,7 +601,12 @@
         err.classList.add('show');
         return;
       }
-      if (name && !host.nameOk(name)) {
+      if (!name) {
+        err.textContent = 'Enter a display name.';
+        err.classList.add('show');
+        return;
+      }
+      if (name && !host.nameOk(nameSkeleton(name))) {
         err.textContent = 'That display name is reserved.';
         err.classList.add('show');
         return;
@@ -566,7 +614,7 @@
       if (!email || pw.length < 6) { err.textContent = 'Email and a password of at least 6 characters.'; err.classList.add('show'); return; }
       err.textContent = '';
       host.markAuthLand();
-      if (host.setPendingName) host.setPendingName(name);
+      if (typeof host.setPendingName === 'function') host.setPendingName(name);
       fbAuth.createUserWithEmailAndPassword(email, pw).then(function (cred) {
         cred.user.sendEmailVerification().catch(function () {});
         return host.ensurePublicProfile(cred.user, name, {
@@ -575,7 +623,7 @@
           host.composeErr('Account created. Verify your email before posting.');
         });
       }).catch(function (e) {
-        if (host.setPendingName) host.setPendingName('');
+        if (typeof host.setPendingName === 'function') host.setPendingName('');
         if (e && e.code === 'auth/email-already-in-use') {
           return handleEmailAlreadyInUse(email, pw, err);
         }
