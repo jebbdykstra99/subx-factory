@@ -11,6 +11,8 @@ Writes (inside --repo-dir, never pushes, never touches git history):
   factory-featured.js   = factory/factory-featured.js, only when site.json has a featured block (pins + Our articles;
                           no Show more; that lives in factory-more.js). Load before factory.js via __subxPlugins.
   factory-hero.js       = factory/factory-hero.js, only when site.json has heroImages. Load before factory.js.
+  factory-video.js      = factory/factory-video.js, only when site.json features.videoPosts is true and imageUploads
+                          is not false (short-form video posts, default off). No script tag: factory.js lazy-loads it.
                           (opt-in files load before factory.js; index.html gets/loses their <script> tags to match)
   factory-md.js         = factory/factory-md.js, always, immediately after factory.js
   factory-more.js       = factory/factory-more.js, always, after factory-md.js (Show more on every feed)
@@ -48,8 +50,9 @@ def rd(p): return open(p, 'rb').read()
 def fns(src): return [k for k, _ in split(src) if not k.startswith('#')]
 OPTIN = ('factory-gp.js', 'factory-rail.js', 'factory-reports.js', 'factory-featured.js', 'factory-hero.js')
 ALWAYS_JS = ('factory-md.js', 'factory-more.js', 'factory-discover.js')  # after factory.js; every Shared Shell room
+LAZY_JS = ('factory-video.js',)  # copied only when needed_lazy(); factory.js loads it itself, so no <script> tag
 DATA_FILES = ('rooms-directory.json',)  # first-party data an always-on file reads; copied next to it, never a script tag
-KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS
+KNOWN_JS = ('factory.js', 'app.js', 'factory-signin.js') + OPTIN + ALWAYS_JS + LAZY_JS
 GP_FEATURES = ('watchlist', 'topicFollow', 'sessionSeeds')
 
 def needed_optins(site):
@@ -64,9 +67,14 @@ def needed_optins(site):
     if isinstance(site.get('heroImages'), dict): need.append('factory-hero.js')
     return need
 
+def needed_lazy(site):
+    """Lazy files a room needs: factory-video.js only when features.videoPosts is true and uploads are on."""
+    feats = site.get('features') or {}
+    return ['factory-video.js'] if feats.get('videoPosts') is True and site.get('imageUploads') is not False else []
+
 def load_release(root, version):
     rel = {'factory': rd(os.path.join(root, 'factory', 'factory.js')), 'version': version, 'optin': {}}
-    for f in OPTIN + ALWAYS_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
+    for f in OPTIN + ALWAYS_JS + LAZY_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
     rel['data'] = {f: rd(os.path.join(root, 'factory', f)) for f in DATA_FILES}
     rel['shell_css'] = rd(os.path.join(root, 'factory', 'styles.css'))
     return rel
@@ -198,6 +206,7 @@ def stamp(entry, release, repo, dry):
         sm = re.search(r'site\.json\?v=(\d+)', idx)
         if sm: idx = re.sub(r'site\.json\?v=\d+', 'site.json?v=%d' % (int(sm.group(1)) + 1), idx)
     need = needed_optins(new_site)
+    lazy = needed_lazy(new_site)
     if fv is not None:
         idx = wire_optins(idx, need, fv)
         idx = wire_always(idx, fv)
@@ -212,11 +221,12 @@ def stamp(entry, release, repo, dry):
     if stamp_llms and (not os.path.exists(llms_p) or rd(llms_p) != llms_bytes):
         rep['changes'].append('llms.txt stamped from factory/llms.txt')
     if need: rep['changes'].append('opt-in files: ' + ', '.join(need))
+    if lazy: rep['changes'].append('lazy files (no script tag): ' + ', '.join(lazy))
     for needed in ('firebase-app-check-compat', 'firebase-storage-compat'):
         if needed not in idx: rep['blockers'].append('index.html lacks %s script' % needed)
     styles = rd(os.path.join(repo, 'styles.css')) if os.path.exists(os.path.join(repo, 'styles.css')) else b''
     lock = {'factory': 'jebbdykstra99/subx-factory', 'version': release['version'], 'room': entry['room'], 'siteId': entry['siteId'],
-            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
+            'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(lazy) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
                           + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])),
             'keepFiles': entry.get('keepFiles', []), 'exceptions': 'see subx-factory EXCEPTIONS.md',
             'stampedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
@@ -226,6 +236,10 @@ def stamp(entry, release, repo, dry):
         for f in OPTIN:
             fp = os.path.join(repo, f)
             if f in need: open(fp, 'wb').write(release['optin'][f])
+            elif os.path.exists(fp): os.remove(fp)
+        for f in LAZY_JS:
+            fp = os.path.join(repo, f)
+            if f in lazy: open(fp, 'wb').write(release['optin'][f])
             elif os.path.exists(fp): os.remove(fp)
         for f in ALWAYS_JS:
             open(os.path.join(repo, f), 'wb').write(release['optin'][f])

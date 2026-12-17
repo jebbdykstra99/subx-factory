@@ -1,8 +1,8 @@
 {
   "version": "v1.2.12",
   "factory.js": {
-    "sha256": "91d314493f632b9b1af6ddbd4d0a49ee49d85f60595ef6b25c2e66ff919f35f5",
-    "bytes": 253664
+    "sha256": "91b5cf02e57c5d40a9ab9c66852349bbcd3aade33c91580733be883c22f1fc21",
+    "bytes": 254559
   },
   "sources": {
     "template": "build/sources/template_factory_660144d1886e.js (T0 pin, nest-feed query edited in place)",
@@ -66,6 +66,11 @@
       "sha256": "b9c0499d320d8e3798c6c01b4daef3655eddebdd313306d8b4f418fe0f04dd69",
       "bytes": 3409,
       "loadWhen": "Always, copied by tools/stamp.py next to factory-discover.js. First-party data, not a script. Topic-tagged rows for the live SubX rooms; built for 100+ rows."
+    },
+    "factory-video.js": {
+      "sha256": "4e082905e03a4860a372cdf0c7cc1b8446b6ea0d712958c62a52d2a7f0a6379f",
+      "bytes": 11765,
+      "loadWhen": "lazy-loaded by factory.js loadVideo() when site.json features.videoPosts is true and imageUploads is not false (default off in every room); stamped only into those rooms, no script tag"
     }
   },
   "coreBudgetBytes": 255000

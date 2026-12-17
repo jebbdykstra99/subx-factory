@@ -15,7 +15,9 @@
     "test:hub:dm-on": "cp ../firestore.rules.hub-signin.proposed.dm-on firestore.rules && firebase emulators:exec --only firestore --project demo-subx-hub 'DM=on RULES=firestore.rules node hub-signin.test.mjs'",
     "test:hub:main": "cp ../firestore.rules.hub-signin.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-guard 'RULES=firestore.rules node test.mjs'",
     "test:topics": "cp ../firestore.rules.proposed firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'RULES=firestore.rules node topic_rooms.test.mjs'",
-    "test:topics:baseline": "cp ../firestore.rules.BASELINE_box_subx-og firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'VARIANT=baseline RULES=firestore.rules node topic_rooms.test.mjs'"
+    "test:topics:baseline": "cp ../firestore.rules.BASELINE_box_subx-og firestore.rules && firebase emulators:exec --only firestore --project demo-subx-topics 'VARIANT=baseline RULES=firestore.rules node topic_rooms.test.mjs'",
+    "test:video": "sed \"s/return sid in \\[\\];/return sid in ['27chat'];/\" ../firestore.rules.proposed > firestore.rules && sed \"s/return siteId in \\[\\];/return siteId in ['27chat'];/\" ../storage.rules.proposed > storage.rules && grep -q \"return sid in \\['27chat'\\];\" firestore.rules && grep -q \"return siteId in \\['27chat'\\];\" storage.rules && firebase emulators:exec --only firestore,storage --project demo-subx-video 'FS_RULES=firestore.rules ST_RULES=storage.rules node video.test.mjs'",
+    "test:video:shipped": "cp ../firestore.rules.proposed firestore.rules && cp ../storage.rules.proposed storage.rules && firebase emulators:exec --only firestore,storage --project demo-subx-video 'MODE=shipped FS_RULES=firestore.rules ST_RULES=storage.rules node video.test.mjs'"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.4",
