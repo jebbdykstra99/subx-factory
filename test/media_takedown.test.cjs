@@ -2,7 +2,9 @@
 // Video media takedown (2026-12-17): non-CSAM cancels the token AND deletes clip + poster; CSAM is never deleted.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseArgs, buildHidePlan, executeHidePlan, takeDownMedia } = require('../tools/takedown/hide_content.cjs');
+const { parseArgs, buildHidePlan, executeHidePlan, takeDownMedia, main } = require('../tools/takedown/hide_content.cjs');
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
 
 const NOW = new Date('2026-12-17T20:00:00.000Z');
 const CLIP = 'posts/27chat/u1/v1765990000000.mp4';
@@ -82,4 +84,31 @@ test('legacy --revoke-token path is unchanged (token only, no delete)', async ()
   const { admin, calls } = fakeAdmin();
   await executeHidePlan(plan, { clientFactory: fakeClient([]), adminSdk: admin });
   assert.deepEqual(calls.map((c) => c[0]), ['setMetadata']);
+});
+
+test('--media-takedown without an explicit --reason fails closed (Juno K2 #1)', async () => {
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', CLIP, '--object-path', POSTER, '--commit')), /MISSING_REASON/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', CLIP)), /MISSING_REASON/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--story', 's1', '--media-takedown', '--object-path', 'stories/27chat/u1/s1.mp4', '--commit')), /MISSING_REASON/);
+  // main() refuses before building a plan or touching Firestore/Storage, even with injected fakes.
+  const { admin, calls } = fakeAdmin(); const writes = [];
+  await assert.rejects(main(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', CLIP, '--object-path', POSTER, '--commit'),
+    { clientFactory: fakeClient(writes), adminSdk: admin }), /MISSING_REASON/);
+  assert.equal(writes.length, 0, 'no Firestore writes');
+  assert.equal(calls.length, 0, 'no Storage calls');
+  // CLI process exits non-zero with the clear error.
+  const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'takedown', 'hide_content.cjs'),
+    '--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', CLIP, '--commit'], { encoding: 'utf8' });
+  assert.notEqual(cli.status, 0);
+  assert.match(cli.stderr, /MISSING_REASON/);
+  // An explicit --reason is accepted, including the old default spelled out.
+  assert.equal(parseArgs(argv('--site', '27chat', '--post', 'p1', '--reason', 'ncii', '--media-takedown', '--object-path', CLIP)).reasonExplicit, true);
+  assert.equal(parseArgs(argv('--site', '27chat', '--post', 'p1', '--reason=csam', '--media-takedown', '--object-path', CLIP)).reason, 'csam');
+});
+
+test('non-media-takedown runs keep the default reason ncii', () => {
+  const p = parseArgs(argv('--site', '27chat', '--post', 'p1'));
+  assert.equal(p.reason, 'ncii');
+  assert.equal(p.reasonExplicit, false);
+  assert.equal(parseArgs(argv('--site', '27chat', '--post', 'p1', '--revoke-token', '--object-path', CLIP)).reason, 'ncii');
 });

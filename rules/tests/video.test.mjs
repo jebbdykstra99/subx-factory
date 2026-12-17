@@ -98,6 +98,55 @@ if (SHIPPED) {
   await t('post: non-storage videoUrl fails', assertFails(ctx('u5').firestore().collection('posts').add(post('u5', '27chat', { imageUrl: url('27chat', 'u5', '1.jpg'), videoUrl: 'https://evil.example/v1765990000000.mp4' }))));
   await t('post: .mov videoUrl fails', assertFails(ctx('u5').firestore().collection('posts').add(post('u5', '27chat', { imageUrl: url('27chat', 'u5', '1.jpg'), videoUrl: url('27chat', 'u5', 'v' + ms + '.mov') }))));
 }
+// CSAM preservation hold (Quinn P1 / Juno #2): an object carrying custom metadata subxPreserve=csam cannot be
+// read, overwritten or deleted by anyone through client rules, even its owner. The hold is set the way the Admin
+// SDK does it (rules disabled). Normal unheld objects keep working. Runs in both modes (hold is room-independent).
+{
+  const H = 'h1';
+  const held = 'posts/27chat/' + H + '/v1765990000001.mp4';
+  const heldPoster = 'posts/27chat/' + H + '/v1765990000001.jpg';
+  const heldStory = 'stories/27chat/' + H + '/s1.mp4';
+  const free = 'posts/27chat/' + H + '/v1765990000002.mp4';
+  const anon = () => env.unauthenticatedContext().storage();
+  const putAdmin = (path, type, meta) => env.withSecurityRulesDisabled((c) => c.storage().ref(path).put(new Uint8Array(1000), Object.assign({ contentType: type }, meta ? { customMetadata: meta } : {})));
+  const hold = (path) => env.withSecurityRulesDisabled((c) => c.storage().ref(path).updateMetadata({ customMetadata: { subxPreserve: 'csam', subxPreservedAt: '2026-12-17T20:00:00Z' } }));
+  const exists = async (path) => { let e = true; await env.withSecurityRulesDisabled(async (c) => { try { await c.storage().ref(path).getMetadata(); } catch (x) { e = false; } }); return e; };
+  const metaOf = async (path) => { let m; await env.withSecurityRulesDisabled(async (c) => { m = await c.storage().ref(path).getMetadata(); }); return m; };
+  await putAdmin(held, 'video/mp4');
+  await putAdmin(heldPoster, 'image/jpeg');
+  await putAdmin(heldStory, 'video/mp4');
+  await putAdmin(free, 'video/mp4', { firebaseStorageDownloadTokens: 'tok-free' });
+  await t('hold: before the hold, signed-out read of the clip ok', assertSucceeds(anon().ref(held).getMetadata()));
+  await hold(held); await hold(heldPoster); await hold(heldStory);
+  await t('hold: admin set subxPreserve=csam on the clip', metaOf(held).then((m) => { if (!m.customMetadata || m.customMetadata.subxPreserve !== 'csam') throw new Error('hold not set'); }));
+
+  await t('hold: signed-out read of held clip denied', assertFails(anon().ref(held).getMetadata()));
+  await t('hold: signed-out download URL of held clip denied', assertFails(anon().ref(held).getDownloadURL()));
+  await t('hold: signed-in other user read of held clip denied', assertFails(ctx('h2').storage().ref(held).getMetadata()));
+  await t('hold: owner read of held clip denied', assertFails(ctx(H).storage().ref(held).getMetadata()));
+  await t('hold: owner download URL of held clip denied', assertFails(ctx(H).storage().ref(held).getDownloadURL()));
+  await t('hold: owner overwrite of held clip with a valid image (image rule) denied', assertFails(up(H, held, 500, 'image/jpeg')));
+  await t('hold: owner overwrite of held clip with video/mp4 denied', assertFails(up(H, held, 500, 'video/mp4')));
+  await t('hold: owner metadata update clearing the hold denied', assertFails(ctx(H).storage().ref(held).updateMetadata({ customMetadata: { subxPreserve: '' } })));
+  await t('hold: owner delete of held clip denied', assertFails(ctx(H).storage().ref(held).delete()));
+  await t('hold: held clip still exists with its hold after denied attempts', metaOf(held).then((m) => { if (m.customMetadata.subxPreserve !== 'csam' || m.contentType !== 'video/mp4') throw new Error('held clip changed'); }));
+  await t('hold: owner overwrite of held poster jpg with an image denied', assertFails(up(H, heldPoster, 500, 'image/png')));
+  await t('hold: owner delete of held poster jpg denied', assertFails(ctx(H).storage().ref(heldPoster).delete()));
+  await t('hold: signed-out read of held poster jpg denied', assertFails(anon().ref(heldPoster).getMetadata()));
+  await t('hold: owner overwrite of held story clip denied', assertFails(up(H, heldStory, 500, 'video/webm')));
+  await t('hold: owner delete of held story clip denied', assertFails(ctx(H).storage().ref(heldStory).delete()));
+  await t('hold: signed-out read of held story clip denied', assertFails(anon().ref(heldStory).getMetadata()));
+  await t('hold: signed-in read of held story clip denied', assertFails(ctx('h2').storage().ref(heldStory).getMetadata()));
+
+  await t('hold: normal unheld clip signed-out read ok', assertSucceeds(anon().ref(free).getMetadata()));
+  await t('hold: normal unheld clip signed-in read ok', assertSucceeds(ctx('h2').storage().ref(free).getMetadata()));
+  await t('hold: normal image upload (no metadata) still ok', assertSucceeds(up(H, 'posts/27chat/' + H + '/plain.jpg', 500, 'image/jpeg')));
+  await t('hold: normal image overwrite (no metadata) still ok', assertSucceeds(up(H, 'posts/27chat/' + H + '/plain.jpg', 600, 'image/png')));
+  await t('hold: other user delete of normal unheld clip denied', assertFails(ctx('h2').storage().ref(free).delete()));
+  await t('hold: owner delete of normal unheld clip ok', assertSucceeds(ctx(H).storage().ref(free).delete()));
+  await t('hold: normal unheld clip is gone after owner delete', exists(free).then((e) => { if (e) throw new Error('still exists'); }));
+  await t('hold: owner delete of normal image ok', assertSucceeds(ctx(H).storage().ref('posts/27chat/' + H + '/plain.jpg').delete()));
+}
 console.log(results.join('\n'));
 console.log('\n' + (results.length - failN) + '/' + results.length + ' pass (' + (SHIPPED ? 'SHIPPED' : 'VIDEO ON for 27chat') + ')');
 await env.cleanup();

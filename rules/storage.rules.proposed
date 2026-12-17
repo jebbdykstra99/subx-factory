@@ -54,21 +54,35 @@ service firebase.storage {
         || (fileName.matches('.*[.]webm') && request.resource.contentType == 'video/webm');
     }
 
+    // CSAM PRESERVATION HOLD (2026-12-17): hide_content.cjs --media-takedown --reason csam marks evidence with
+    // custom metadata subxPreserve=csam. A held object can no longer be read (signed-out or signed-in),
+    // overwritten (image rule or video rule) or deleted, even by its owner; only the Admin SDK can act on it.
+    // notPreserved() is true for a new object (resource == null) and for any object without a non-empty hold.
+    function notPreserved() {
+      return resource == null
+        || resource.metadata == null
+        || !('subxPreserve' in resource.metadata)
+        || resource.metadata.subxPreserve == '';
+    }
+
     match /posts/{siteId}/{uid}/{allPaths=**} {
-      allow read: if true;
-      allow create, update: if request.auth != null
+      allow read: if notPreserved();
+      allow create, update: if notPreserved()
+        && request.auth != null
         && request.auth.token.email_verified == true
         && request.auth.uid == uid
         && uploadSiteId(siteId)
         && request.resource.contentType.matches('image/.*')
         && request.resource.size < 5 * 1024 * 1024;
-      allow delete: if request.auth != null
+      allow delete: if notPreserved()
+        && request.auth != null
         && request.auth.uid == uid
         && factorySiteId(siteId);
     }
 
     match /posts/{siteId}/{uid}/{fileName} {
-      allow create: if request.auth != null
+      allow create: if notPreserved()
+        && request.auth != null
         && resource == null
         && request.auth.token.email_verified == true
         && request.auth.uid == uid
@@ -81,8 +95,9 @@ service firebase.storage {
     }
 
     match /stories/{siteId}/{userId}/{fileName} {
-      allow read: if true;
-      allow create, update: if request.auth != null
+      allow read: if notPreserved();
+      allow create, update: if notPreserved()
+        && request.auth != null
         && request.auth.uid == userId
         && uploadSiteId(siteId)
         && request.resource.size < 8 * 1024 * 1024
@@ -91,7 +106,8 @@ service firebase.storage {
           || request.resource.contentType == 'video/mp4'
           || request.resource.contentType == 'video/webm'
         );
-      allow delete: if request.auth != null
+      allow delete: if notPreserved()
+        && request.auth != null
         && request.auth.uid == userId
         && factorySiteId(siteId);
     }

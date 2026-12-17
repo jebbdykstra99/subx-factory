@@ -22,6 +22,8 @@
  *      evidence stays intact for Aegis's preserve-and-report process (report to NCMEC; nobody views it).
  *      tools/video_cleanup.mjs skips every object carrying that hold. Both the plan and the executor refuse
  *      a CSAM delete, so a code path that tried one would throw before touching Storage.
+ *      --media-takedown REQUIRES an explicit --reason; without it the helper refuses (non-zero exit, no writes)
+ *      instead of falling back to the default ncii, which would delete CSAM evidence.
  *
  * Usage:
  *   node hide_content.cjs --site <siteId|room> (--post <postId> | --story <storyId> | --author <uid>) [--reason ncii|copyright|violent_offensive|hate|impersonation|csam|admin_takedown|abuse] [--report-id <id>] [--revoke-token --object-path <path>] [--media-takedown --object-path <clip> --object-path <poster>] [--commit]
@@ -99,6 +101,7 @@ function parseArgs(argv) {
     storyId: '',
     authorUid: '',
     reason: 'ncii',
+    reasonExplicit: false,
     reportId: '',
     revokeToken: false,
     objectPath: '',
@@ -124,7 +127,7 @@ function parseArgs(argv) {
     else if (flag === '--post') out.postId = String(nextVal()).trim();
     else if (flag === '--story') out.storyId = String(nextVal()).trim();
     else if (flag === '--author' || flag === '--uid') out.authorUid = String(nextVal()).trim();
-    else if (flag === '--reason') out.reason = String(nextVal()).trim().toLowerCase();
+    else if (flag === '--reason') { out.reason = String(nextVal()).trim().toLowerCase(); out.reasonExplicit = true; }
     else if (flag === '--report-id') out.reportId = String(nextVal()).trim();
     else if (flag === '--revoke-token') out.revokeToken = true;
     else if (flag === '--object-path') {
@@ -175,6 +178,11 @@ function parseArgs(argv) {
       if (!mediaRe.test(op)) {
         throw new Error(`INVALID_MEDIA_PATH: "${op}" must be posts/${out.siteId}/<uid>/<file> or stories/${out.siteId}/<uid>/<file>`);
       }
+    }
+    // Fail closed (Juno K2 #128): without an explicit --reason the default 'ncii' would DELETE the media,
+    // which destroys evidence if the real reason is CSAM. Require the operator to type the reason.
+    if (!out.reasonExplicit) {
+      throw new Error('MISSING_REASON: --media-takedown requires an explicit --reason <val> (use --reason csam to preserve evidence; nothing was changed)');
     }
   }
 
