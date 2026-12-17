@@ -220,7 +220,7 @@ service cloud.firestore {
       return d.keys().hasOnly([
         'siteId', 'parentId', 'authorUid', 'authorName', 'authorHandle', 'text',
         'likes', 'likeCount', 'replyCount', 'reposts', 'repostCount', 'nestSlug',
-        'createdAt', 'imageUrl', 'poll', 'repostOf', 'quoteOf', 'topicIds',
+        'createdAt', 'imageUrl', 'videoUrl', 'poll', 'repostOf', 'quoteOf', 'topicIds',
         'steward', 'authorType'                                // GROWTH CONSOLE
       ]);
     }
@@ -230,6 +230,22 @@ service cloud.firestore {
             && d.poll.options is list && d.poll.options.size() >= 2 && d.poll.options.size() <= 4
             && d.poll.votes == {}
             && d.poll.duration is int && d.poll.duration >= 1 && d.poll.duration <= 7);
+    }
+    // VIDEO POSTS (2026-12-17, draft, NOT published; Jebb t4860u): short-form video in regular posts.
+    // videoRoom() is the server-side switch, mirrored in storage.rules.proposed. Empty = no room may post video.
+    // Add a siteId here (both files) in the SAME owner-approved publish that flips that room's
+    // site.json features.videoPosts to true. The post keeps the poster frame as imageUrl and the clip as
+    // videoUrl, which must be the author's own posts/<siteId>/<uid>/v<13 digits>.(mp4|webm) object.
+    function videoRoom(sid) {
+      return sid in [];
+    }
+    function videoOk(d) {
+      return !d.keys().hasAny(['videoUrl'])
+        || (videoRoom(d.siteId)
+            && d.keys().hasAll(['imageUrl'])
+            && d.videoUrl is string && d.videoUrl.size() <= 600
+            && d.videoUrl.matches('^https://firebasestorage[.]googleapis[.]com/v0/b/subx-skins[.]firebasestorage[.]app/o/posts%2F'
+                + d.siteId + '%2F' + request.auth.uid + '%2Fv[0-9]{13}[.](mp4|webm)[?]alt=media&token=[-A-Za-z0-9]+$'));
     }
     function imageOk(d) {
       return !d.keys().hasAny(['imageUrl'])
@@ -260,6 +276,7 @@ service cloud.firestore {
         && (!d.keys().hasAny(['nestSlug']) || (d.nestSlug is string && d.nestSlug.size() <= 40))
         && pollOk(d)
         && imageOk(d)
+        && videoOk(d)
         && parentOk(d)
       );
     }
@@ -299,7 +316,7 @@ service cloud.firestore {
       return sid in ['gpchat', 'faachat', 'upsetchat'];
     }
     function noUploadFields(d) {
-      return !(noUploadsSite(d.siteId) && d.keys().hasAny(['imageUrl', 'images', 'storyUrl']));
+      return !(noUploadsSite(d.siteId) && d.keys().hasAny(['imageUrl', 'videoUrl', 'images', 'storyUrl']));
     }
     function notSuspended() {
       return isAdmin() || !exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -575,7 +592,8 @@ service cloud.firestore {
       function rlKeysOk(d) {
         return d.keys().hasOnly([
           'lastPostAt', 'lastMsgAt', 'day', 'dayCount', 'burstStart', 'burstCount',
-          'lastHideAt', 'hideDay', 'hideDayCount'
+          'lastHideAt', 'hideDay', 'hideDayCount',
+          'lastVideoAt', 'videoDay', 'videoDayCount', 'videoType'
         ]);
       }
       function hideBump(before, after) {
@@ -588,6 +606,19 @@ service cloud.firestore {
                   ? (after.hideDayCount == before.hideDayCount + 1 && after.hideDayCount <= 5)
                   : after.hideDayCount == 1)
           ));
+      }
+      // VIDEO POSTS (2026-12-17): one video slot per upload, 20 s apart, at most 5 per UTC day.
+      // factory-video.js claims the slot before uploading; storage.rules.proposed only accepts
+      // posts/<siteId>/<uid>/v<lastVideoAt millis>.<videoType>, so one claim = one clip.
+      function videoBump(before, after) {
+        return after.lastVideoAt == request.time
+          && after.get('videoType', '') in ['mp4', 'webm']
+          && (!before.keys().hasAny(['lastVideoAt'])
+              || request.time > before.lastVideoAt + duration.value(20, 's'))
+          && after.videoDay == request.time.date()
+          && ((before.keys().hasAny(['videoDay']) && before.videoDay == request.time.date())
+                ? (after.videoDayCount == before.videoDayCount + 1 && after.videoDayCount <= 5)
+                : after.videoDayCount == 1);
       }
       function burstOk(before, after) {
         return (before.keys().hasAll(['burstStart', 'burstCount'])
@@ -617,10 +648,11 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if signedIn() && request.auth.uid == uid
         && rlKeysOk(request.resource.data)
-        && request.resource.data.keys().hasAny(['lastPostAt', 'lastMsgAt', 'lastHideAt'])
+        && request.resource.data.keys().hasAny(['lastPostAt', 'lastMsgAt', 'lastHideAt', 'lastVideoAt'])
         && (!request.resource.data.keys().hasAny(['lastPostAt']) || postBump({}, request.resource.data))
         && (!request.resource.data.keys().hasAny(['lastMsgAt']) || msgBump({}, request.resource.data))
-        && (!request.resource.data.keys().hasAny(['lastHideAt']) || hideBump({}, request.resource.data));
+        && (!request.resource.data.keys().hasAny(['lastHideAt']) || hideBump({}, request.resource.data))
+        && (!request.resource.data.keys().hasAny(['lastVideoAt']) || videoBump({}, request.resource.data));
       allow update: if signedIn() && request.auth.uid == uid
         && rlKeysOk(request.resource.data)
         && (
@@ -630,6 +662,8 @@ service cloud.firestore {
             && msgBump(resource.data, request.resource.data))
           || (changed(resource.data, request.resource.data).hasOnly(['lastHideAt', 'hideDay', 'hideDayCount'])
             && hideBump(resource.data, request.resource.data))
+          || (changed(resource.data, request.resource.data).hasOnly(['lastVideoAt', 'videoDay', 'videoDayCount', 'videoType'])
+            && videoBump(resource.data, request.resource.data))
         );
       allow delete: if isAdmin();
     }

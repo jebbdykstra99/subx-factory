@@ -1,0 +1,85 @@
+// node --test test/media_takedown.test.cjs
+// Video media takedown (2026-12-17): non-CSAM cancels the token AND deletes clip + poster; CSAM is never deleted.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parseArgs, buildHidePlan, executeHidePlan, takeDownMedia } = require('../tools/takedown/hide_content.cjs');
+
+const NOW = new Date('2026-12-17T20:00:00.000Z');
+const CLIP = 'posts/27chat/u1/v1765990000000.mp4';
+const POSTER = 'posts/27chat/u1/v1765990000000.jpg';
+const argv = (...a) => ['node', 'hide_content.cjs', ...a];
+function fakeAdmin() {
+  const calls = [];
+  const admin = { apps: [1], storage: () => ({ bucket: (b) => ({ file: (p) => ({
+    setMetadata: async (m) => { calls.push(['setMetadata', b, p, m]); },
+    delete: async (o) => { calls.push(['delete', b, p, o]); }
+  }) }) }) };
+  return { admin, calls };
+}
+const fakeClient = (writes) => async () => ({ post: async (url, body) => { writes.push(body); return { body: { commitTime: 'T' } }; } });
+
+for (const reason of ['ncii', 'copyright', 'violent_offensive', 'hate', 'impersonation']) {
+  test('non-CSAM (' + reason + '): cancels the token then deletes clip and poster; hide doc still written', async () => {
+    const p = parseArgs(argv('--site', 'cobrachat', '--post', 'p1', '--reason', reason, '--media-takedown', '--object-path', CLIP.replace('27chat', 'cobra'), '--object-path', POSTER.replace('27chat', 'cobra'), '--commit'));
+    const plan = buildHidePlan(p, NOW);
+    assert.deepEqual(plan.mediaPlan.map((m) => m.action), ['delete', 'delete']);
+    const { admin, calls } = fakeAdmin(); const writes = [];
+    const res = await executeHidePlan(plan, { clientFactory: fakeClient(writes), adminSdk: admin });
+    assert.equal(writes.length, 1);
+    assert.ok(writes[0].writes.every((w) => w.update && !w.delete), 'Firestore: create/update only, never delete');
+    assert.deepEqual(calls.map((c) => c[0] + ' ' + c[2]), [
+      'setMetadata ' + CLIP.replace('27chat', 'cobra'), 'delete ' + CLIP.replace('27chat', 'cobra'),
+      'setMetadata ' + POSTER.replace('27chat', 'cobra'), 'delete ' + POSTER.replace('27chat', 'cobra')]);
+    assert.equal(calls[0][3].metadata.firebaseStorageDownloadTokens, null);
+    assert.ok(res.media.every((m) => m.deleted && m.tokenRevoked));
+  });
+}
+
+test('CSAM carve-out: token cancelled + preservation hold, NO delete call ever', async () => {
+  const p = parseArgs(argv('--site', '27chat', '--post', 'p1', '--reason', 'csam', '--media-takedown', '--object-path', CLIP, '--object-path', POSTER, '--commit'));
+  const plan = buildHidePlan(p, NOW);
+  assert.deepEqual(plan.mediaPlan.map((m) => m.action), ['preserve', 'preserve']);
+  const { admin, calls } = fakeAdmin();
+  const res = await executeHidePlan(plan, { clientFactory: fakeClient([]), adminSdk: admin });
+  assert.ok(calls.every((c) => c[0] === 'setMetadata'), 'no delete for CSAM');
+  assert.equal(calls.length, 2);
+  for (const c of calls) {
+    assert.equal(c[3].metadata.firebaseStorageDownloadTokens, null);
+    assert.equal(c[3].metadata.subxPreserve, 'csam');
+  }
+  assert.ok(res.media.every((m) => m.preserved && !m.deleted));
+});
+
+test('CSAM carve-out holds even if a plan is tampered to "delete"', async () => {
+  const { admin, calls } = fakeAdmin();
+  await assert.rejects(takeDownMedia({ objectPath: CLIP, action: 'delete', metadataPatch: { metadata: {} } }, 'csam', { adminSdk: admin }), /CSAM_PRESERVE/);
+  assert.equal(calls.length, 0, 'nothing touched Storage');
+});
+
+test('dry run (default) makes zero Storage or Firestore calls', async () => {
+  const p = parseArgs(argv('--site', '27chat', '--post', 'p1', '--reason', 'ncii', '--media-takedown', '--object-path', CLIP));
+  const plan = buildHidePlan(p, NOW);
+  const { admin, calls } = fakeAdmin();
+  const res = await executeHidePlan(plan, { clientFactory: () => { throw new Error('no network in dry run'); }, adminSdk: admin });
+  assert.equal(res.committed, false);
+  assert.equal(calls.length, 0);
+});
+
+test('media paths must belong to the named room; --media-takedown needs a path; --delete stays forbidden', () => {
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown')), /MISSING_OBJECT_PATH/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', 'posts/samochat/u1/v1.mp4')), /INVALID_MEDIA_PATH/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', 'config/allowedSites')), /INVALID_MEDIA_PATH/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--media-takedown', '--object-path', 'posts/27chat/../x')), /INVALID_OBJECT_PATH/);
+  assert.throws(() => parseArgs(argv('--site', '27chat', '--post', 'p1', '--delete')), /FORBIDDEN_FLAG/);
+  const p = parseArgs(argv('--site', '27chat', '--story', 's1', '--reason', 'ncii', '--media-takedown', '--object-path', 'stories/27chat/u1/s1.mp4'));
+  assert.equal(p.objectPaths.length, 1);
+});
+
+test('legacy --revoke-token path is unchanged (token only, no delete)', async () => {
+  const p = parseArgs(argv('--site', '27chat', '--post', 'p1', '--reason', 'ncii', '--revoke-token', '--object-path', CLIP, '--commit'));
+  const plan = buildHidePlan(p, NOW);
+  assert.equal(plan.mediaTakedown, false);
+  const { admin, calls } = fakeAdmin();
+  await executeHidePlan(plan, { clientFactory: fakeClient([]), adminSdk: admin });
+  assert.deepEqual(calls.map((c) => c[0]), ['setMetadata']);
+});

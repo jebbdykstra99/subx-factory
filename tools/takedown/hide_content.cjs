@@ -13,9 +13,18 @@
  *   3. OPTIONAL TOKEN REVOCATION: When `--revoke-token` and `--object-path <path>` are passed,
  *      `--dry-run` prints the Storage object path whose `firebaseStorageDownloadTokens` would be cleared,
  *      and `--commit` clears `metadata.firebaseStorageDownloadTokens` via `admin.storage().bucket()`.
+ *   4. MEDIA TAKEDOWN (2026-12-17, short-form video posts; Jebb t4860u): `--media-takedown` with one or more
+ *      `--object-path` (e.g. the clip posts/<siteId>/<uid>/v<ms>.mp4 AND its poster v<ms>.jpg) cancels each
+ *      object's download token and then DELETES the Storage object. Firestore /posts and /stories docs are
+ *      still never deleted, and the hide marker is written exactly as before.
+ *      CSAM CARVE-OUT: with `--reason csam` the media is NEVER deleted. The helper cancels the download
+ *      token (public access stops) and sets a preservation hold (metadata subxPreserve=csam) so the
+ *      evidence stays intact for Aegis's preserve-and-report process (report to NCMEC; nobody views it).
+ *      tools/video_cleanup.mjs skips every object carrying that hold. Both the plan and the executor refuse
+ *      a CSAM delete, so a code path that tried one would throw before touching Storage.
  *
  * Usage:
- *   node hide_content.cjs --site <siteId|room> (--post <postId> | --story <storyId> | --author <uid>) [--reason ncii|copyright|violent_offensive|hate|impersonation|csam|admin_takedown|abuse] [--report-id <id>] [--revoke-token --object-path <path>] [--commit]
+ *   node hide_content.cjs --site <siteId|room> (--post <postId> | --story <storyId> | --author <uid>) [--reason ncii|copyright|violent_offensive|hate|impersonation|csam|admin_takedown|abuse] [--report-id <id>] [--revoke-token --object-path <path>] [--media-takedown --object-path <clip> --object-path <poster>] [--commit]
  */
 
 const ADMIN_UID = 'o774wL9hUVSi19EkDCgLqQomP8i2';
@@ -93,6 +102,8 @@ function parseArgs(argv) {
     reportId: '',
     revokeToken: false,
     objectPath: '',
+    objectPaths: [],
+    mediaTakedown: false,
     commit: false,
     dryRun: true,
     json: false
@@ -116,7 +127,12 @@ function parseArgs(argv) {
     else if (flag === '--reason') out.reason = String(nextVal()).trim().toLowerCase();
     else if (flag === '--report-id') out.reportId = String(nextVal()).trim();
     else if (flag === '--revoke-token') out.revokeToken = true;
-    else if (flag === '--object-path') out.objectPath = String(nextVal()).trim().replace(/^\/+/, '');
+    else if (flag === '--object-path') {
+      const op = String(nextVal()).trim().replace(/^\/+/, '');
+      out.objectPaths.push(op);
+      if (!out.objectPath) out.objectPath = op;
+    }
+    else if (flag === '--media-takedown') out.mediaTakedown = true;
     else if (flag === '--commit') { out.commit = true; out.dryRun = false; }
     else if (flag === '--dry-run') { out.dryRun = true; out.commit = false; }
     else if (flag === '--json') { out.json = true; }
@@ -146,11 +162,20 @@ function parseArgs(argv) {
   if (out.revokeToken && !out.objectPath) {
     throw new Error('MISSING_OBJECT_PATH: --revoke-token requires --object-path <path>');
   }
-  if (out.objectPath) {
-    if (out.objectPath.includes('..') || /\s/.test(out.objectPath)) {
-      throw new Error(`INVALID_OBJECT_PATH: "${out.objectPath}" must be a valid Storage object path`);
+  for (const op of out.objectPaths) {
+    if (!op || op.includes('..') || /\s/.test(op)) {
+      throw new Error(`INVALID_OBJECT_PATH: "${op}" must be a valid Storage object path`);
     }
-    out.revokeToken = true;
+  }
+  if (out.objectPath) out.revokeToken = true;
+  if (out.mediaTakedown) {
+    if (!out.objectPaths.length) throw new Error('MISSING_OBJECT_PATH: --media-takedown requires --object-path <path> (the clip and its poster)');
+    const mediaRe = new RegExp('^(posts|stories)/' + out.siteId.replace(/[^a-z0-9-]/g, '') + '/[A-Za-z0-9]{1,128}/[A-Za-z0-9._-]{1,128}$');
+    for (const op of out.objectPaths) {
+      if (!mediaRe.test(op)) {
+        throw new Error(`INVALID_MEDIA_PATH: "${op}" must be posts/${out.siteId}/<uid>/<file> or stories/${out.siteId}/<uid>/<file>`);
+      }
+    }
   }
 
   return out;
@@ -241,6 +266,20 @@ function buildHidePlan(parsed, now = new Date()) {
       }
     : null;
 
+  // Media takedown: non-CSAM = cancel token + delete object; CSAM = cancel token + preservation hold, never delete.
+  const csam = parsed.reason === 'csam';
+  const mediaPlan = parsed.mediaTakedown
+    ? parsed.objectPaths.map((objectPath) => ({
+        bucket: STORAGE_BUCKET,
+        objectPath,
+        revokeToken: true,
+        action: csam ? 'preserve' : 'delete',
+        metadataPatch: csam
+          ? { metadata: { firebaseStorageDownloadTokens: null, subxPreserve: 'csam', subxPreservedAt: ts.utc } }
+          : { metadata: { firebaseStorageDownloadTokens: null } }
+      }))
+    : [];
+
   return {
     mode: parsed.commit ? 'COMMIT' : 'DRY_RUN',
     project: PROJECT,
@@ -255,8 +294,29 @@ function buildHidePlan(parsed, now = new Date()) {
     revokeToken: Boolean(parsed.revokeToken),
     objectPath: parsed.objectPath || null,
     tokenRevocationPlan,
+    mediaTakedown: Boolean(parsed.mediaTakedown),
+    mediaPlan,
     commitWrites
   };
+}
+
+// Executes one media plan entry. The CSAM carve-out is enforced here too: a 'delete' for reason csam throws
+// before any Storage call, so evidence can never be removed by this helper.
+async function takeDownMedia(entry, reason, { adminSdk } = {}) {
+  if (reason === 'csam' && entry.action !== 'preserve') {
+    throw new Error('CSAM_PRESERVE: CSAM media is never deleted; it is preserved for Aegis preserve-and-report');
+  }
+  const admin = adminSdk || require('firebase-admin');
+  if (typeof admin.apps !== 'undefined' && Array.isArray(admin.apps) && admin.apps.length === 0 && typeof admin.initializeApp === 'function') {
+    admin.initializeApp({ projectId: PROJECT, storageBucket: STORAGE_BUCKET });
+  }
+  const file = admin.storage().bucket(STORAGE_BUCKET).file(entry.objectPath);
+  await file.setMetadata(entry.metadataPatch);
+  if (entry.action === 'delete') {
+    await file.delete({ ignoreNotFound: true });
+    return { objectPath: entry.objectPath, tokenRevoked: true, deleted: true, preserved: false };
+  }
+  return { objectPath: entry.objectPath, tokenRevoked: true, deleted: false, preserved: true };
 }
 
 async function revokeStorageDownloadToken(objectPath, { adminSdk } = {}) {
@@ -292,11 +352,15 @@ async function executeHidePlan(plan, { clientFactory, adminSdk } = {}) {
     { writes: plan.commitWrites }
   );
   let tokenRevoked = false;
-  if (plan.revokeToken && plan.objectPath) {
+  const media = [];
+  if (plan.mediaTakedown) {
+    for (const entry of plan.mediaPlan) media.push(await takeDownMedia(entry, plan.hideDoc.reason, { adminSdk }));
+    tokenRevoked = media.length > 0;
+  } else if (plan.revokeToken && plan.objectPath) {
     await revokeStorageDownloadToken(plan.objectPath, { adminSdk });
     tokenRevoked = true;
   }
-  return { committed: true, tokenRevoked, plan, commitTime: res && res.body && res.body.commitTime };
+  return { committed: true, tokenRevoked, media, plan, commitTime: res && res.body && res.body.commitTime };
 }
 
 async function main(argv = process.argv, opts = {}) {
@@ -317,6 +381,8 @@ async function main(argv = process.argv, opts = {}) {
       revokeToken: plan.revokeToken,
       objectPath: plan.objectPath,
       tokenRevocationPlan: plan.tokenRevocationPlan,
+      mediaTakedown: plan.mediaTakedown,
+      mediaPlan: plan.mediaPlan.map((m) => ({ objectPath: m.objectPath, action: m.action })),
       committed: res.committed,
       tokenRevoked: res.tokenRevoked
     }, null, 2) + '\n');
@@ -327,14 +393,20 @@ async function main(argv = process.argv, opts = {}) {
     console.log(`  Room/Site : ${plan.siteInput} -> siteId="${plan.siteId}"`);
     console.log(`  Hide doc  : ${plan.hideDocPath}`);
     console.log(`  Audit doc : ${plan.reportDocPath} (reason=${plan.hideDoc.reason}, status=actioned)`);
-    if (plan.revokeToken && plan.objectPath) {
+    for (const m of plan.mediaPlan) {
+      const verb = m.action === 'delete' ? 'cancel token + DELETE object' : 'cancel token + PRESERVE (CSAM hold, never deleted; Aegis preserve-and-report)';
+      console.log(`  Media     : ${res.committed ? 'DONE' : '[DRY-RUN] would'} ${verb} gs://${STORAGE_BUCKET}/${m.objectPath}`);
+    }
+    if (!plan.mediaTakedown && plan.revokeToken && plan.objectPath) {
       if (!res.committed) {
         console.log(`  Token rev : [DRY-RUN] would clear metadata.firebaseStorageDownloadTokens on gs://${STORAGE_BUCKET}/${plan.objectPath}`);
       } else {
         console.log(`  Token rev : CLEARED metadata.firebaseStorageDownloadTokens on gs://${STORAGE_BUCKET}/${plan.objectPath}`);
       }
     }
-    console.log(`  Safety    : HIDE-ONLY (no post text read, no delete, no restore)`);
+    console.log(plan.mediaTakedown
+      ? `  Safety    : hide + media takedown (no post text read, no Firestore delete, no restore${plan.hideDoc.reason === 'csam' ? ', CSAM media preserved' : ''})`
+      : `  Safety    : HIDE-ONLY (no post text read, no delete, no restore)`);
     if (!res.committed) {
       console.log(`  Status    : DRY-RUN ONLY (zero network writes; pass --commit to execute)`);
     } else {
@@ -363,6 +435,7 @@ module.exports = {
   parseArgs,
   buildHidePlan,
   revokeStorageDownloadToken,
+  takeDownMedia,
   executeHidePlan,
   main
 };

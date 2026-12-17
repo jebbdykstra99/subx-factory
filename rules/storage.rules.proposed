@@ -29,6 +29,31 @@ service firebase.storage {
       return uploadsAllowed(siteId);
     }
 
+    // VIDEO POSTS (2026-12-17, draft, NOT published; Jebb t4860u). videoRoom() mirrors firestore.rules.proposed:
+    // empty = no room may upload post video. Add a siteId in both files in the same owner-approved publish that
+    // flips that room's features.videoPosts. A clip is accepted only as the author's own
+    // posts/<siteId>/<uid>/v<ms>.(mp4|webm), where <ms> is rateLimits/<uid>.lastVideoAt (claimed in the last
+    // 10 minutes; Firestore caps claims at 5 per UTC day, 20 s apart), MP4 or WebM, at most 8 MB, create only
+    // (no overwrite). The poster frame v<ms>.jpg goes through the existing image rule (image/*, < 5 MB).
+    function videoRoom(siteId) {
+      return siteId in [];
+    }
+    function videoSlotOk(uid, fileName) {
+      return firestore.exists(/databases/(default)/documents/rateLimits/$(uid))
+        && videoSlotMatch(firestore.get(/databases/(default)/documents/rateLimits/$(uid)).data, fileName);
+    }
+    // The claim names the container (videoType 'mp4' or 'webm'), so one claim admits exactly one object name.
+    function videoSlotMatch(rl, fileName) {
+      return rl.get('lastVideoAt', null) is timestamp
+        && rl.get('videoType', '') in ['mp4', 'webm']
+        && request.time < rl.lastVideoAt + duration.value(10, 'm')
+        && fileName == 'v' + string(rl.lastVideoAt.toMillis()) + '.' + rl.videoType;
+    }
+    function videoTypeOk(fileName) {
+      return (fileName.matches('.*[.]mp4') && request.resource.contentType == 'video/mp4')
+        || (fileName.matches('.*[.]webm') && request.resource.contentType == 'video/webm');
+    }
+
     match /posts/{siteId}/{uid}/{allPaths=**} {
       allow read: if true;
       allow create, update: if request.auth != null
@@ -40,6 +65,19 @@ service firebase.storage {
       allow delete: if request.auth != null
         && request.auth.uid == uid
         && factorySiteId(siteId);
+    }
+
+    match /posts/{siteId}/{uid}/{fileName} {
+      allow create: if request.auth != null
+        && resource == null
+        && request.auth.token.email_verified == true
+        && request.auth.uid == uid
+        && uploadSiteId(siteId)
+        && videoRoom(siteId)
+        && fileName.matches('v[0-9]{13}[.](mp4|webm)')
+        && videoTypeOk(fileName)
+        && request.resource.size <= 8 * 1024 * 1024
+        && videoSlotOk(uid, fileName);
     }
 
     match /stories/{siteId}/{userId}/{fileName} {

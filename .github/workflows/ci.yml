@@ -15,10 +15,16 @@ jobs:
       - name: Room static checker (unit tests)
         run: python3 test/room_static_check.test.py
       - run: npm install --no-audit --no-fund
-      - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js && node --check factory/factory-hero.js && node --check factory/factory-featured.js && node --check factory/factory-more.js && node --check factory/factory-md.js
-      - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-hero.js factory/factory-featured.js factory/factory-more.js factory/factory-md.js
+      - run: node --check factory/factory.js && node --check factory/factory-signin.js && node --check factory/factory-gp.js && node --check factory/factory-rail.js && node --check factory/factory-reports.js && node --check factory/factory-hero.js && node --check factory/factory-featured.js && node --check factory/factory-more.js && node --check factory/factory-md.js && node --check factory/factory-video.js
+      - run: npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-hero.js factory/factory-featured.js factory/factory-more.js factory/factory-md.js factory/factory-video.js
       - name: Core byte budget (<= 255000 B)
         run: tools/check_budget.sh
+      - name: Short-form video posts (limits, poster, tap-to-play, lazy hook, 255000 B budget, default off, rules text)
+        run: node test/video-posts.test.js
+      - name: Orphaned video cleanup plan (dry-run logic, CSAM hold never deleted)
+        run: node test/video_cleanup.test.js
+      - name: Takedown helper (hide-only + video media takedown, CSAM preserve carve-out)
+        run: node --test test/hide_content.test.cjs test/media_takedown.test.cjs
       - run: node test/nest-feed.test.js
       - run: node test/notifs-reports.test.js
       - run: node test/report-loop.test.js
@@ -31,7 +37,7 @@ jobs:
       - run: python3 test/stamp_optins.test.py
       - run: python3 test/subx_cat_link.test.py
       - name: No inline Firebase web key (Sep 25 secret-scan lock)
-        run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js"
+        run: "! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js factory/factory-video.js"
       - name: rebuild --check names every differing file
         run: bash test/rebuild-check.test.sh
       - name: Rebuild is reproducible
@@ -104,3 +110,9 @@ jobs:
       - name: Proposed Storage rules (cross-service allowlist read)
         working-directory: rules/tests
         run: npm run test:storage
+      - name: Video posts rules (slot 5/day, 8 MB MP4/WebM clip, videoUrl guard; videoRoom on for 27chat via sed)
+        working-directory: rules/tests
+        run: npm run test:video
+      - name: Video posts rules as shipped (videoRoom empty, every video write denied)
+        working-directory: rules/tests
+        run: npm run test:video:shipped

@@ -1048,6 +1048,7 @@
     composeErr('Sign-in is unavailable right now. Please reload.');
   }
   var signinApi=null,signinP=null,_pn='';
+  var videoApi=null;function loadVideo(){var f=site.features||{};if(videoApi!==null||f.videoPosts!==true||site.imageUploads===false)return;videoApi=0;window.__subxVideoHost={install:function(a){videoApi=a},get fbDb(){return fbDb},get fbStorage(){return fbStorage},get siteId(){return SITE_ID},err:composeErr,attach:showAttachedImage};var s=document.createElement('script');s.src=FACTORY_SRC?FACTORY_SRC.replace(/factory\.js(\?[^#]*)?(#.*)?$/i,'factory-video.js$1$2'):'factory-video.js';s.async=true;document.head.appendChild(s)}
   function loadSigninModule() {
     if (signinApi) return Promise.resolve(signinApi);
     if (signinP) return signinP;
@@ -1681,7 +1682,7 @@
       replies: d.replyCount || 0,
       parentId: d.parentId || null,
       live: true,
-      imageUrl: d.imageUrl || null,
+      imageUrl: d.imageUrl || null,videoUrl:d.videoUrl||null,
       poll: d.poll || null,
       nestSlug: d.nestSlug || '',
       topicIds: collectTopicIds(d),
@@ -2641,7 +2642,7 @@
     if (isPostHidden(post)) return '';
     var html = '';
     if (post.imageUrl) {
-      html += '<div class="post-image"><img src="' + escapeHtml(post.imageUrl) + '" alt="" loading="lazy"></div>';
+      html += '<div class="post-image"'+(post.videoUrl?' data-v="'+escapeHtml(post.videoUrl)+'"':'')+'><img src="' + escapeHtml(post.imageUrl) + '" alt="" loading="lazy"></div>';
     }
     if (post.poll && post.poll.options && post.poll.options.length) {
       var votes = post.poll.votes || {};
@@ -4667,7 +4668,7 @@
     if (!file) return;
     if (site && site.imageUploads === false) { composeErr('Photo uploads are off in this room.'); return; }
     if (isVideoFile(file)) {
-      composeErr('Images only. No video yet.');
+      if(videoApi)return videoApi.pick(file);composeErr('Images only. No video yet.');
       return;
     }
     if (!isProbablyImage(file)) {
@@ -4747,7 +4748,7 @@
    composeErr('');
    const btn = document.getElementById('thoughts-post-btn');
    btn.disabled = true;
-   const start = attachedFile ? uploadImage(attachedFile, live.uid) : Promise.resolve(null);
+   const start = attachedFile ? (videoApi&&isVideoFile(attachedFile)?videoApi.upload(attachedFile,live.uid):uploadImage(attachedFile, live.uid)) : Promise.resolve(null);
    start.then(function(imageUrl) {
      const who = authorForWrite(live);
      const doc = {
@@ -4763,7 +4764,7 @@
        nestSlug: postNestSlug(parentId),
        createdAt: firebase.firestore.FieldValue.serverTimestamp()
      };
-     if (imageUrl) doc.imageUrl = imageUrl;
+     if (imageUrl) Object.assign(doc,typeof imageUrl=='string'?{imageUrl:imageUrl}:imageUrl);
      if (pollActive) {
        const opts = [...document.querySelectorAll('#compose-poll .compose-poll-input')].map(function(i) { return i.value.trim(); }).filter(Boolean);
        if (opts.length >= 2) {
@@ -4807,6 +4808,7 @@
     if (!fbDb) { composeErr('Feed is not connected.'); return; }
     composeErr('');
     var chain = Promise.resolve();
+    if(post.videoUrl&&fbStorage)fbStorage.refFromURL(post.videoUrl).delete().catch(function(){});
     if (post.imageUrl && fbStorage) {
       chain = fbStorage.refFromURL(post.imageUrl).delete().catch(function(e) {
         console.warn('storage delete', e);
@@ -6225,7 +6227,7 @@ if (nestPane) fillExploreNests(nestPane, filt(nestExploreCards()));
     hideDummyChrome();
     syncChatChrome();
     wireEvents();
-    applyAccountsGate();
+    applyAccountsGate();loadVideo();
     document.addEventListener('subx-auth-land', function() { landInFeedCompose(); });
     renderTrends();
     renderExplore();

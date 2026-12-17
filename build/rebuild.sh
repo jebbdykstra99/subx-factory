@@ -378,6 +378,43 @@ for old, new in reps:
     t = t.replace(old, new, 1)
 p.write_text(t)
 PATCH_PENDING_NAME
+  # Short-form video posts (Jebb, 2026-12-17): the smallest core hook for factory-video.js.
+  # loadVideo() lazy-loads factory-video.js only when site.json features.videoPosts is true
+  # (and imageUploads is not false). Every other room never fetches it. mapLive keeps videoUrl,
+  # the feed tags the poster box with data-v, the composer hands video files to the module,
+  # maybePost stores { imageUrl: poster, videoUrl }, and deleting your own post also deletes the clip.
+  python3 - << 'PATCH_VIDEO_HOOK'
+from pathlib import Path
+p = Path("factory.js")
+t = p.read_text()
+LOADER = r"""  var videoApi=null;function loadVideo(){var f=site.features||{};if(videoApi!==null||f.videoPosts!==true||site.imageUploads===false)return;videoApi=0;window.__subxVideoHost={install:function(a){videoApi=a},get fbDb(){return fbDb},get fbStorage(){return fbStorage},get siteId(){return SITE_ID},err:composeErr,attach:showAttachedImage};var s=document.createElement('script');s.src=FACTORY_SRC?FACTORY_SRC.replace(/factory\.js(\?[^#]*)?(#.*)?$/i,'factory-video.js$1$2'):'factory-video.js';s.async=true;document.head.appendChild(s)}
+"""
+reps = [
+    ("  var signinApi=null,signinP=null,_pn='';\n",
+     "  var signinApi=null,signinP=null,_pn='';\n" + LOADER),
+    ("      imageUrl: d.imageUrl || null,\n",
+     "      imageUrl: d.imageUrl || null,videoUrl:d.videoUrl||null,\n"),
+    ("html += '<div class=\"post-image\"><img src=\"' + escapeHtml(post.imageUrl)",
+     "html += '<div class=\"post-image\"'+(post.videoUrl?' data-v=\"'+escapeHtml(post.videoUrl)+'\"':'')+'><img src=\"' + escapeHtml(post.imageUrl)"),
+    ("      composeErr('Images only. No video yet.');\n",
+     "      if(videoApi)return videoApi.pick(file);composeErr('Images only. No video yet.');\n"),
+    ("   const start = attachedFile ? uploadImage(attachedFile, live.uid) : Promise.resolve(null);\n",
+     "   const start = attachedFile ? (videoApi&&isVideoFile(attachedFile)?videoApi.upload(attachedFile,live.uid):uploadImage(attachedFile, live.uid)) : Promise.resolve(null);\n"),
+    ("     if (imageUrl) doc.imageUrl = imageUrl;\n",
+     "     if (imageUrl) Object.assign(doc,typeof imageUrl=='string'?{imageUrl:imageUrl}:imageUrl);\n"),
+    ("    if (post.imageUrl && fbStorage) {\n",
+     "    if(post.videoUrl&&fbStorage)fbStorage.refFromURL(post.videoUrl).delete().catch(function(){});\n    if (post.imageUrl && fbStorage) {\n"),
+    ("    applyAccountsGate();\n    document.addEventListener('subx-auth-land'",
+     "    applyAccountsGate();loadVideo();\n    document.addEventListener('subx-auth-land'"),
+]
+for old, new in reps:
+    if new in t:
+        continue
+    if t.count(old) != 1:
+        raise SystemExit("rebuild: video hook patch did not match: %r" % old[:60])
+    t = t.replace(old, new, 1)
+p.write_text(t)
+PATCH_VIDEO_HOOK
   local f
   for f in "${OUT[@]}"; do node --check "$f"; done
   if [ "$mode" = check ]; then
