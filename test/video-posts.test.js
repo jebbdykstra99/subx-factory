@@ -207,7 +207,8 @@ ok('firestore rules (proposed + hub sign-in pair): video slot <= 5/day, 20 s gap
   for (const f of ['firestore.rules.proposed', 'firestore.rules.hub-signin.proposed', 'firestore.rules.hub-signin.proposed.dm-on']) {
     const r = rd('rules', f);
     assert.match(r, /function videoRoom\(sid\) \{\n      return sid in \[\];/, f);
-    assert.match(r, /after\.videoDayCount == before\.videoDayCount \+ 1 && after\.videoDayCount <= 5/, f);
+    assert.match(r, /after\.videoDayCount == before\.videoDayCount \+ 1 && after\.videoDayCount >= 1 && after\.videoDayCount <= 5/, f);
+    assert.match(r, /!request\.resource\.data\.keys\(\)\.hasAny\(\['lastVideoAt', 'videoDay', 'videoDayCount', 'videoType'\]\) \|\| videoBump\(\{\}, request\.resource\.data\)/, f);
     assert.match(r, /before\.lastVideoAt \+ duration\.value\(20, 's'\)/, f);
     assert.match(r, /&& videoOk\(d\)/, f);
     assert.match(r, /'createdAt', 'imageUrl', 'videoUrl', 'poll'/, f);
