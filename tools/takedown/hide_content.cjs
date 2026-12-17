@@ -275,7 +275,7 @@ function buildHidePlan(parsed, now = new Date()) {
     : null;
 
   // Media takedown: non-CSAM = cancel token + delete object; CSAM = cancel token + preservation hold, never delete.
-  const csam = parsed.reason === 'csam';
+  const csam = String(parsed.reason || '').toLowerCase() === 'csam';
   const mediaPlan = parsed.mediaTakedown
     ? parsed.objectPaths.map((objectPath) => ({
         bucket: STORAGE_BUCKET,
@@ -311,7 +311,7 @@ function buildHidePlan(parsed, now = new Date()) {
 // Executes one media plan entry. The CSAM carve-out is enforced here too: a 'delete' for reason csam throws
 // before any Storage call, so evidence can never be removed by this helper.
 async function takeDownMedia(entry, reason, { adminSdk } = {}) {
-  if (reason === 'csam' && entry.action !== 'preserve') {
+  if (String(reason || '').toLowerCase() === 'csam' && entry.action !== 'preserve') {
     throw new Error('CSAM_PRESERVE: CSAM media is never deleted; it is preserved for Aegis preserve-and-report');
   }
   const admin = adminSdk || require('firebase-admin');
@@ -319,6 +319,27 @@ async function takeDownMedia(entry, reason, { adminSdk } = {}) {
     admin.initializeApp({ projectId: PROJECT, storageBucket: STORAGE_BUCKET });
   }
   const file = admin.storage().bucket(STORAGE_BUCKET).file(entry.objectPath);
+  if (entry.action === 'delete') {
+    // Defense-in-depth (Aegis L1): Admin SDK bypasses Storage rules, so inspect existing metadata
+    // before mutating or deleting an object that already carries a preservation hold.
+    let existingMeta = null;
+    try {
+      const res = await file.getMetadata();
+      existingMeta = Array.isArray(res) ? res[0] : res;
+    } catch (err) {
+      const code = err && (err.code || err.statusCode);
+      if (code !== 404 && code !== '404') throw err;
+    }
+    const existingPreserve =
+      (existingMeta && existingMeta.metadata && existingMeta.metadata.subxPreserve) ||
+      (existingMeta && existingMeta.subxPreserve) ||
+      '';
+    if (String(existingPreserve).trim()) {
+      throw new Error(
+        `CSAM_PRESERVE: refusing to delete ${entry.objectPath}; existing preservation hold subxPreserve=${String(existingPreserve).trim()}`
+      );
+    }
+  }
   await file.setMetadata(entry.metadataPatch);
   if (entry.action === 'delete') {
     await file.delete({ ignoreNotFound: true });

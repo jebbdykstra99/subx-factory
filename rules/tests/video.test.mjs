@@ -98,6 +98,22 @@ if (SHIPPED) {
   await t('post: non-storage videoUrl fails', assertFails(ctx('u5').firestore().collection('posts').add(post('u5', '27chat', { imageUrl: url('27chat', 'u5', '1.jpg'), videoUrl: 'https://evil.example/v1765990000000.mp4' }))));
   await t('post: .mov videoUrl fails', assertFails(ctx('u5').firestore().collection('posts').add(post('u5', '27chat', { imageUrl: url('27chat', 'u5', '1.jpg'), videoUrl: url('27chat', 'u5', 'v' + ms + '.mov') }))));
 }
+// M1 (Aegis K1): rateLimits/{uid} create must not allow seeding negative videoDayCount or stray video fields,
+// and videoBump must enforce after.videoDayCount >= 1. Runs in both modes.
+{
+  await t('rateLimits_create_rejects_seeded_negative_videoDayCount', assertFails(
+    ctx('m1_neg').firestore().doc('rateLimits/m1_neg').set({ lastMsgAt: FV.serverTimestamp(), videoDay: utcDay(), videoDayCount: -100 })
+  ));
+  await t('m1: create with stray videoType without lastVideoAt fails', assertFails(
+    ctx('m1_type').firestore().doc('rateLimits/m1_type').set({ lastMsgAt: FV.serverTimestamp(), videoType: 'mp4' })
+  ));
+  await seed((s) => s.doc('rateLimits/m1_seed').set({ lastMsgAt: TS.fromMillis(Date.now() - 3600e3), videoDay: utcDay(), videoDayCount: -100 }));
+  await t('m1: update from pre-seeded negative videoDayCount to -99 fails', assertFails(claim('m1_seed', -99)));
+  await t('m1: normal message-only rateLimits create without video fields succeeds', assertSucceeds(
+    ctx('m1_msg').firestore().doc('rateLimits/m1_msg').set({ lastMsgAt: FV.serverTimestamp() })
+  ));
+  await t('m1: valid first-video rateLimits create with videoDayCount 1 succeeds', assertSucceeds(claim('m1_vid', 1)));
+}
 // CSAM preservation hold (Quinn P1 / Juno #2): an object carrying custom metadata subxPreserve=csam cannot be
 // read, overwritten or deleted by anyone through client rules, even its owner. The hold is set the way the Admin
 // SDK does it (rules disabled). Normal unheld objects keep working. Runs in both modes (hold is room-independent).

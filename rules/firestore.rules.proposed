@@ -600,7 +600,7 @@ service cloud.firestore {
               || request.time > before.lastVideoAt + duration.value(20, 's'))
           && after.videoDay == request.time.date()
           && ((before.keys().hasAny(['videoDay']) && before.videoDay == request.time.date())
-                ? (after.videoDayCount == before.videoDayCount + 1 && after.videoDayCount <= 5)
+                ? (after.videoDayCount == before.videoDayCount + 1 && after.videoDayCount >= 1 && after.videoDayCount <= 5)
                 : after.videoDayCount == 1);
       }
       function burstOk(before, after) {
@@ -635,7 +635,7 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(['lastPostAt']) || postBump({}, request.resource.data))
         && (!request.resource.data.keys().hasAny(['lastMsgAt']) || msgBump({}, request.resource.data))
         && (!request.resource.data.keys().hasAny(['lastHideAt']) || hideBump({}, request.resource.data))
-        && (!request.resource.data.keys().hasAny(['lastVideoAt']) || videoBump({}, request.resource.data));
+        && (!request.resource.data.keys().hasAny(['lastVideoAt', 'videoDay', 'videoDayCount', 'videoType']) || videoBump({}, request.resource.data));
       allow update: if signedIn() && request.auth.uid == uid
         && rlKeysOk(request.resource.data)
         && (
