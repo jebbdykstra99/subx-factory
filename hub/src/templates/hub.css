@@ -1265,3 +1265,145 @@ body.topic-room[data-uploads="off"] #compose-btn-image { display: none !importan
 .topic-room-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; display: inline-block; min-height: 24px; line-height: 24px; }
 .topic-room-credit a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 2px; border-radius: 4px; }
 .topic-room-rule { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-strong); }
+
+/* ---------- The Arena placements, hub home only (Phase 1, 2026-12-17) ----------
+   Design: Minerva CDO arena placement spec. Static HTML/CSS only; factory.js is untouched.
+   Scoped to body.hub-home:not(.topic-room) so topic rooms and clone rooms never pick these up. */
+body.hub-home:not(.topic-room) .arn-hub-pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 14px 0 8px; border-radius: 999px; border: 1px solid #E2E7EE; background: #fff; color: #0F1419; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 1px 2px rgba(15,20,25,.04); flex: none; }
+body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 28px; height: 28px; border-radius: 7px; display: block; flex: none; }
+body.hub-home:not(.topic-room) .arn-dot { width: 7px; height: 7px; border-radius: 50%; background: #A87510; display: inline-block; flex: none; box-shadow: 0 0 0 3px rgba(168,117,16,.16); }
+body.hub-home:not(.topic-room) .arn-hub-pill:hover { background: #F7F8FA; }
+
+body.hub-home:not(.topic-room) .arn-spot-wrap { padding: 4px 32px 28px; color: #0B1526; }
+body.hub-home:not(.topic-room) .arn-spot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 20px; align-items: center; background: #fff; border: 1px solid #E2E7EE; border-radius: 16px; padding: 24px 24px 24px 26px; box-shadow: 0 1px 2px rgba(15,20,25,.04), 0 12px 28px -18px rgba(15,20,25,.22); overflow: hidden; }
+body.hub-home:not(.topic-room) .arn-spot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: #A87510; }
+body.hub-home:not(.topic-room) .arn-spot * { box-sizing: border-box; }
+body.hub-home:not(.topic-room) .arn-head { display: flex; align-items: center; gap: 16px; }
+body.hub-home:not(.topic-room) .arn-head .arn-owl { width: 52px; height: 52px; border-radius: 13px; display: block; flex: none; box-shadow: 0 6px 16px -8px rgba(12,26,51,.55); }
+body.hub-home:not(.topic-room) .arn-eyebrow { font-size: 12px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #8A5E08; }
+body.hub-home:not(.topic-room) .arn-title { margin: 2px 0 0; font-size: 30px; line-height: 1.1; font-weight: 760; letter-spacing: -.02em; color: #0B1526; }
+body.hub-home:not(.topic-room) .arn-hook { margin: 10px 0 0; font-size: 15.5px; line-height: 1.45; color: #4A5568; max-width: 360px; }
+body.hub-home:not(.topic-room) .arn-fallback { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: #4A5568; max-width: 360px; }
+body.hub-home:not(.topic-room) .arn-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+body.hub-home:not(.topic-room) .arn-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 12px; font-size: 15px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+body.hub-home:not(.topic-room) .arn-btn.arn-gold { background: #8A5E08; color: #fff; border: 1px solid #8A5E08; }
+body.hub-home:not(.topic-room) .arn-btn.arn-gold:hover { background: #744E06; }
+body.hub-home:not(.topic-room) .arn-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 15px; font-weight: 650; color: #0F1419; text-decoration: none; }
+body.hub-home:not(.topic-room) .arn-link span { border-bottom: 1.5px solid #A87510; padding-bottom: 1px; }
+
+/* decorative compact puzzle teaser (aria-hidden); no timers, scores or rows */
+body.hub-home:not(.topic-room) .arn-teaser { position: relative; min-height: 176px; }
+body.hub-home:not(.topic-room) .arn-teaser .arn-back { position: absolute; right: 0; top: 4px; width: 190px; height: 160px; border-radius: 14px; background: #0C1A33; transform: rotate(4deg); }
+body.hub-home:not(.topic-room) .arn-teaser .arn-front { position: relative; margin-left: auto; width: 214px; background: #fff; border: 1px solid #E2E7EE; border-radius: 14px; padding: 10px 12px 12px; box-shadow: 0 14px 30px -16px rgba(12,26,51,.35); }
+body.hub-home:not(.topic-room) .arn-teaser .arn-t-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #0B1526; }
+body.hub-home:not(.topic-room) .arn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 8px; }
+body.hub-home:not(.topic-room) .arn-cell { height: 24px; border-radius: 6px; border: 1.5px solid #C9972B; background: #FFFDF6; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; font-weight: 650; color: #0B1526; }
+body.hub-home:not(.topic-room) .arn-cell.arn-empty { border: 1.5px dashed #D5DCE6; background: #F7F8FA; }
+body.hub-home:not(.topic-room) .arn-cell i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+body.hub-home:not(.topic-room) .arn-cipher-k { margin-top: 9px; font-size: 9.5px; font-weight: 750; letter-spacing: .12em; color: #4A5568; }
+body.hub-home:not(.topic-room) .arn-cipher { display: flex; gap: 3px; margin-top: 5px; }
+body.hub-home:not(.topic-room) .arn-cipher span { width: 21px; height: 25px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; border: 1.5px solid #D5DCE6; background: #F7F8FA; color: #0B1526; }
+body.hub-home:not(.topic-room) .arn-cipher span.arn-on { border-color: #C9972B; background: #FEF9EC; }
+body.hub-home:not(.topic-room) .arn-cipher .arn-gap { width: 4px; border: 0; background: transparent; }
+
+/* keyboard focus: 2px gold ring, 2px offset */
+body.hub-home:not(.topic-room) .arn-hub-pill:focus-visible,
+body.hub-home:not(.topic-room) .arn-spot a:focus-visible { outline: 2px solid #A87510 !important; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  body.hub-home:not(.topic-room) .arn-hub-pill,
+  body.hub-home:not(.topic-room) .arn-btn,
+  body.hub-home:not(.topic-room) .arn-link { transition: background-color .15s ease, color .15s ease; }
+}
+
+/* Dark Mode through the hub's existing Light/Dark toggle */
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill { background: #13264A; border-color: #2C3E63; color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill:hover,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill:hover { background: #1A3058; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-dot,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-dot { background: #F5C451; box-shadow: 0 0 0 3px rgba(245,196,81,.18); }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-spot,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot { background: #13264A; border-color: #2C3E63; color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-spot::before,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot::before { background: #F5C451; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-title,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-title { color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-eyebrow,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-eyebrow { color: #F5C451; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-hook,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-hook,
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-fallback,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-fallback { color: #B4BFD0; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-btn.arn-gold,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-btn.arn-gold { background: #F5C451; border-color: #F5C451; color: #0C1A33; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-link,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-link { color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-link span,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-link span { border-bottom-color: #F5C451; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-back,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-back { background: #0C1A33; border: 1px solid #2C3E63; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-front,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-front { background: #0F1F3D; border-color: #2C3E63; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-t-head,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-teaser .arn-t-head { color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-cell,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-cell { background: #1A2E52; color: #EDF2F7; border-color: #C9972B; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-cell.arn-empty,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-cell.arn-empty { background: #13264A; border-color: #3A4D73; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher-k,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher-k { color: #B4BFD0; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher span,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher span { background: #13264A; border-color: #3A4D73; color: #EDF2F7; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher span.arn-on,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-cipher span.arn-on { background: #2A3A22; border-color: #C9972B; }
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill:focus-visible,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-hub-pill:focus-visible,
+html[data-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-visible,
+html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-visible { outline-color: #F5C451 !important; }
+
+@media (max-width: 900px) {
+  body.hub-home:not(.topic-room) .arn-spot-wrap { padding: 0 16px 24px; }
+}
+@media (max-width: 700px) {
+  /* minmax(0, 1fr): a plain 1fr track is minmax(auto, 1fr), whose auto minimum let the puzzle teaser push the card content wider than the card */
+  body.hub-home:not(.topic-room) .arn-spot { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 18px 20px; }
+  body.hub-home:not(.topic-room) .arn-hook, body.hub-home:not(.topic-room) .arn-fallback { max-width: none; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-ctas { display: grid; grid-template-columns: 1fr; gap: 4px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-link { justify-content: center; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-teaser { min-height: 0; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-teaser .arn-back { display: none; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-teaser .arn-front { width: 100%; margin: 0; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher span { width: 28px; height: 32px; font-size: 14px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cell { height: 30px; font-size: 12.5px; }
+}
+@media (max-width: 600px) {
+  body.hub-home:not(.topic-room) .arn-hub-pill { padding: 0 10px 0 6px; gap: 6px; font-size: 14px; }
+  body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 26px; height: 26px; }
+}
+/* WCAG 2.2 AA 1.4.10 Reflow at 320 px (1280 px at 400% zoom), Minerva review of PR #130 */
+@media (max-width: 360px) {
+  /* compact top bar pill: smaller mark, tighter padding and gaps, gold dot hidden, so the brand wordmark and Sign in keep clear space */
+  body.hub-home:not(.topic-room) .arn-hub-pill { font-size: 13px; padding: 0 6px 0 4px; gap: 4px; }
+  body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 20px; height: 20px; border-radius: 5px; }
+  body.hub-home:not(.topic-room) .arn-hub-pill .arn-dot { display: none; }
+  /* spotlight: every child may shrink below its content width and stays inside the card */
+  body.hub-home:not(.topic-room) .arn-spot,
+  body.hub-home:not(.topic-room) .arn-spot * { box-sizing: border-box; max-width: 100%; }
+  body.hub-home:not(.topic-room) .arn-spot { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 16px; }
+  body.hub-home:not(.topic-room) .arn-spot > *,
+  body.hub-home:not(.topic-room) .arn-copy,
+  body.hub-home:not(.topic-room) .arn-copy *,
+  body.hub-home:not(.topic-room) .arn-teaser,
+  body.hub-home:not(.topic-room) .arn-teaser * { min-width: 0; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-head { gap: 12px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-btn { width: 100%; padding: 0 12px; white-space: normal; text-align: center; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-teaser .arn-front { width: 100%; max-width: 100%; margin: 0; padding: 10px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cell { min-width: 0; }
+  /* cipher tiles share the row width and shrink together instead of overflowing */
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher { flex-wrap: nowrap; gap: 2px; max-width: 100%; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher span { flex: 1 1 0; width: auto; min-width: 0; max-width: 28px; height: 30px; font-size: 13px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher .arn-gap { flex: 0 1 4px; max-width: 4px; }
+}
+

@@ -319,6 +319,10 @@ ok([t[0] for t in _fb_tags] == FB_SDK and _sc.index('firebase-storage-compat.js'
 for p in pages:
     vis = re.sub(r'<(script|style)\b.*?</\1>', '', read(os.path.join(SITE, p)), flags=re.S)
     vis = re.sub(r'(class|id)="[^"]*"', '', vis)
+    if p == 'index.html':
+        # The Arena Phase 1 (Jebb approved Dec 17, 2026: grokchat.com/arena as a preview): the hub home eyebrow
+        # labels the Arena as a preview on purpose. Only the exact phrase Daily game preview is allowed.
+        vis = vis.replace('Daily game preview', '')
     ok(not re.search(r'\bpreview\b|\bdraft', vis, re.I), '%s: no preview/draft wording' % p)
 KICK1 = ('The hub takes sign-in but no posts: you can sign in with the same account the rooms use, and posts, replies, '
          'stories, and messages stay in each room. The hub does not send the visit beacon. Highlights link to the original '
@@ -755,7 +759,9 @@ dummy.update({'name': 'Quillnest', 'legalEntity': 'Quillnest Labs, Inc.', 'prima
               'footer': '(c) {{year}} {{brand.legalEntity}} · Terms · Privacy · Report: {{brand.takedownEmail}}'})
 # internal ids that are not brand copy: the pin's repo path, the siteId / project ids, a storage key
 ALLOW = ['jebbdykstra99/subx-factory', 'subx-factory', '"siteId": "subx"', 'subx-skins', 'subx.vid',
-         'subx-hub-theme', 'subx_theme', 'subxSetHubTheme', '--subx-cat-color']
+         'subx-hub-theme', 'subx_theme', 'subxSetHubTheme', '--subx-cat-color',
+         # The Arena placements (2026-12-17): fixed analytics tags and placement ids, not brand copy
+         'utm_source=subx&amp;utm_medium=', 'data-arena-placement="subx-topbar"', 'data-arena-placement="subx-spotlight"']
 with tempfile.TemporaryDirectory() as t:
     bp = os.path.join(t, 'brand.json'); json.dump(dummy, open(bp, 'w'))
     out = os.path.join(t, 'site')
