@@ -4,7 +4,7 @@ Checks the rendered hub output: the top bar pill and the featured spotlight exis
 slots, link to https://grokchat.com/arena with the approved UTM tags, carry the static preview copy, show no
 sample countdown, fastest times or leaderboard rows, stay off topic rooms and clone rooms, keep the 44 px
 targets, focus ring and reduced-motion rules, use no public "Grok" label and no em or en dashes, add no
-hub redirects, and leave core factory.js within its 255 KB budget. Offline; reads committed files only."""
+hub redirects, and leave core factory.js within its 255 KB budget. Also checks the 320 px reflow CSS (WCAG 2.2 AA 1.4.10). Offline; reads committed files only."""
 import glob, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,6 +97,40 @@ ok(not json.load(open(os.path.join(ROOT, 'hub', 'firebase.json'))).get('hosting'
 # 9. core factory.js budget
 size = os.path.getsize(os.path.join(ROOT, 'factory', 'factory.js'))
 ok(size <= 255000, 'factory.js %d B <= 255000 B budget' % size)
+
+# 10. WCAG 2.2 AA 1.4.10 Reflow at 320 px (Minerva review of PR #130): compact top bar pill and a spotlight card
+# whose children can shrink, so the SubX wordmark, the pill and Sign in never overlap and nothing clips in the card
+m700 = [css[m.end():css.find('\n}', m.end())] for m in re.finditer(r'@media \(max-width: 700px\) \{', css)]
+ok(any(re.search(re.escape(scope) + r' \.arn-spot \{ grid-template-columns: minmax\(0, 1fr\);', b) for b in m700),
+   'reflow: stacked spotlight uses grid-template-columns minmax(0, 1fr) (plain 1fr let the teaser widen the card)')
+m360 = re.search(r'@media \(max-width: 360px\) \{(.*?)\n\}', css, re.S)
+b360 = m360.group(1) if m360 else ''
+ok(bool(b360), 'reflow: <= 360 px media block present')
+
+
+def rule(sel):
+    m = re.search(re.escape(scope) + r' ' + re.escape(sel) + r' \{([^}]*)\}', b360)
+    return m.group(1) if m else ''
+
+
+ok('display: none' in rule('.arn-hub-pill .arn-dot'), 'reflow <= 360 px: compact pill hides the gold dot')
+ok(re.search(r'width: (1\d|2[0-2])px', rule('.arn-hub-pill .arn-owl')) is not None, 'reflow <= 360 px: compact pill uses a smaller Owl mark (<= 22 px)')
+ok(re.search(r'height: 44px', css.split(scope + ' .arn-hub-pill {', 1)[1].split('}', 1)[0]) is not None, 'reflow: pill keeps its 44 px touch target height')
+spot_all = re.search(re.escape(scope) + r' \.arn-spot,\s*' + re.escape(scope) + r' \.arn-spot \* \{([^}]*)\}', b360)
+ok(spot_all is not None and 'box-sizing: border-box' in spot_all.group(1) and 'max-width: 100%' in spot_all.group(1),
+   'reflow <= 360 px: spotlight card and all its children use box-sizing border-box and max-width 100%')
+ok('grid-template-columns: minmax(0, 1fr)' in rule('.arn-spot'), 'reflow <= 360 px: spotlight grid column is minmax(0, 1fr)')
+mw = re.search(r'((?:' + re.escape(scope) + r' [^{}]+,\s*)+' + re.escape(scope) + r' [^{}]+)\{([^}]*)\}', b360[b360.find('.arn-spot > *') - len(scope) - 1:] if '.arn-spot > *' in b360 else '')
+ok(mw is not None and 'min-width: 0' in mw.group(2) and all(k in mw.group(1) for k in ('.arn-spot > *', '.arn-copy *', '.arn-teaser *')),
+   'reflow <= 360 px: spotlight children, copy and teaser descendants get min-width 0')
+ok('grid-template-columns: repeat(3, minmax(0, 1fr))' in rule('.arn-spot .arn-grid'), 'reflow <= 360 px: logic grid columns are minmax(0, 1fr)')
+ciph = rule('.arn-spot .arn-cipher span')
+ok(all(k in ciph for k in ('flex: 1 1 0', 'min-width: 0', 'width: auto')), 'reflow <= 360 px: cipher tiles shrink together (flex 1 1 0, min-width 0, width auto)')
+ok('max-width: 100%' in rule('.arn-spot .arn-teaser .arn-front') and 'width: 100%' in rule('.arn-spot .arn-teaser .arn-front'),
+   'reflow <= 360 px: puzzle preview front is fluid (width 100%, max-width 100%)')
+ok('white-space: normal' in rule('.arn-spot .arn-btn'), 'reflow <= 360 px: gold CTA may wrap instead of clipping')
+tcss = read('hub', 'src', 'templates', 'hub.css')
+ok(tcss.count('@media (max-width: 360px)') == 1 and 'min-width: 0' in tcss, 'reflow: template hub.css carries the <= 360 px rules (hub/site rendered from it)')
 
 print('hub_arena_placement: %s' % ('PASS' if not fails else '%d FAIL' % len(fails)))
 sys.exit(1 if fails else 0)

@@ -1366,7 +1366,8 @@ html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-vis
   body.hub-home:not(.topic-room) .arn-spot-wrap { padding: 0 16px 24px; }
 }
 @media (max-width: 700px) {
-  body.hub-home:not(.topic-room) .arn-spot { grid-template-columns: 1fr; gap: 18px; padding: 22px 18px 20px; }
+  /* minmax(0, 1fr): a plain 1fr track is minmax(auto, 1fr), whose auto minimum let the puzzle teaser push the card content wider than the card */
+  body.hub-home:not(.topic-room) .arn-spot { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 22px 18px 20px; }
   body.hub-home:not(.topic-room) .arn-hook, body.hub-home:not(.topic-room) .arn-fallback { max-width: none; }
   body.hub-home:not(.topic-room) .arn-spot .arn-ctas { display: grid; grid-template-columns: 1fr; gap: 4px; }
   body.hub-home:not(.topic-room) .arn-spot .arn-link { justify-content: center; }
@@ -1380,7 +1381,29 @@ html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-vis
   body.hub-home:not(.topic-room) .arn-hub-pill { padding: 0 10px 0 6px; gap: 6px; font-size: 14px; }
   body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 26px; height: 26px; }
 }
+/* WCAG 2.2 AA 1.4.10 Reflow at 320 px (1280 px at 400% zoom), Minerva review of PR #130 */
 @media (max-width: 360px) {
-  body.hub-home:not(.topic-room) .arn-hub-pill { font-size: 13px; padding: 0 8px 0 5px; gap: 5px; }
+  /* compact top bar pill: smaller mark, tighter padding and gaps, gold dot hidden, so the brand wordmark and Sign in keep clear space */
+  body.hub-home:not(.topic-room) .arn-hub-pill { font-size: 13px; padding: 0 6px 0 4px; gap: 4px; }
+  body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 20px; height: 20px; border-radius: 5px; }
+  body.hub-home:not(.topic-room) .arn-hub-pill .arn-dot { display: none; }
+  /* spotlight: every child may shrink below its content width and stays inside the card */
+  body.hub-home:not(.topic-room) .arn-spot,
+  body.hub-home:not(.topic-room) .arn-spot * { box-sizing: border-box; max-width: 100%; }
+  body.hub-home:not(.topic-room) .arn-spot { grid-template-columns: minmax(0, 1fr); padding: 20px 14px 16px; }
+  body.hub-home:not(.topic-room) .arn-spot > *,
+  body.hub-home:not(.topic-room) .arn-copy,
+  body.hub-home:not(.topic-room) .arn-copy *,
+  body.hub-home:not(.topic-room) .arn-teaser,
+  body.hub-home:not(.topic-room) .arn-teaser * { min-width: 0; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-head { gap: 12px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-btn { width: 100%; padding: 0 12px; white-space: normal; text-align: center; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-teaser .arn-front { width: 100%; max-width: 100%; margin: 0; padding: 10px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cell { min-width: 0; }
+  /* cipher tiles share the row width and shrink together instead of overflowing */
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher { flex-wrap: nowrap; gap: 2px; max-width: 100%; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher span { flex: 1 1 0; width: auto; min-width: 0; max-width: 28px; height: 30px; font-size: 13px; }
+  body.hub-home:not(.topic-room) .arn-spot .arn-cipher .arn-gap { flex: 0 1 4px; max-width: 4px; }
 }
 
