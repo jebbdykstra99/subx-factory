@@ -761,7 +761,9 @@ dummy.update({'name': 'Quillnest', 'legalEntity': 'Quillnest Labs, Inc.', 'prima
 ALLOW = ['jebbdykstra99/subx-factory', 'subx-factory', '"siteId": "subx"', 'subx-skins', 'subx.vid',
          'subx-hub-theme', 'subx_theme', 'subxSetHubTheme', '--subx-cat-color',
          # The Arena placements (2026-12-17): fixed analytics tags and placement ids, not brand copy
-         'utm_source=subx&amp;utm_medium=', 'data-arena-placement="subx-topbar"', 'data-arena-placement="subx-spotlight"']
+         'utm_source=subx&amp;utm_medium=', 'data-arena-placement="subx-topbar"', 'data-arena-placement="subx-spotlight"',
+         # Privacy 10b heading (CLO redline, 2026-12-19): The Arena's own domain, not hub brand copy
+         'The Arena (arena.subx.it)']
 with tempfile.TemporaryDirectory() as t:
     bp = os.path.join(t, 'brand.json'); json.dump(dummy, open(bp, 'w'))
     out = os.path.join(t, 'site')
