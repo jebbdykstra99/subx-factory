@@ -169,7 +169,9 @@ def test_dom_hooks_and_scripts():
 
     # scripts.html has asset-tagged defer add-on and no inline script
     scripts_src = read_text("hub", "src", "partials", "scripts.html")
-    assert '<script src="{{asset:/factory-brand-daily.js}}" defer></script>' in scripts_src
+    assert "factory-brand-daily.js" not in scripts_src, "add-on must not live in the shared scripts partial (topic rooms)"
+    idx_src = read_text("hub", "src", "templates", "index.html")
+    assert '<!--if:hub-->\n<script src="{{asset:/factory-brand-daily.js}}" defer></script>\n<!--/if:hub-->' in idx_src
     for m in re.finditer(r"<script([^>]*)>(.*?)</script>", scripts_src, re.S | re.I):
         assert "src=" in m.group(1), f"inline script found in scripts.html: {m.group(0)}"
         assert m.group(2).strip() == "", f"non-empty script body in scripts.html: {m.group(0)}"
@@ -369,9 +371,26 @@ async function runCase({ nowIso, manifestOverride, fetchFail, httpStatus = 200, 
     assert res.returncode == 0, f"node runtime test failed:\n{res.stdout}\n{res.stderr}"
 
 
+def test_topic_rooms_untouched():
+    """Samwise (K1 scope gate): the daily cat add-on is hub-only; no topic-room file may reference it."""
+    tdir = p("hub", "site", "t")
+    bad = []
+    for root, _, files in os.walk(tdir):
+        for name in files:
+            fp = os.path.join(root, name)
+            with open(fp, "rb") as f:
+                data = f.read()
+            if b"factory-brand-daily.js" in data or b"data-cat-logo" in data:
+                bad.append(os.path.relpath(fp, ROOT))
+    assert not bad, "hub-only cat rotation leaked into topic rooms: %s" % bad
+    hub = read_text("hub", "site", "index.html")
+    assert "factory-brand-daily.js" in hub, "hub home must still load factory-brand-daily.js"
+
+
 if __name__ == "__main__":
     test_manifest_and_assets()
     test_unchanged_invariants()
     test_dom_hooks_and_scripts()
     test_runtime_behavior_in_node()
+    test_topic_rooms_untouched()
     print("hub_cat_rotation.test.py: ALL CHECKS PASSED (28 cats, manifest, SVGs, DOM, CSS, invariants, Node runtime)")
