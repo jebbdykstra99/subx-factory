@@ -1,8 +1,8 @@
 {
   "version": "v1.2.12",
   "factory.js": {
-    "sha256": "91b5cf02e57c5d40a9ab9c66852349bbcd3aade33c91580733be883c22f1fc21",
-    "bytes": 254559
+    "sha256": "b35dff4aa8548f9ae5f50aef26a2d20597356e64cb11d15b531561646d880b82",
+    "bytes": 254956
   },
   "sources": {
     "template": "build/sources/template_factory_660144d1886e.js (T0 pin, nest-feed query edited in place)",
@@ -38,8 +38,8 @@
       "loadWhen": "site.json heroImages with at least one fully credited, allowed item; load before factory.js. Rotating hero photo at the top of the center column; mounts into .hx-reserve when present; pending items stay quiet; without photos it adds nothing (or leaves the reserved backsplash)."
     },
     "factory-signin.js": {
-      "sha256": "51ce100803d5cc7270fbfa488841cb75594b8c0bf092ee41c28460c1d4105958",
-      "bytes": 24583,
+      "sha256": "7d4a33bc04de642a3cb9abd1069dad49749fecf561b3b127ac4aa3df27faaa1d",
+      "bytes": 25941,
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {

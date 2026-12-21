@@ -11,9 +11,6 @@
   if (host._installed) return;
 
   var GOOGLE_REDIRECT_KEY = 'subx.googleRedirect';
-  function storageSet(store, key, val) {
-    try { store.setItem(key, val); } catch (e) {}
-  }
   function storageGet(store, key) {
     try { return store.getItem(key); } catch (e) { return null; }
   }
@@ -21,8 +18,12 @@
     try { store.removeItem(key); } catch (e) {}
   }
   function rememberGoogleRedirect() {
-    storageSet(sessionStorage, GOOGLE_REDIRECT_KEY, '1');
-    storageSet(localStorage, GOOGLE_REDIRECT_KEY, '1');
+    try {
+      sessionStorage.setItem(GOOGLE_REDIRECT_KEY, '1');
+      return sessionStorage.getItem(GOOGLE_REDIRECT_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
   }
   function peekGoogleRedirect() {
     return storageGet(sessionStorage, GOOGLE_REDIRECT_KEY) === '1' || storageGet(localStorage, GOOGLE_REDIRECT_KEY) === '1';
@@ -31,26 +32,26 @@
     storageDel(sessionStorage, GOOGLE_REDIRECT_KEY);
     storageDel(localStorage, GOOGLE_REDIRECT_KEY);
   }
-  var POPUP_BLOCK_MS = 1800;
-  var POPUP_SOON_MS = 2000;
-  var GOOGLE_BLOCKED_MSG = 'Your browser blocked the Google popup.';
-  var popupWatch = null;
+  function currentAuthDomain() {
+    var fbAuth = host.fbAuth;
+    if (fbAuth && fbAuth.app && fbAuth.app.options && typeof fbAuth.app.options.authDomain === 'string') {
+      return fbAuth.app.options.authDomain;
+    }
+    if (typeof host.authDomain === 'string') return host.authDomain;
+    return '';
+  }
+  function canUseSameOriginRedirect() {
+    var domain = currentAuthDomain();
+    var hostName = (typeof location !== 'undefined' && location && typeof location.hostname === 'string') ? location.hostname : '';
+    return !!(domain && hostName && domain === hostName);
+  }
+  var GOOGLE_BLOCKED_MSG = 'Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below.';
 
   function isPopupBlockedCode(code) {
     return code === 'auth/popup-blocked'
       || code === 'auth/cancelled-popup-request'
       || code === 'auth/operation-not-supported-in-this-environment'
       || code === 'auth/operation-not-supported';
-  }
-  function clearPopupWatch() {
-    if (!popupWatch) return;
-    if (popupWatch.timer) clearTimeout(popupWatch.timer);
-    if (popupWatch.onBlur && typeof window !== 'undefined') window.removeEventListener('blur', popupWatch.onBlur);
-    if (popupWatch.onFocus && typeof window !== 'undefined') window.removeEventListener('focus', popupWatch.onFocus);
-    if (popupWatch.onVis && typeof document.removeEventListener === 'function') {
-      document.removeEventListener('visibilitychange', popupWatch.onVis);
-    }
-    popupWatch = null;
   }
   // Hide the normal join actions (Google, email, guest) so a blocked
   // notice replaces that block instead of sitting next to it. The 18+
@@ -244,14 +245,10 @@
     err.textContent = '';
     err.classList.remove('show');
     hideGoogleBlockedSheet();
-    clearPopupWatch();
     host.markAuthLand();
     clearGoogleRedirect();
     var provider = new firebase.auth.GoogleAuthProvider();
-    var startedAt = Date.now();
-    var lostFocus = false;
     function finishGoogle(cred) {
-      clearPopupWatch();
       hideGoogleBlockedSheet();
       clearGoogleRedirect();
       var u = cred && cred.user;
@@ -276,58 +273,46 @@
       err.classList.add('show');
     }
     function redirectGoogle() {
-      clearPopupWatch();
-      rememberGoogleRedirect();
+      // Never redirect cross-origin: iOS Safari ITP partitions third-party
+      // firebaseapp.com storage and causes an infinite sign-in loop.
+      if (!canUseSameOriginRedirect()) {
+        clearGoogleRedirect();
+        showGoogleBlockedSheet();
+        return Promise.resolve();
+      }
+      // Fail-closed single-attempt sessionStorage guard: if storage is
+      // unavailable or a redirect is already pending, show the blocked sheet.
+      if (peekGoogleRedirect() || !rememberGoogleRedirect()) {
+        clearGoogleRedirect();
+        showGoogleBlockedSheet();
+        return Promise.resolve();
+      }
       var box = document.getElementById('cv-google-blocked');
       if (box) box.hidden = true;
-      // Replace the normal button block with a single status line while
-      // the redirect starts. Do not add a second set of buttons.
       setJoinActionsHidden(true);
       if (err) {
         err.textContent = 'Google popup sign-in could not open. Trying another sign-in method.';
         err.classList.add('show');
       }
-      return fbAuth.signInWithRedirect(provider).catch(function (e2) {
+      return fbAuth.signInWithRedirect(provider).catch(function () {
         clearGoogleRedirect();
         showGoogleBlockedSheet();
       });
     }
-    function treatAsBlocked() {
-      clearPopupWatch();
-      // Popup-first, then redirect. This is the v1.2.9 design. An empty
-      // redirect result must not start another redirect (that loop is
-      // handled in handleRedirectResult).
-      redirectGoogle();
-    }
-    function watchForBlockedPopup() {
-      var onBlur = function () { lostFocus = true; };
-      var onVis = function () {
-        if (document.hidden || document.visibilityState === 'hidden') lostFocus = true;
-      };
-      popupWatch = { timer: null, onBlur: onBlur, onVis: onVis };
-      if (typeof window !== 'undefined' && window.addEventListener) {
-        window.addEventListener('blur', onBlur);
-      }
-      if (typeof document.addEventListener === 'function') {
-        document.addEventListener('visibilitychange', onVis);
-      }
-      popupWatch.timer = setTimeout(function () {
-        if (popupWatch && !lostFocus) treatAsBlocked();
-      }, POPUP_BLOCK_MS);
-    }
     function onPopupError(e) {
       var code = e && e.code;
-      var soon = (Date.now() - startedAt) <= POPUP_SOON_MS;
-      if (isPopupBlockedCode(code) || (code === 'auth/popup-closed-by-user' && soon && !lostFocus)) {
-        treatAsBlocked();
+      if (isPopupBlockedCode(code)) {
+        if (canUseSameOriginRedirect()) {
+          redirectGoogle();
+        } else {
+          showGoogleBlockedSheet();
+        }
         return;
       }
-      clearPopupWatch();
       failGoogle(e);
     }
-    // Call popup in this tap. If the popup is blocked (or never opens),
-    // fall back to signInWithRedirect in the same turn.
-    watchForBlockedPopup();
+    // Call signInWithPopup synchronously inside this tap gesture. Never run
+    // an auto-redirect timer so Safari users have time to tap Allow.
     fbAuth.signInWithPopup(provider).then(function (cred) {
       return finishGoogle(cred);
     }).catch(onPopupError);

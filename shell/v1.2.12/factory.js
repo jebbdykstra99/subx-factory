@@ -134,6 +134,7 @@
     Object.keys(api).forEach(function(k) { PLUGIN[k] = api[k]; });
   });
   const FB_WEB_CONFIG_URL = 'https://subx-skins.web.app/firebase-web-config.json';
+  var siteCfgP = fetch(SITE_JSON_URL).then(function(r){if(!r.ok)throw new Error('Could not load '+SITE_JSON_URL);return r.json();});
   var authPersistPromise = Promise.resolve();
   function setAuthPersistence(auth) {
     var P = firebase.auth.Auth.Persistence;
@@ -154,18 +155,17 @@
     return attempt(0);
   }
   function initFirebaseFromHostedConfig() {
-    return fetch(FB_WEB_CONFIG_URL, { credentials: 'omit' })
-      .then(function(res) {
-        if (!res.ok) throw new Error('Firebase web config HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function(cfg) {
+    return Promise.all([fetch(FB_WEB_CONFIG_URL, { credentials: 'omit' }).then(function(res) {
+      if (!res.ok) throw new Error('Firebase web config HTTP ' + res.status);
+      return res.json();
+    }), siteCfgP.catch(function(){return null;})]).then(function(pair) {
+      var cfg = pair[0], sc = pair[1];
         if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {
           throw new Error('Firebase web config incomplete');
         }
         firebase.initializeApp({
           apiKey: cfg.apiKey,
-          authDomain: cfg.authDomain,
+          authDomain: (sc && sc.sameOriginAuth === true && location.hostname) ? location.hostname : cfg.authDomain,
           projectId: cfg.projectId,
           storageBucket: cfg.storageBucket,
           messagingSenderId: cfg.messagingSenderId,
@@ -1056,6 +1056,7 @@
       window.__subxSigninHost = {
         install: function(api) { signinApi = api; resolve(api); },
         get fbAuth() { return fbAuth; },
+        get authDomain() { return fbAuth && fbAuth.app && fbAuth.app.options ? fbAuth.app.options.authDomain : ''; },
         get fbDb() { return fbDb; },
         get ADMIN_UID() { return ADMIN_UID; },
         ACC_CLOSED: ACC_CLOSED,
@@ -5369,7 +5370,8 @@ withSignin('onRegister');
 });
 document.getElementById('cv-google-login').addEventListener('click', function() {
 if (signinApi) { signinApi.onGoogleClick(); return; }
-withSignin('onGoogleClick');
+loadSigninModule();
+var e = document.getElementById('cv-login-err'); if (e) { e.textContent = 'Loading Google sign-in... tap again.'; e.classList.add('show'); }
 });
 document.getElementById('cv-guest-login').addEventListener('click', function() { stubSignIn('Guest', skin('guestHandle', 'guest')); });
 const search = document.getElementById('explore-search-input');
@@ -6304,11 +6306,7 @@ if (nestPane) fillExploreNests(nestPane, filt(nestExploreCards()));
     });
   }
   loadSigninModule().catch(function(e) { console.warn('factory-signin', e); });
-  fetch(SITE_JSON_URL)
-    .then(function(res) {
-      if (!res.ok) throw new Error('Could not load ' + SITE_JSON_URL);
-      return res.json();
-    })
+  siteCfgP
     .then(boot)
     .catch(function(e) {
       console.warn('site.json', e);

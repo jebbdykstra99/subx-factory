@@ -51,10 +51,10 @@ ok(read('shell', 'v1.2.10', 'factory-signin.js') == si, 'shell/v1.2.10/factory-s
 ok('fbAuth.signInWithPopup(provider)' in si and 'if (signinApi) { signinApi.onGoogleClick(); return; }' in fx, 'factory-signin.js: Google calls signInWithPopup in the tap; core dispatches synchronously when loaded')
 ok('isiOS' not in fxsi, 'no iOS or Safari redirect branch')
 ok("function isPopupBlockedCode(code)" in si and "code === 'auth/popup-blocked'" in si and "code === 'auth/cancelled-popup-request'" in si, 'factory-signin.js: isPopupBlockedCode treats popup-blocked and cancelled-popup-request as blocked')
-ok("GOOGLE_BLOCKED_MSG = 'Your browser blocked the Google popup.'" in si, 'factory-signin.js: blocked popup message is Your browser blocked the Google popup.')
-ok("if (isPopupBlockedCode(code) || (code === 'auth/popup-closed-by-user' && soon && !lostFocus)) {" in si and 'treatAsBlocked();' in si, 'factory-signin.js: isPopupBlockedCode path calls treatAsBlocked')
-ok('fbAuth.signInWithRedirect(provider)' in si and 'function redirectGoogle()' in si and 'function treatAsBlocked()' in si,
-   'factory-signin.js: a blocked popup falls back to signInWithRedirect')
+ok("GOOGLE_BLOCKED_MSG = 'Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below.'" in si, 'factory-signin.js: blocked popup message guides Safari pop-up allow or email sign-in')
+ok("if (isPopupBlockedCode(code)) {" in si and 'canUseSameOriginRedirect()' in si and 'POPUP_BLOCK_MS' not in si, 'factory-signin.js: isPopupBlockedCode checks canUseSameOriginRedirect with no popup timer')
+ok('fbAuth.signInWithRedirect(provider)' in si and 'function redirectGoogle()' in si and 'function canUseSameOriginRedirect()' in si,
+   'factory-signin.js: signInWithRedirect is gated behind same-origin canUseSameOriginRedirect()')
 ok('Empty result after a pending redirect: do not retry or redirect again.' in si,
    'factory-signin.js: empty redirect result does not start another redirect')
 ok("msg = 'Google sign-in cancelled.';" in si and "msg = authErrorMessage(e, 'Google sign-in failed.');" in si, 'factory-signin.js: failGoogle uses cancelled or Google sign-in failed')

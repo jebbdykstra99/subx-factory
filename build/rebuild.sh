@@ -415,6 +415,36 @@ for old, new in reps:
     t = t.replace(old, new, 1)
 p.write_text(t)
 PATCH_VIDEO_HOOK
+  # iPhone Safari Google Sign-In loop fix (2026-12-21):
+  # 1) Never invoke onGoogleClick asynchronously via withSignin() after a tap
+  #    (loses Safari user gesture and triggers popup blocking).
+  # 2) Support static per-site site.json sameOriginAuth === true to set
+  #    authDomain = location.hostname (never from query params or untrusted input),
+  #    and expose authDomain on __subxSigninHost.
+  python3 - << 'PATCH_IOS_SIGNIN_FIX'
+from pathlib import Path
+p = Path("factory.js")
+t = p.read_text()
+reps = [
+    ("  const FB_WEB_CONFIG_URL = 'https://subx-skins.web.app/firebase-web-config.json';\n",
+     "  const FB_WEB_CONFIG_URL = 'https://subx-skins.web.app/firebase-web-config.json';\n  var siteCfgP = fetch(SITE_JSON_URL).then(function(r){if(!r.ok)throw new Error('Could not load '+SITE_JSON_URL);return r.json();});\n"),
+    ("  function initFirebaseFromHostedConfig() {\n    return fetch(FB_WEB_CONFIG_URL, { credentials: 'omit' })\n      .then(function(res) {\n        if (!res.ok) throw new Error('Firebase web config HTTP ' + res.status);\n        return res.json();\n      })\n      .then(function(cfg) {\n        if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {\n          throw new Error('Firebase web config incomplete');\n        }\n        firebase.initializeApp({\n          apiKey: cfg.apiKey,\n          authDomain: cfg.authDomain,",
+     "  function initFirebaseFromHostedConfig() {\n    return Promise.all([fetch(FB_WEB_CONFIG_URL, { credentials: 'omit' }).then(function(res) {\n      if (!res.ok) throw new Error('Firebase web config HTTP ' + res.status);\n      return res.json();\n    }), siteCfgP.catch(function(){return null;})]).then(function(pair) {\n      var cfg = pair[0], sc = pair[1];\n        if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.appId) {\n          throw new Error('Firebase web config incomplete');\n        }\n        firebase.initializeApp({\n          apiKey: cfg.apiKey,\n          authDomain: (sc && sc.sameOriginAuth === true && location.hostname) ? location.hostname : cfg.authDomain,"),
+    ("        get fbAuth() { return fbAuth; },\n",
+     "        get fbAuth() { return fbAuth; },\n        get authDomain() { return fbAuth && fbAuth.app && fbAuth.app.options ? fbAuth.app.options.authDomain : ''; },\n"),
+    ("document.getElementById('cv-google-login').addEventListener('click', function() {\nif (signinApi) { signinApi.onGoogleClick(); return; }\nwithSignin('onGoogleClick');\n});",
+     "document.getElementById('cv-google-login').addEventListener('click', function() {\nif (signinApi) { signinApi.onGoogleClick(); return; }\nloadSigninModule();\nvar e = document.getElementById('cv-login-err'); if (e) { e.textContent = 'Loading Google sign-in... tap again.'; e.classList.add('show'); }\n});"),
+    ("  fetch(SITE_JSON_URL)\n    .then(function(res) {\n      if (!res.ok) throw new Error('Could not load ' + SITE_JSON_URL);\n      return res.json();\n    })\n    .then(boot)",
+     "  siteCfgP\n    .then(boot)"),
+]
+for old, new in reps:
+    if new in t:
+        continue
+    if t.count(old) != 1:
+        raise SystemExit("rebuild: ios signin fix patch did not match: %r" % old[:80])
+    t = t.replace(old, new, 1)
+p.write_text(t)
+PATCH_IOS_SIGNIN_FIX
   local f
   for f in "${OUT[@]}"; do node --check "$f"; done
   if [ "$mode" = check ]; then
