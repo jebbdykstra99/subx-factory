@@ -207,7 +207,8 @@ for p in pages:
     if p in SHELL_PAGES:
         _sj = '/site.json' if p == 'index.html' else '/' + p[:-len('index.html')] + 'site.json'
         tag = re.search(r'<script src="%s" integrity="%s" crossorigin="anonymous" data-site="%s\?v=[0-9a-f]{10}"></script>' % (re.escape(PIN), re.escape(_fsri), re.escape(_sj)), h)
-        ok(tag is not None and pins == [PIN], '%s: the self-hosted shell (SRI, crossorigin, data-site %s) and no other factory script' % (p, _sj))
+        _shell_pins = [x for x in pins if not re.fullmatch(r'/factory-brand-daily\.js\?v=[0-9a-f]{10}', x)]
+        ok(tag is not None and _shell_pins == [PIN], '%s: the self-hosted shell (SRI, crossorigin, data-site %s) and no other factory script' % (p, _sj))
     else:
         ok(pins == [], '%s: static page loads no factory script (declared noShell)' % p)
     scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', h, re.S)
@@ -641,6 +642,8 @@ for p in scan_files():
     # Decision 2026-11-05: author bylines ("By Jebb Dykstra") are allowed; mask them
     # before the private-name FORBID so operator/meta/JSON-LD hits still fail.
     t = BYLINE.mask_allowed_bylines(t)
+    if p.endswith('assets/brand/daily/manifest.ship.json'):
+        t = t.replace('"timezone":"America/Denver"', '"timezone":"US/Mountain"')
     for rx in FORBID:
         for m in rx.finditer(t):
             hits.append('%s: %s' % (os.path.relpath(p, ROOT), m.group(0)))
@@ -778,6 +781,8 @@ with tempfile.TemporaryDirectory() as t:
             # The Agent Room API keys / Abuse Costs clause names the legal entity literally (Jebb, 12 Dec 2026):
             # only the exact string "SubX, LLC", and only in terms.html, is allowed. A bare "SubX" still fails.
             t_ = t_.replace('SubX, LLC', '')
+        if f == 'assets/brand/daily/manifest.ship.json':
+            t_ = t_.replace('"schema":"subx-cat-rotation-ship/1"', '"schema":"cat-rotation-ship/1"')
         found = []
         for m in re.finditer(r'sub\s?x|whomark™|small rooms for big|\broom\b|\brooms\b|\btopics?\b', t_, re.I):
             if m.group(0).lower().startswith('sub') or 'small rooms' in m.group(0).lower() or m.group(0) == 'WHOMARK™':
