@@ -52,7 +52,7 @@ UNCHANGED_SHA256 = {
     "hub/site/assets/brand/cat-mask.png": "53f864bd7ae717ce35e901f3ed4cd98a5f8e04df8a15ff9a5c5cb02e1c7abd32",
     "hub/site/og.png": "83a9d9e7a98105b89e012cae0fae22f23cbe834e0969d652c12a308583e21303",
     "brand/brand.json": "ee71ae516c104b4bc5eefbd04a5128721cb7f32c3a931a6fd2464af72fdec96e",
-    "hub/firebase.json": "16cd231b17794fcf522a68205a51c956a6d4c833e996f9e110c8a88a738c3e22",  # PR #135: COOP + frame-src self
+    "hub/firebase.json": "83c1c7c4d57f510e976d9a6ceec8fffff814fac8298f4ca89d7f59b704c01017",  # same-origin auth fix: no-cache on /, /index.html, /site.json
 }
 
 

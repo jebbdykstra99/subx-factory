@@ -45,6 +45,17 @@
     var hostName = (typeof location !== 'undefined' && location && typeof location.hostname === 'string') ? location.hostname : '';
     return !!(domain && hostName && domain === hostName);
   }
+  // Mobile browsers (iPhone/iPad/iPod, iPadOS desktop-mode Safari, iOS Chrome
+  // CriOS, iOS Firefox FxiOS, Android, any UA with Mobile) use same-tab
+  // signInWithRedirect when auth is same-origin, instead of a popup.
+  function isMobileSignInBrowser() {
+    var nav = (typeof navigator !== 'undefined' && navigator) ? navigator : null;
+    if (!nav) return false;
+    var ua = typeof nav.userAgent === 'string' ? nav.userAgent : '';
+    if (/iPhone|iPad|iPod|CriOS|FxiOS|Android|Mobile/i.test(ua)) return true;
+    if (/Macintosh/i.test(ua) && typeof nav.maxTouchPoints === 'number' && nav.maxTouchPoints > 1) return true;
+    return false;
+  }
   var GOOGLE_BLOCKED_MSG = 'Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below.';
 
   function isPopupBlockedCode(code) {
@@ -426,6 +437,14 @@
         return;
       }
       failGoogle(e);
+    }
+    // Mobile + same-origin authDomain (e.g. subx.it with sameOriginAuth): go
+    // straight to same-tab signInWithRedirect. No popup is reserved and
+    // signInWithPopup is never called. redirectGoogle() keeps the same-origin
+    // guard and the fail-closed single-attempt sessionStorage guard.
+    if (canUseSameOriginRedirect() && isMobileSignInBrowser()) {
+      redirectGoogle();
+      return;
     }
     // Reserve the popup window synchronously inside this tap gesture (see
     // reserveGooglePopupForTap). Never run an auto-redirect timer so Safari

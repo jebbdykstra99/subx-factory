@@ -206,9 +206,9 @@ for p in pages:
     pins = re.findall(r'<script\b[^>]*\bsrc="([^"]*factory[^"]*)"[^>]*>', h)
     if p in SHELL_PAGES:
         _sj = '/site.json' if p == 'index.html' else '/' + p[:-len('index.html')] + 'site.json'
-        tag = re.search(r'<script src="%s" integrity="%s" crossorigin="anonymous" data-site="%s\?v=[0-9a-f]{10}"></script>' % (re.escape(PIN), re.escape(_fsri), re.escape(_sj)), h)
+        tag = re.search(r'<script src="%s\?v=[0-9a-f]{10}" integrity="%s" crossorigin="anonymous" data-site="%s\?v=[0-9a-f]{10}"></script>' % (re.escape(PIN), re.escape(_fsri), re.escape(_sj)), h)
         _shell_pins = [x for x in pins if not re.fullmatch(r'/factory-brand-daily\.js\?v=[0-9a-f]{10}', x)]
-        ok(tag is not None and _shell_pins == [PIN], '%s: the self-hosted shell (SRI, crossorigin, data-site %s) and no other factory script' % (p, _sj))
+        ok(tag is not None and len(_shell_pins) == 1 and re.fullmatch(re.escape(PIN) + r'\?v=[0-9a-f]{10}', _shell_pins[0]) is not None, '%s: the self-hosted shell (SRI, crossorigin, data-site %s) and no other factory script' % (p, _sj))
     else:
         ok(pins == [], '%s: static page loads no factory script (declared noShell)' % p)
     scripts = re.findall(r'<script\b([^>]*)>(.*?)</script>', h, re.S)
