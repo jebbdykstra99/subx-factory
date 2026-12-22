@@ -1,0 +1,263 @@
+{
+  "schema": "subx-cat-rotation-provenance/1",
+  "generated": "2026-11-19",
+  "updated": "2026-12-21",
+  "source_pack": "subx-cat-daily-rotation-2026-11-19",
+  "manifest_ship_md5": "9ff12cb3cbeb063e1d60efdfb44cbce7",
+  "manifest_ship_sha256": "3a31e2dad710978c703284a9419788f5930781c0a34091cdc4f45cf2025e9511",
+  "note": "Repo provenance record only. Not deployed to the public root. Not a CC license. No trademark clearance is implied.",
+  "records": [
+    {
+      "id": "e01-soft-almond",
+      "name": "Soft almond",
+      "path": "hub/src/assets/brand/daily/e01-soft-almond/cat.svg",
+      "sha256": "a2de5dd7f637792b2db2d983fd3c04af7a3f9c9db57205299a74c12b8130cc7a",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e05-big-round-highlight",
+      "name": "Big round + highlight",
+      "path": "hub/src/assets/brand/daily/e05-big-round-highlight/cat.svg",
+      "sha256": "0bdf9c6edbc1cba20541efaced27428892b2d5cf64717625d6666f9a08cb6e97",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e06-round-dot",
+      "name": "Round dot",
+      "path": "hub/src/assets/brand/daily/e06-round-dot/cat.svg",
+      "sha256": "e5ac093491f23a000cc3fb997c1b1b42df4e9c482661494a41b99d75e69ec05a",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e07-tall-oval",
+      "name": "Tall oval",
+      "path": "hub/src/assets/brand/daily/e07-tall-oval/cat.svg",
+      "sha256": "9be6998d0a7c628f83b4ba89b8755087d8785fe66aba3ed530f16fb611147a6e",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e08-happy-arcs",
+      "name": "Happy arcs",
+      "path": "hub/src/assets/brand/daily/e08-happy-arcs/cat.svg",
+      "sha256": "bdc0efac4dcf8e866b011dc7fe9d60676927aaa2048176babd897def27b8a873",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e10-happy-dome",
+      "name": "Happy dome",
+      "path": "hub/src/assets/brand/daily/e10-happy-dome/cat.svg",
+      "sha256": "6d3c07a0dbc6c07e1664960572e87f9cc527e1e0b3ba0fc4f809d5921c6ed032",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e13-tall-oval-catchlight",
+      "name": "Tall oval + catchlight",
+      "path": "hub/src/assets/brand/daily/e13-tall-oval-catchlight/cat.svg",
+      "sha256": "24c15394b527cd6b56f16cb6c0252b1f13f3f0219f3cc5cbc9f8061b2be227b7",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "e14-soft-square",
+      "name": "Soft square",
+      "path": "hub/src/assets/brand/daily/e14-soft-square/cat.svg",
+      "sha256": "ffe0f2cc568b633c6936ba26645eb3466eac4e9fba56c5a9303917a13a052da2",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c01-whiskers",
+      "name": "Whiskers",
+      "path": "hub/src/assets/brand/daily/c01-whiskers/cat.svg",
+      "sha256": "576b017f91d418fd208acd921c45b5f80a57eec9a5bd4f67a9c335429b254b26",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c03-flop-ear-right",
+      "name": "Floppy ear (right)",
+      "path": "hub/src/assets/brand/daily/c03-flop-ear-right/cat.svg",
+      "sha256": "bd2b6530191610267e6dcff88c1a278171b0cf96b9844afbb018ef87767793a3",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c04-soft-ears",
+      "name": "Soft ears",
+      "path": "hub/src/assets/brand/daily/c04-soft-ears/cat.svg",
+      "sha256": "4b626ed23ca7538618752bf9ef83fab1c496f1f47cfad82be85ce14638d9dd5b",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c05-wink",
+      "name": "Wink",
+      "path": "hub/src/assets/brand/daily/c05-wink/cat.svg",
+      "sha256": "03a0685feb755a980bf0cd95644687bde625453d09cc2f41a7f5c7721375e42c",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c06-sleepy",
+      "name": "Sleepy",
+      "path": "hub/src/assets/brand/daily/c06-sleepy/cat.svg",
+      "sha256": "0ad156ccaaea8a26b5cc1c79463ebec333c98a7be144b418daf8489a477eba8d",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c07-heart-sparkle",
+      "name": "Heart sparkle",
+      "path": "hub/src/assets/brand/daily/c07-heart-sparkle/cat.svg",
+      "sha256": "c05b7db625c857dcc22cca9530f4943bec731f953fa6fb395c4251db364d5883",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c08-star-sparkle",
+      "name": "Star sparkle",
+      "path": "hub/src/assets/brand/daily/c08-star-sparkle/cat.svg",
+      "sha256": "b93be427c26b004c93a2f134257f8de92b15c33789017bb72e413e47f686927e",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c09-monocle",
+      "name": "Monocle",
+      "path": "hub/src/assets/brand/daily/c09-monocle/cat.svg",
+      "sha256": "2ac709c7c3ac8b4e2795d591db0dc92f4a98384fb231f288c24c588f0c38a576",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c10-bow-tie",
+      "name": "Bow tie",
+      "path": "hub/src/assets/brand/daily/c10-bow-tie/cat.svg",
+      "sha256": "499c83d5ef0ffb1e225e2a82ee80ccdc73e79f5ff1339cc175bc725f50ea29e9",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c11-knit-hat",
+      "name": "Knit hat",
+      "path": "hub/src/assets/brand/daily/c11-knit-hat/cat.svg",
+      "sha256": "5011556a618d5eeca21c6483f6163c62e066a575deec02043443f02d1e1dc28e",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c12-speed-streaks",
+      "name": "Speed streaks",
+      "path": "hub/src/assets/brand/daily/c12-speed-streaks/cat.svg",
+      "sha256": "62d8345c210df3f991dff9b5192900c777f18d77882ce72226fb548a6dd41230",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c13-head-tilt",
+      "name": "Head tilt",
+      "path": "hub/src/assets/brand/daily/c13-head-tilt/cat.svg",
+      "sha256": "2e95769234d7054a5fc7f46fd2817ab36b9b55410c6c8de9cb8a5dfaa635bd17",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c16-inner-ears",
+      "name": "Inner ears",
+      "path": "hub/src/assets/brand/daily/c16-inner-ears/cat.svg",
+      "sha256": "3b68b15103d8226c18b73599ee02845372d77a3dc27f5b5130019a4471bb4dc9",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c17-reading-glasses",
+      "name": "Reading glasses",
+      "path": "hub/src/assets/brand/daily/c17-reading-glasses/cat.svg",
+      "sha256": "a25e22c741c601f7cead8f66b80e2e92471459bbb48079e91f1337be2af781e7",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c18-cheek-ruff",
+      "name": "Cheek ruff",
+      "path": "hub/src/assets/brand/daily/c18-cheek-ruff/cat.svg",
+      "sha256": "386c28f7f81e88ef968b481b33b720fa6dad8f0cbd4b42ec2a672df4812de38a",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c20-halo",
+      "name": "Halo",
+      "path": "hub/src/assets/brand/daily/c20-halo/cat.svg",
+      "sha256": "30b41c49bde52815d751de955f5fc6f6ff024044d5a167931925b41f7efb66eb",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c21-star-eyes",
+      "name": "Star eyes",
+      "path": "hub/src/assets/brand/daily/c21-star-eyes/cat.svg",
+      "sha256": "25c2cd12b7c1667fda5a34b1ff7a6d2f05e2eed225eb3b381e78785e5be67ec5",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c22-crown",
+      "name": "Crown",
+      "path": "hub/src/assets/brand/daily/c22-crown/cat.svg",
+      "sha256": "57acf11665e22f7cd8ecba5c3ec319442d6d3c2962168e1d902aeed966022d51",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c23-earmuffs",
+      "name": "Earmuffs",
+      "path": "hub/src/assets/brand/daily/c23-earmuffs/cat.svg",
+      "sha256": "631affc3f056c37fe1f5a5b0b5a171646e611226bad815c21eee0c34e6cf94f6",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c24-heart-eyes",
+      "name": "Heart eyes",
+      "path": "hub/src/assets/brand/daily/c24-heart-eyes/cat.svg",
+      "sha256": "e4345e5dfaf6ee31acc082cc2a0064bc71a154edcbcb7b17fa58fa5182a4c24a",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    }
+  ]
+}

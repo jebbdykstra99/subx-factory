@@ -97,6 +97,7 @@ def image_wh(data):
     return None
 TRACK_MAX, TRACK_MIN, CHIPS = 8, 6, 6  # Popular rooms tracks (final/SPEC.md): 8 per type, build fails under 6; 6 phone chips
 TOPIC_SITE_PREFIX = 't-'  # topic room siteId = t-<slug>; it needs config/allowedSites before posts are accepted
+HUB_ONLY_KEEP = frozenset(['factory-brand-daily.js'])
 BLOCK_RE = re.compile(r'<!--if:([A-Za-z0-9-]+)-->\n(.*?)<!--/if:\1-->\n', re.S)
 
 
@@ -1151,6 +1152,9 @@ class Renderer:
         b = self.ctx['brand']
         slug, name, desc = topic['slug'], topic['title'], topic['description']
         site = json.loads(json.dumps(hub_site))
+        # Hub-only add-ons (loaded inside <!--if:hub--> in partials/scripts.html) never ship to topic rooms.
+        if site.get('shell', {}).get('keep'):
+            site['shell']['keep'] = [k for k in site['shell']['keep'] if k.get('file') not in HUB_ONLY_KEEP]
         site.update({'siteId': TOPIC_SITE_PREFIX + slug, 'name': name, 'tagline': desc,
                      'composePlaceholder': 'Post in %s' % name,
                      'emptyState': 'No posts in %s yet. Start the conversation.' % name,
