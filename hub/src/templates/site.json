@@ -9,7 +9,9 @@
   "minAge": 18,
   "dms": false,
   "imageUploads": false,
-  "stories": { "enabled": false },
+  "stories": {
+    "enabled": false
+  },
   "earlyWelcome": false,
   "composePlaceholder": "Posts live in the {{brand.roomNoun.many}}. Post in a {{brand.roomNoun.one}}.",
   "emptyState": "Posts live in the {{brand.roomNoun.many}}. Pick a {{brand.roomNoun.one}} to read or post.",
@@ -108,6 +110,12 @@
         "file": "theme.js",
         "sha256": "",
         "reason": "hub: optional Lights Out toggle, stored only in this browser",
+        "noShellOk": true
+      },
+      {
+        "file": "factory-brand-daily.js",
+        "sha256": "",
+        "reason": "hub: daily cat logo rotation add-on (inert CSS mask swap on home page only)",
         "noShellOk": true
       }
     ],
