@@ -9,7 +9,7 @@ Enforces:
    fail-closed sessionStorage guard.
 3. factory/factory.js (and shell/v1.2.12/factory.js) never invokes onGoogleClick
    inside an async withSignin('onGoogleClick') Promise tick, and supports static
-   per-site sameOriginAuth === true (left off on hub/site/site.json).
+   per-site sameOriginAuth === true (on for hub/site/site.json).
 4. Both hub/firebase.json (HTTP CSP) AND hub/site/index.html (<meta> CSP) include
    'self' in frame-src while preserving object-src 'none', base-uri 'none', and
    frame-ancestors 'none' (header).
@@ -68,8 +68,8 @@ for rel in ('factory/factory.js', 'shell/v1.2.12/factory.js'):
        '%s: must support opt-in static site.json sameOriginAuth === true' % rel)
 
 hub_site_json = json.loads(read('hub/site/site.json'))
-ok(hub_site_json.get('sameOriginAuth') is not True,
-   'hub/site/site.json: sameOriginAuth must stay off/omitted until GCP OAuth redirect URI is verified')
+ok(hub_site_json.get('sameOriginAuth') is True,
+   'hub/site/site.json: sameOriginAuth must be true so subx.it uses same-origin authDomain subx.it')
 
 # 4 & 5. hub/firebase.json HTTP CSP + COOP
 fb = json.loads(read('hub/firebase.json'))

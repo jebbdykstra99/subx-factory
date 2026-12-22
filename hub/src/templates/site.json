@@ -4,6 +4,7 @@
   "name": "{{brand.name}}",
   "tagline": "{{brand.tagline}}",
   "accountsOpen": true,
+  "sameOriginAuth": true,
   "pixel": false,
   "whoMark": true,
   "minAge": 18,

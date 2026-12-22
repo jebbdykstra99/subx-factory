@@ -4,6 +4,7 @@
   "name": "Startups",
   "tagline": "Building a company from zero: ideas, first customers, tools, and lessons learned.",
   "accountsOpen": true,
+  "sameOriginAuth": true,
   "pixel": false,
   "whoMark": true,
   "minAge": 18,
@@ -461,7 +462,7 @@
       "partners/dogacademy/articles/short-daily-lessons.html"
     ],
     "file": "shell/v1.2.10/factory.js",
-    "sha256": "83bfe50854813773fbd1e7aa7538a829ce6f45c91529ea2a3507b95b121c6e2c",
+    "sha256": "4119ca95c967d4562366b1f8500238a29eb387f762fc96179d526c7bf8213914",
     "reason": "Self-hosted hub fork of shell/v1.2.10/factory.js: header source line only, new SRI; static pages are self only, the shell page adds only the Firebase Auth origins",
     "exception": "E21"
   },

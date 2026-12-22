@@ -2,9 +2,9 @@
   "_doc": "tools/brand_render.py renders hub/src/templates (+ partials) to hub/site with brand/brand.json. hub/site is generated: edit here, then run python3 tools/brand_render.py.",
   "shell": {
     "repo": "jebbdykstra99/subx-factory",
-    "sha": "a03e1114be7680216c62f49c7e1122015ab1ec3a",
+    "sha": "c42784a904a99e1058531004886560659945e9c2",
     "base": "v1.2.10",
-    "integrity": "sha384-jfOLreMW0MqvIPq5yGZeDPkb4YY+WFwPUHo4KROOucg5SiZ+xqMMykvfVX9Dd3uA"
+    "integrity": "sha384-CVmsfULd8ktpCwlRLAzbeExENg66DhVoz9Jjg4EplKQkzSb83ygEnWDaOTGuVbLV"
   },
   "home": {
     "home_design": "hero-room",
