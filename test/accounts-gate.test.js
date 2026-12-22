@@ -96,10 +96,10 @@ assert.ok(src.includes('isLiveUser: isLiveUser') && src.includes('closeAuth: clo
 assert.ok(signinSrc.includes("fbAuth.signInWithPopup(provider)"), 'Google popup-first flow is unchanged');
 assert.ok(signinSrc.includes("fbAuth.signInWithRedirect(provider)"), 'blocked popup falls back to signInWithRedirect');
 assert.ok(signinSrc.includes('Google popup sign-in could not open. Trying another sign-in method.'), 'redirect fallback explains itself');
-assert.ok(signinSrc.includes("Your browser blocked the Google popup."), 'failed redirect still has the blocked message');
-assert.ok(signinSrc.includes("Try Google again") && signinSrc.includes("Use email instead"), 'failed redirect offers Try Google again and Use email instead');
+assert.ok(signinSrc.includes("Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below."), 'blocked popup has clear Safari allow-popups message');
+assert.ok(signinSrc.includes("Try Google again") && signinSrc.includes("Use email instead"), 'blocked sheet offers Try Google again and Use email instead');
 assert.ok(signinSrc.includes('setJoinActionsHidden') && signinSrc.includes('is-google-blocked'), 'blocked notice hides the normal button block');
-assert.ok(signinSrc.includes('auth/popup-closed-by-user') && signinSrc.includes('POPUP_BLOCK_MS'), 'detects a quick close and a silent blocked popup');
+assert.ok(!signinSrc.includes('POPUP_BLOCK_MS') && signinSrc.includes('canUseSameOriginRedirect'), 'no auto-redirect popup timer; same-origin redirect guard present');
 assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en dashes in factory-signin.js');
 
 // Runtime: email-already-in-use, forgot password, and error mapping (mocked Firebase, no network).
@@ -202,10 +202,18 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     let authOpen = 0;
     const origReady = host.setAuthOpenWhenReady;
     host.setAuthOpenWhenReady = function (v) { authOpen++; if (typeof origReady === 'function') origReady(v); };
+    const loc = { hostname: (hostExtras && hostExtras.hostname) || 'subx.it' };
+    if (hostExtras && typeof hostExtras.authDomain === 'string') {
+      fbAuth.app = { options: { authDomain: hostExtras.authDomain } };
+    } else if (!fbAuth.app) {
+      fbAuth.app = { options: { authDomain: 'subx-skins.firebaseapp.com' } };
+    }
+    const ss = (hostExtras && hostExtras.sessionStorage) || sessionStorage;
     const ctx = {
       window: windowObj,
+      location: loc,
       document,
-      sessionStorage,
+      sessionStorage: ss,
       localStorage,
       firebase: { auth: { GoogleAuthProvider: function () {} }, firestore: { FieldValue: { serverTimestamp() { return 'ts'; } } } },
       console, Promise, Error, Array, Set, Date, setTimeout, clearTimeout
@@ -368,7 +376,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     const box = els['cv-google-blocked'];
     const retry = els['cv-google-retry'];
     const useEmail = els['cv-google-use-email'];
-    assert.ok(loginErr.textContent === 'Your browser blocked the Google popup.' || (els['cv-login-err'] && els['cv-login-err'].textContent === 'Your browser blocked the Google popup.'), 'blocked message: ' + loginErr.textContent);
+    const wantBlocked = 'Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below.';
+    assert.ok(loginErr.textContent === wantBlocked || (els['cv-login-err'] && els['cv-login-err'].textContent === wantBlocked), 'blocked message: ' + loginErr.textContent);
     assert.ok(box && box.hidden === false, 'blocked sheet is visible');
     assert.ok(retry && retry.textContent === 'Try Google again', 'Try Google again button');
     assert.ok(useEmail && useEmail.textContent === 'Use email instead', 'Use email instead button');
@@ -394,7 +403,7 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     googleAge.checked = prev;
   }
 
-  // auth/popup-blocked falls back to signInWithRedirect and hides the normal buttons.
+  // Cross-origin authDomain (default): auth/popup-blocked shows the blocked sheet and NEVER calls signInWithRedirect.
   {
     loginErr.textContent = '';
     delete els['cv-google-blocked'];
@@ -402,6 +411,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     delete els['cv-google-use-email'];
     els['cv-google-login'].hidden = false;
     const { api, calls } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx-skins.firebaseapp.com',
       fbAuth: {
         signInWithPopup() { calls.popup++; return Promise.reject({ code: 'auth/popup-blocked' }); },
         signInWithRedirect() { calls.redirect++; return Promise.resolve(); }
@@ -411,11 +422,59 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     await new Promise((r) => setTimeout(r, 0));
     await new Promise((r) => setTimeout(r, 0));
     assert.strictEqual(calls.popup, 1, 'popup is tried first');
-    assert.strictEqual(calls.redirect, 1, 'blocked popup falls back to redirect');
+    assert.strictEqual(calls.redirect, 0, 'cross-origin blocked popup NEVER calls signInWithRedirect');
+    blockedUi();
+  }
+
+  // Same-origin authDomain (opt-in): auth/popup-blocked falls back to signInWithRedirect once with sessionStorage guard.
+  {
+    loginErr.textContent = '';
+    delete els['cv-google-blocked'];
+    delete els['cv-google-retry'];
+    delete els['cv-google-use-email'];
+    els['cv-google-login'].hidden = false;
+    const { api, calls, sessionStorage } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx.it',
+      fbAuth: {
+        signInWithPopup() { calls.popup++; return Promise.reject({ code: 'auth/popup-blocked' }); },
+        signInWithRedirect() { calls.redirect++; return Promise.resolve(); }
+      }
+    });
+    api.onGoogleClick();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    assert.strictEqual(calls.popup, 1, 'popup is tried first (same-origin)');
+    assert.strictEqual(calls.redirect, 1, 'same-origin blocked popup falls back to redirect once');
+    assert.strictEqual(sessionStorage.getItem('subx.googleRedirect'), '1', 'sets single-attempt sessionStorage flag');
     redirectingUi();
   }
 
-  // A popup that never resolves and has no focus loss falls back to redirect after the timeout (iOS Chrome).
+  // Fail-closed: if sessionStorage throws on same-origin redirect, show blocked sheet and do not redirect.
+  {
+    loginErr.textContent = '';
+    delete els['cv-google-blocked'];
+    delete els['cv-google-retry'];
+    delete els['cv-google-use-email'];
+    els['cv-google-login'].hidden = false;
+    const brokenStorage = { setItem() { throw new Error('denied'); }, getItem() { throw new Error('denied'); }, removeItem() {} };
+    const { api, calls } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx.it',
+      sessionStorage: brokenStorage,
+      fbAuth: {
+        signInWithPopup() { calls.popup++; return Promise.reject({ code: 'auth/popup-blocked' }); },
+        signInWithRedirect() { calls.redirect++; return Promise.resolve(); }
+      }
+    });
+    api.onGoogleClick();
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    assert.strictEqual(calls.redirect, 0, 'broken sessionStorage fails closed (no redirect)');
+    blockedUi();
+  }
+
+  // A pending popup NEVER auto-redirects on a timer (gives iOS Safari users time to tap Allow).
   {
     loginErr.textContent = '';
     delete els['cv-google-blocked'];
@@ -423,6 +482,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     delete els['cv-google-use-email'];
     els['cv-google-login'].hidden = false;
     const { api, calls } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx.it',
       fbAuth: {
         signInWithPopup() { calls.popup++; return new Promise(function () {}); },
         signInWithRedirect() { calls.redirect++; return Promise.resolve(); },
@@ -430,16 +491,12 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
       }
     });
     api.onGoogleClick();
-    assert.strictEqual(calls.popup, 1, 'never-resolving popup is opened once');
-    assert.strictEqual(calls.redirect, 0, 'does not redirect while waiting');
-    await new Promise((r) => setTimeout(r, 500));
-    assert.strictEqual(calls.redirect, 0, 'does not treat a 0.5s wait as blocked');
-    await new Promise((r) => setTimeout(r, 1700));
-    assert.strictEqual(calls.redirect, 1, 'silent blocked popup falls back to redirect after the timeout');
-    redirectingUi();
+    assert.strictEqual(calls.popup, 1, 'popup is opened once');
+    await new Promise((r) => setTimeout(r, 200));
+    assert.strictEqual(calls.redirect, 0, 'no timer auto-redirects while user responds to Safari Allow prompt');
   }
 
-  // popup-closed-by-user arriving quickly is treated as blocked and redirects, not as a cancel.
+  // popup-closed-by-user shows cancelled message and never redirects.
   {
     loginErr.textContent = '';
     delete els['cv-google-blocked'];
@@ -447,6 +504,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     delete els['cv-google-use-email'];
     els['cv-google-login'].hidden = false;
     const { api, calls } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx-skins.firebaseapp.com',
       fbAuth: {
         signInWithPopup() { calls.popup++; return Promise.reject({ code: 'auth/popup-closed-by-user' }); },
         signInWithRedirect() { calls.redirect++; return Promise.resolve(); }
@@ -455,9 +514,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     api.onGoogleClick();
     await new Promise((r) => setTimeout(r, 0));
     await new Promise((r) => setTimeout(r, 0));
-    assert.strictEqual(calls.redirect, 1, 'quick close falls back to redirect');
-    assert.ok(loginErr.textContent !== 'Google sign-in cancelled.', 'quick close is not a cancel message');
-    redirectingUi();
+    assert.strictEqual(calls.redirect, 0, 'popup-closed-by-user never redirects');
+    assert.strictEqual(loginErr.textContent, 'Google sign-in cancelled.', 'popup-closed-by-user shows cancel message');
   }
 
   // An empty redirect result where a redirect was pending shows the blocked sheet (replacing the buttons) and settles. It does not redirect again.
@@ -522,7 +580,7 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     assert.strictEqual(sessionStorage.getItem('subx.googleRedirect'), null, 'pending redirect flag is cleared');
   }
 
-  // When redirect itself fails, the blocked sheet replaces the normal buttons. "Try Google again" calls signInWithPopup synchronously, then falls back to redirect.
+  // Same-origin: when redirect fails, the blocked sheet replaces the normal buttons. "Try Google again" calls signInWithPopup synchronously, then falls back to redirect.
   {
     loginErr.textContent = '';
     delete els['cv-google-blocked'];
@@ -532,6 +590,8 @@ assert.ok(!signinSrc.includes('—') && !signinSrc.includes('–'), 'no em or en
     let syncPopup = false;
     let syncRedirect = false;
     const { api, calls } = runWith({
+      hostname: 'subx.it',
+      authDomain: 'subx.it',
       fbAuth: {
         signInWithPopup() {
           calls.popup++;

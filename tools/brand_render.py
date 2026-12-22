@@ -207,7 +207,7 @@ CSP_AUTH_SCRIPT = ["'self'", 'https://www.gstatic.com/firebasejs/%s/' % FIREBASE
 CSP_AUTH_CONNECT = ["'self'", 'https://subx-skins.web.app', 'https://identitytoolkit.googleapis.com',
                     'https://securetoken.googleapis.com', 'https://firestore.googleapis.com',
                     'https://content-firebaseappcheck.googleapis.com', 'https://www.google.com/recaptcha/']
-CSP_AUTH_FRAME = ['https://subx-skins.firebaseapp.com', 'https://www.google.com/recaptcha/']
+CSP_AUTH_FRAME = ["'self'", 'https://subx-skins.firebaseapp.com', 'https://www.google.com/recaptcha/']
 CSP_AUTH = '; '.join(['script-src ' + ' '.join(CSP_AUTH_SCRIPT), 'connect-src ' + ' '.join(CSP_AUTH_CONNECT),
                       'frame-src ' + ' '.join(CSP_AUTH_FRAME), "object-src 'none'", "base-uri 'none'", "font-src 'self'"])
 
