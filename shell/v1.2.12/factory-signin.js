@@ -227,6 +227,42 @@
     }
   }
 
+  // iPhone Safari (Block Pop-ups ON) only allows window.open() while the tap's
+  // call stack is still running. Firebase compat 10.12.2 opens its Google popup
+  // later: PopupOperation.execute() awaits resolver._initialize(), the resolver
+  // awaits selectUnderlyingResolver(), and browser _openPopup() awaits
+  // _getAppCheckToken() (App Check is active on subx.it) before window.open().
+  // So open a blank popup NOW, inside the tap, and hand it to Firebase when the
+  // SDK calls window.open() a few ticks later. If the blank popup itself is
+  // blocked, change nothing and let Firebase report auth/popup-blocked.
+  function reserveGooglePopupForTap() {
+    var w = (typeof window !== 'undefined') ? window : null;
+    if (!w || typeof w.open !== 'function') return function () {};
+    var reserved = null;
+    try { reserved = w.open('', 'subx-google-signin'); } catch (e) { reserved = null; }
+    if (!reserved) return function () {};
+    var origOpen = w.open;
+    var handedOff = false;
+    function shim(url, name, features) {
+      if (!handedOff && reserved && !reserved.closed) {
+        handedOff = true;
+        if (w.open === shim) w.open = origOpen;
+        try {
+          if (url && String(url) !== 'about:blank') reserved.location.href = url;
+        } catch (e2) {}
+        try { reserved.focus(); } catch (e3) {}
+        return reserved;
+      }
+      return origOpen.call(w, url, name, features);
+    }
+    w.open = shim;
+    return function releaseReservedPopup() {
+      if (handedOff) return;
+      if (w.open === shim) w.open = origOpen;
+      try { if (reserved && !reserved.closed) reserved.close(); } catch (e4) {}
+    };
+  }
+
   function onGoogleClick() {
     var fbAuth = host.fbAuth;
     var err = document.getElementById('cv-login-err');
@@ -311,11 +347,24 @@
       }
       failGoogle(e);
     }
-    // Call signInWithPopup synchronously inside this tap gesture. Never run
-    // an auto-redirect timer so Safari users have time to tap Allow.
-    fbAuth.signInWithPopup(provider).then(function (cred) {
+    // Reserve the popup window synchronously inside this tap gesture (see
+    // reserveGooglePopupForTap). Never run an auto-redirect timer so Safari
+    // users have time to tap Allow.
+    var releaseReservedPopup = reserveGooglePopupForTap();
+    var popupPromise;
+    try {
+      popupPromise = fbAuth.signInWithPopup(provider);
+    } catch (syncErr) {
+      releaseReservedPopup();
+      throw syncErr;
+    }
+    Promise.resolve(popupPromise).then(function (cred) {
+      releaseReservedPopup();
       return finishGoogle(cred);
-    }).catch(onPopupError);
+    }).catch(function (e) {
+      releaseReservedPopup();
+      return onPopupError(e);
+    });
   }
 
   function handleRedirectResult() {
