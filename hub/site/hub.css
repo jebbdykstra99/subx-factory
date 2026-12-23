@@ -1387,6 +1387,11 @@ html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-vis
   body.hub-home:not(.topic-room) .arn-hub-pill { font-size: 13px; padding: 0 6px 0 4px; gap: 4px; }
   body.hub-home:not(.topic-room) .arn-hub-pill .arn-owl { width: 20px; height: 20px; border-radius: 5px; }
   body.hub-home:not(.topic-room) .arn-hub-pill .arn-dot { display: none; }
+  html body.hub-home .hub-brand-bar { gap: 6px; padding-left: 3.4rem; padding-right: 10px; }
+  html body.hub-home .hub-brand { gap: 6px; }
+  body.hub-home .hub-wordmark { font-size: 18px; }
+  body.hub-home .hub-account-pill { width: 44px; min-width: 44px; max-width: 44px; padding: 0; justify-content: center; }
+  body.hub-home .hub-account-handle { display: none; }
   /* spotlight: every child may shrink below its content width and stays inside the card */
   body.hub-home:not(.topic-room) .arn-spot,
   body.hub-home:not(.topic-room) .arn-spot * { box-sizing: border-box; max-width: 100%; }
@@ -1407,3 +1412,53 @@ html[data-hub-theme="dark"] body.hub-home:not(.topic-room) .arn-spot a:focus-vis
   body.hub-home:not(.topic-room) .arn-spot .arn-cipher .arn-gap { flex: 0 1 4px; max-width: 4px; }
 }
 
+/* Signed-in header account pill + pending redirect state (WCAG 2.2 AA Light & Deep Navy Dark) */
+body.hub-home .hub-signin-link { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+body.hub-home .hub-signin-link.is-pending { cursor: progress; color: var(--text-muted); }
+body.hub-home .hub-account-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 44px; min-height: 44px; max-width: 180px;
+  padding: 0 12px 0 7px; border-radius: 999px;
+  border: 1px solid #D5DDE7; background: #FFFFFF; color: #0F1419;
+  font: 700 14px/1 var(--ui, system-ui, -apple-system, sans-serif);
+  cursor: pointer; white-space: nowrap; flex: none;
+  box-shadow: 0 1px 2px rgba(15, 20, 25, 0.04);
+}
+body.hub-home .hub-account-pill[hidden] { display: none !important; }
+body.hub-home .hub-account-pill:hover { background: #F7F8FA; }
+body.hub-home .hub-account-pill:focus-visible { outline: 2px solid #0B57D0; outline-offset: 2px; }
+body.hub-home .hub-account-avatar {
+  width: 28px; height: 28px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #1B3B6F; color: #FFFFFF;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.01em;
+}
+body.hub-home .hub-account-handle {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; max-width: 124px;
+}
+html[data-theme="dark"] body.hub-home .hub-account-pill,
+html[data-hub-theme="dark"] body.hub-home .hub-account-pill {
+  background: #13264A; border-color: #2C3E63; color: #EDF2F7;
+}
+html[data-theme="dark"] body.hub-home .hub-account-pill:hover,
+html[data-hub-theme="dark"] body.hub-home .hub-account-pill:hover {
+  background: #1A3058;
+}
+html[data-theme="dark"] body.hub-home .hub-account-pill:focus-visible,
+html[data-hub-theme="dark"] body.hub-home .hub-account-pill:focus-visible {
+  outline-color: #7EB3FF;
+}
+html[data-theme="dark"] body.hub-home .hub-account-avatar,
+html[data-hub-theme="dark"] body.hub-home .hub-account-avatar {
+  background: #2A4D8F; color: #FFFFFF;
+}
+@media (max-width: 600px) {
+  html body.hub-home .hub-brand-bar { gap: 8px; padding-right: 12px; }
+  html body.hub-home .hub-brand-actions { gap: 6px; min-width: 0; }
+  body.hub-home .hub-account-pill {
+    padding: 0 9px 0 6px; gap: 5px; max-width: 112px; font-size: 13px;
+  }
+  body.hub-home .hub-account-avatar { width: 26px; height: 26px; font-size: 11px; }
+  body.hub-home .hub-account-handle { max-width: 64px; }
+}

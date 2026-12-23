@@ -173,6 +173,8 @@ for (const rel of SIGNIN_FILES) {
     assert.strictEqual(t.calls.popup, 0, rel + ' ' + name + ': signInWithPopup must not be called on mobile with same-origin auth');
     assert.strictEqual(t.browser.openCalls, 0, rel + ' ' + name + ': no window.open (no reserved popup) on mobile with same-origin auth');
     assert.strictEqual(t.sessionStorage.getItem('subx.googleRedirect'), '1', rel + ' ' + name + ': pending redirect marker stored before redirect');
+    assert.strictEqual(t.loginErr.textContent, 'Continuing with Google\u2026', rel + ' ' + name + ': direct mobile redirect shows clean status copy, never popup-blocked copy');
+    assert.ok(!/popup/i.test(t.loginErr.textContent), rel + ' ' + name + ': direct mobile redirect status must not mention popups');
   }
 
   // (b2) 18+ gate still runs before the mobile redirect.
@@ -210,6 +212,8 @@ for (const rel of SIGNIN_FILES) {
     await settle();
     assert.strictEqual(t.calls.redirect, 0, rel + ': blocked sessionStorage must not start a redirect');
     assert.ok(t.els['cv-google-blocked'] && !t.els['cv-google-blocked'].hidden, rel + ': blocked sessionStorage shows the recovery sheet');
+    assert.strictEqual(t.loginErr.textContent, 'Google sign-in did not finish. Tap Try Google again, or sign in with email below.', rel + ': mobile redirect recovery copy does not mention pop-ups');
+    assert.ok(!/pop-?ups?/i.test(t.loginErr.textContent), rel + ': mobile redirect recovery copy must not tell user to allow pop-ups');
   }
 
   // (c) Returning from redirect with null result and pending marker: stop, clear, show fallback, no loop.
@@ -225,6 +229,8 @@ for (const rel of SIGNIN_FILES) {
     assert.strictEqual(t.sessionStorage.getItem('subx.googleRedirect'), null, rel + ': pending redirect marker cleared');
     const sheet = t.els['cv-google-blocked'];
     assert.ok(sheet && !sheet.hidden, rel + ': recovery sheet shown after empty redirect return');
+    assert.strictEqual(t.loginErr.textContent, 'Google sign-in did not finish. Tap Try Google again, or sign in with email below.', rel + ': mobile empty-return recovery copy is redirect-appropriate');
+    assert.ok(!/pop-?ups?/i.test(t.loginErr.textContent), rel + ': mobile empty-return recovery copy must not tell user to allow pop-ups');
     assert.ok(t.els['cv-google-use-email'], rel + ': email fallback offered');
     assert.strictEqual(t.calls.authOpen, 1, rel + ': sign-in sheet reopened so the user sees the error');
     // Reload again: marker is gone, so nothing happens and nothing loops.
@@ -255,7 +261,7 @@ for (const rel of SIGNIN_FILES) {
     for (const r of rules) if (r.source === src) for (const h of r.headers) if (h.key.toLowerCase() === 'cache-control') vals.push(h.value);
     return vals;
   };
-  for (const src of ['/', '/index.html', '/site.json']) {
+  for (const src of ['/', '/index.html', '/site.json', '**/index.html', '/t/**', '**/site.json']) {
     assert.deepStrictEqual(cc(src), ['no-cache'], 'hub/firebase.json: ' + src + ' must send Cache-Control: no-cache');
   }
   const star = rules.find((r) => r.source === '**');
@@ -283,6 +289,22 @@ for (const rel of SIGNIN_FILES) {
   // factory.js forwards its own query string to factory-signin.js, so one ?v= busts both.
   assert.ok(hubFactory.toString('utf8').includes("FACTORY_SRC.replace(/factory\\.js(\\?[^#]*)?(#.*)?$/i, 'factory-signin.js$1$2')"),
     'hub factory.js forwards its ?v= query to factory-signin.js');
-  console.log('ok   (d) no-cache on /, /index.html, /site.json; ?v=' + want + ' + SRI on ' + checked + ' hub shell pages');
+  console.log('ok   (d) no-cache on /, /index.html, /site.json, **/index.html, /t/**, **/site.json; ?v=' + want + ' + SRI on ' + checked + ' hub shell pages');
+}
+
+// (e) Hub header pending 'Signing in...' state + signed-in account pill + mobile 390px/320px layout guard.
+{
+  const hubHtml = read('hub/site/index.html').toString('utf8');
+  const hubJs = read('hub/site/hub.js').toString('utf8');
+  const hubCss = read('hub/site/hub.css').toString('utf8');
+  assert.ok(hubHtml.includes('id="hub-account-btn"') && hubHtml.includes('hub-account-avatar') && hubHtml.includes('hub-account-handle'),
+    'hub/site/index.html: contains #hub-account-btn pill markup');
+  assert.ok(hubJs.includes("data-auth-pending") && hubJs.includes('Signing in\\u2026') && hubJs.includes('hub-account-btn'),
+    'hub/site/hub.js: wires pending Signing in... state (via data-auth-pending) and #hub-account-btn pill');
+  assert.ok(read('factory/factory-signin.js').toString('utf8').includes('data-auth-pending'),
+    'factory-signin.js: sets/clears data-auth-pending from subx.googleRedirect');
+  assert.ok(hubCss.includes('.hub-account-pill') && !/\.hub-account-[\s\S]*?#000000/i.test(hubCss),
+    'hub/site/hub.css: styles .hub-account-pill without pure #000000');
+  console.log('ok   (e) hub header pending state + signed-in pill static checks');
 }
 console.log('same_origin_mobile_redirect: ok');
