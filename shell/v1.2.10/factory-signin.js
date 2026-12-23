@@ -17,10 +17,20 @@
   function storageDel(store, key) {
     try { store.removeItem(key); } catch (e) {}
   }
+  function setAuthPendingAttr(on) {
+    try {
+      var root = typeof document !== 'undefined' && document && document.documentElement;
+      if (!root || typeof root.setAttribute !== 'function') return;
+      if (on) root.setAttribute('data-auth-pending', '1');
+      else root.removeAttribute('data-auth-pending');
+    } catch (e) {}
+  }
   function rememberGoogleRedirect() {
     try {
       sessionStorage.setItem(GOOGLE_REDIRECT_KEY, '1');
-      return sessionStorage.getItem(GOOGLE_REDIRECT_KEY) === '1';
+      var ok = sessionStorage.getItem(GOOGLE_REDIRECT_KEY) === '1';
+      if (ok) setAuthPendingAttr(true);
+      return ok;
     } catch (e) {
       return false;
     }
@@ -31,7 +41,9 @@
   function clearGoogleRedirect() {
     storageDel(sessionStorage, GOOGLE_REDIRECT_KEY);
     storageDel(localStorage, GOOGLE_REDIRECT_KEY);
+    setAuthPendingAttr(false);
   }
+  if (peekGoogleRedirect()) setAuthPendingAttr(true);
   function currentAuthDomain() {
     var fbAuth = host.fbAuth;
     if (fbAuth && fbAuth.app && fbAuth.app.options && typeof fbAuth.app.options.authDomain === 'string') {
@@ -57,6 +69,7 @@
     return false;
   }
   var GOOGLE_BLOCKED_MSG = 'Allow pop-ups for this site in Safari and tap Try Google again, or sign in with email below.';
+  var GOOGLE_REDIRECT_RECOVERY_MSG = 'Google sign-in did not finish. Tap Try Google again, or sign in with email below.';
 
   function isPopupBlockedCode(code) {
     return code === 'auth/popup-blocked'
@@ -102,10 +115,10 @@
     if (box) box.hidden = true;
     setJoinActionsHidden(false);
   }
-  function showGoogleBlockedSheet() {
+  function showGoogleBlockedSheet(msg) {
     var err = document.getElementById('cv-login-err');
     if (err) {
-      err.textContent = GOOGLE_BLOCKED_MSG;
+      err.textContent = msg || GOOGLE_BLOCKED_MSG;
       err.classList.add('show');
     }
     setJoinActionsHidden(true);
@@ -400,30 +413,34 @@
       err.classList.add('show');
     }
     function redirectGoogle() {
+      var directMobile = !!(arguments.length && arguments[0]);
+      var recoveryMsg = directMobile ? GOOGLE_REDIRECT_RECOVERY_MSG : GOOGLE_BLOCKED_MSG;
       // Never redirect cross-origin: iOS Safari ITP partitions third-party
       // firebaseapp.com storage and causes an infinite sign-in loop.
       if (!canUseSameOriginRedirect()) {
         clearGoogleRedirect();
-        showGoogleBlockedSheet();
+        showGoogleBlockedSheet(recoveryMsg);
         return Promise.resolve();
       }
       // Fail-closed single-attempt sessionStorage guard: if storage is
       // unavailable or a redirect is already pending, show the blocked sheet.
       if (peekGoogleRedirect() || !rememberGoogleRedirect()) {
         clearGoogleRedirect();
-        showGoogleBlockedSheet();
+        showGoogleBlockedSheet(recoveryMsg);
         return Promise.resolve();
       }
       var box = document.getElementById('cv-google-blocked');
       if (box) box.hidden = true;
       setJoinActionsHidden(true);
       if (err) {
-        err.textContent = 'Google popup sign-in could not open. Trying another sign-in method.';
+        err.textContent = directMobile
+          ? 'Continuing with Google\u2026'
+          : 'Google popup sign-in could not open. Trying another sign-in method.';
         err.classList.add('show');
       }
       return fbAuth.signInWithRedirect(provider).catch(function () {
         clearGoogleRedirect();
-        showGoogleBlockedSheet();
+        showGoogleBlockedSheet(recoveryMsg);
       });
     }
     function onPopupError(e) {
@@ -443,7 +460,7 @@
     // signInWithPopup is never called. redirectGoogle() keeps the same-origin
     // guard and the fail-closed single-attempt sessionStorage guard.
     if (canUseSameOriginRedirect() && isMobileSignInBrowser()) {
-      redirectGoogle();
+      redirectGoogle(true);
       return;
     }
     // Reserve the popup window synchronously inside this tap gesture (see
@@ -476,6 +493,7 @@
   function handleRedirectResult() {
     var fbAuth = host.fbAuth;
     if (!fbAuth) return Promise.resolve();
+    if (peekGoogleRedirect()) setAuthPendingAttr(true);
     return fbAuth.getRedirectResult().then(function (cred) {
       var u = cred && cred.user;
       if (u) {
@@ -493,7 +511,11 @@
       // Empty result after a pending redirect: do not retry or redirect again.
       if (peekGoogleRedirect() && !(fbAuth && fbAuth.currentUser)) {
         clearGoogleRedirect();
-        showGoogleBlockedSheet();
+        showGoogleBlockedSheet(
+          (canUseSameOriginRedirect() && isMobileSignInBrowser())
+            ? GOOGLE_REDIRECT_RECOVERY_MSG
+            : GOOGLE_BLOCKED_MSG
+        );
         host.setAuthOpenWhenReady(true);
       }
     }).catch(function (e) {

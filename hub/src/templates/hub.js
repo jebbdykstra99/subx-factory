@@ -853,19 +853,78 @@ function filterSuggestedRail(hideRooms) {
       .observe(newsPage, { attributes: true, attributeFilter: ['class'] });
   }
   // HUB SIGN-IN: the header Sign in / Join button opens the shell's own sign-in (its #auth-signin in #sidebar-auth),
-  // so the hub keeps one auth flow. The drawer copy of that button is hidden. The header pill hides once signed in.
-  var join = document.getElementById('hub-join-btn'), sideAuth = document.getElementById('sidebar-auth');
-  if (join) {
+  // so the hub keeps one auth flow. The drawer copy of that button is hidden.
+  // While the shell marks a pending redirect (data-auth-pending="1" on <html>), show "Signing in..." instead of
+  // flashing "Sign in". Once signed in, swap to the compact #hub-account-btn pill so the signed-in state is obvious.
+  var join = document.getElementById('hub-join-btn'),
+      acctBtn = document.getElementById('hub-account-btn'),
+      sideAuth = document.getElementById('sidebar-auth');
+  if (join || acctBtn) {
+    var isRedirectPending = function () {
+      return document.documentElement.getAttribute('data-auth-pending') === '1';
+    };
     var syncJoin = function () {
       var sideBtn = document.getElementById('auth-signin');
       if (sideBtn) sideBtn.hidden = true;
-      join.hidden = !!(sideAuth && sideAuth.childNodes.length && !sideBtn);
+      var signedIn = !!(sideAuth && sideAuth.childNodes.length && !sideBtn);
+      var pending = !signedIn && isRedirectPending();
+      if (join) {
+        join.hidden = signedIn;
+        if (pending) {
+          join.textContent = 'Signing in\u2026';
+          join.disabled = true;
+          join.setAttribute('aria-busy', 'true');
+          join.classList.add('is-pending');
+        } else {
+          join.textContent = 'Sign in';
+          join.disabled = false;
+          join.removeAttribute('aria-busy');
+          join.classList.remove('is-pending');
+        }
+      }
+      if (acctBtn) {
+        if (signedIn) {
+          var avSrc = sideAuth.querySelector('.sidebar-auth-avatar');
+          var nmSrc = sideAuth.querySelector('.sidebar-auth-name');
+          var handle = nmSrc ? String(nmSrc.textContent || '').trim() : '';
+          var init = avSrc ? String(avSrc.textContent || '').trim() : '';
+          if (!init && handle) init = handle.replace(/^@/, '').slice(0, 2).toUpperCase();
+          var avEl = acctBtn.querySelector('.hub-account-avatar');
+          var nmEl = acctBtn.querySelector('.hub-account-handle');
+          if (avEl) avEl.textContent = init || '@';
+          if (nmEl) nmEl.textContent = handle;
+          acctBtn.setAttribute('aria-label', handle ? ('Signed in as ' + handle + '. Open account menu') : 'Account menu');
+          if (handle) acctBtn.setAttribute('title', handle);
+          else acctBtn.removeAttribute('title');
+          acctBtn.hidden = false;
+        } else {
+          acctBtn.hidden = true;
+        }
+      }
     };
-    join.addEventListener('click', function () {
-      var b = document.getElementById('auth-signin');
-      if (b) b.click();
-    });
-    if (sideAuth && window.MutationObserver) new MutationObserver(syncJoin).observe(sideAuth, { childList: true, subtree: true });
+    if (join) {
+      join.addEventListener('click', function () {
+        if (join.disabled) return;
+        var b = document.getElementById('auth-signin');
+        if (b) b.click();
+      });
+    }
+    if (acctBtn) {
+      acctBtn.addEventListener('click', function () {
+        var ham = document.getElementById('hamburger');
+        var hamVisible = ham && window.getComputedStyle && window.getComputedStyle(ham).display !== 'none';
+        if (hamVisible) { ham.click(); return; }
+        var prof = document.getElementById('nav-profile');
+        if (prof) { prof.click(); return; }
+        var so = document.getElementById('auth-signout');
+        if (so) so.focus();
+      });
+    }
+    if (window.MutationObserver) {
+      if (sideAuth) new MutationObserver(syncJoin).observe(sideAuth, { childList: true, subtree: true });
+      new MutationObserver(syncJoin).observe(document.documentElement, { attributes: true, attributeFilter: ['data-auth-pending'] });
+    }
+    window.addEventListener('pageshow', syncJoin);
     syncJoin();
   }
 
