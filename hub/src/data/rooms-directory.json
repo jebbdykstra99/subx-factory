@@ -14,7 +14,6 @@
     {"id": "buffettchat", "name": "buffettchat", "domain": "buffettchat.com", "tagline": "The Oracle still talks.", "topics": ["investing", "finance", "business"], "featured": false},
     {"id": "recruitchat", "name": "recruitchat", "domain": "recruitchat.com", "tagline": "The room, not the funnel.", "topics": ["jobs", "careers", "work"], "featured": false},
     {"id": "311chat", "name": "311chat", "domain": "311chat.com", "tagline": "Non-emergency city help. Find your 311.", "topics": ["city-services", "civic", "local"], "featured": false},
-    {"id": "boyfriendchat", "name": "boyfriendchat", "domain": "boyfriendchat.com", "tagline": "His stories. Your table.", "topics": ["relationships", "dating", "lifestyle"], "featured": false},
     {"id": "buffetchat", "name": "buffetchat", "domain": "buffetchat.com", "tagline": "The plate never ends.", "topics": ["food", "travel", "las-vegas"], "featured": false},
     {"id": "ciachat", "name": "ciachat", "domain": "ciachat.com", "tagline": "FOIA, not fanfic.", "topics": ["government", "intelligence", "history"], "featured": false},
     {"id": "cobrachat", "name": "cobrachat", "domain": "cobrachat.com", "tagline": "Hoods up.", "topics": ["animals", "reptiles", "nature"], "featured": false}
