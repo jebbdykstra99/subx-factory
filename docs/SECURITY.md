@@ -1,13 +1,13 @@
 # Security rules
 
-Threat model and decision rules for agents working in `subx-factory`. Prefer these rules over guessing, and over refusing routine work.
+Threat model and decision rules for agents working in `subx-factory`. Prefer these rules over guessing.
 
 ## Assets and trust boundaries
 
 | Asset | Where it lives | Rule |
 |---|---|---|
 | Firebase project | `subx-skins` | One project for hub + rooms. Hosted web config: `https://subx-skins.web.app/firebase-web-config.json` (`FB_WEB_CONFIG_URL` in `factory/factory.js`). |
-| Hub Hosting | site `subx-hub`, target `hub` | `hub/.firebaserc` maps `hub` → `subx-hub`. Never deploy the hub onto the `subx-skins` Hosting site (Master console). |
+| Hub Hosting | site `subx-hub`, target `hub` | `hub/.firebaserc` maps `hub` to `subx-hub`. Never deploy the hub onto the `subx-skins` Hosting site. |
 | Master console / hosted config | `subx-skins.web.app` | A Hosting deploy that drops `firebase-web-config.json` breaks room sign-in. |
 | Room identity | `siteId` in room `site.json` / `rooms.json` | Writes are scoped by `siteId`. Proposed rules fail closed on Firestore `config/allowedSites` (`rules/ALLOWED_SITES.md`). Hub id `subx` is never on that allowlist. |
 | Live Firestore / Storage rules | Firebase console | `rules/` holds proposed files and emulator tests. This repo never publishes rules. Diff the console copy before any publish. |
@@ -19,60 +19,86 @@ Attackers of interest: cross-site auth loops, XSS via post Markdown or rail HTML
 
 Read `factory/factory.js` (`initFirebaseFromHostedConfig`) and `factory/factory-signin.js` before changing sign-in.
 
-**Same-origin `authDomain`**
-
 - When room or hub `site.json` has `"sameOriginAuth": true`, `factory/factory.js` sets `authDomain` to `location.hostname`. Hub and hub topic rooms set this (`hub/site/site.json`, `hub/site/t/jokes/site.json`).
 - `canUseSameOriginRedirect()` is true only when `authDomain === location.hostname`.
-- On mobile (iOS Safari, iOS Chrome, iOS Firefox, iPadOS desktop-mode Safari, Android) with same-origin auth, Google uses same-tab `signInWithRedirect`. Popup is not used.
-- Desktop keeps popup-first. Cross-origin `authDomain` on mobile keeps popup-first and never redirects.
-- Redirect is fail-closed: one attempt, then the recovery sheet and email fallback. No auto-redirect timer.
-- Same-origin redirect also needs the Auth handler on that host (`https://<host>/__/auth/handler`) and the host on Firebase authorized domains. Do not turn on `sameOriginAuth` for a host that cannot serve `/__/auth/*`.
-- Hub CSP must keep Google / Firebase Auth sources and `frame-src` `'self'` (`hub/firebase.json`, `hub/site/index.html`). `Cross-Origin-Opener-Policy` is `same-origin-allow-popups`. Guards: `python3 test/ios_google_signin.test.py`, `node test/same_origin_mobile_redirect.test.js`, `node test/ios_google_popup_gesture.test.js`.
+- On mobile with same-origin auth, Google uses same-tab `signInWithRedirect`. Desktop keeps popup-first. Cross-origin `authDomain` on mobile keeps popup-first.
+- Redirect is fail-closed: one attempt, then the recovery sheet and email fallback.
+- Same-origin redirect also needs the Auth handler on that host and the host on Firebase authorized domains. Do not turn on `sameOriginAuth` for a host that cannot serve `/__/auth/*`.
+- Hub CSP must keep Google / Firebase Auth sources and `frame-src` `'self'` (`hub/firebase.json`, `hub/site/index.html`). `Cross-Origin-Opener-Policy` is `same-origin-allow-popups`. App Check reCAPTCHA is active on `subx.it`. Guards: `python3 test/ios_google_signin.test.py`, `node test/same_origin_mobile_redirect.test.js`, `node test/ios_google_popup_gesture.test.js`.
 
-**Never clear an auth change on mocked tests alone**
+**Standing verification rule:** No auth or sign-in PR clears on mocked unit tests alone. It requires a real, unmocked live browser trace.
 
 Unit tests that stub Firebase, abort Identity Toolkit, or run `vm` fakes (`test/accounts-gate.test.js`, `test/accounts-gate.headless.mjs`, most of `npm run check`) do not prove live sign-in. `tools/smoke.mjs` is read-only and blocks writes.
 
-An auth or sign-in change is done only after an **unmocked live trace** on the real origin (production or a Hosting preview channel): open the join sheet, complete Google or email sign-in in a real browser, confirm the session survives reload, and record the URL, browser, viewport, and result. Cover iOS Safari and Chrome at a mobile viewport, plus desktop. See `.cursor/skills/verify/SKILL.md`.
+An auth or sign-in change is done only after an unmocked live trace on the real origin: reproduce the failure on the live deployed origin before the fix when this is a bugfix, then verify the same flow on that origin after. Complete real Google or email sign-in (no stubbed `firebase.auth()`), confirm the session survives reload, and record URL, browser, viewport, and result. See `.cursor/skills/verify/SKILL.md`.
 
-Do not add auth bypasses, `"test:"` sessions, or a second sign-in path that skips Firebase.
+Do not add auth bypasses, test sessions on production, or a second sign-in path that skips Firebase.
 
-## Secrets and PII
+## Secrets and env names (names only)
 
-- Never commit secrets: service-account JSON, `ROOMS_TOKEN`, Admin SDK keys, private keys, `.env` with credentials, or a raw `AIza` web key in `factory/factory.js` (CI fails the `AIza` grep). Rooms load the hosted config instead.
-- Never publish personal phone numbers, personal emails, or private / home addresses. `tools/room_static_check.py` hashes known private contacts and flags Denver address patterns.
-- The only public contact phone is `+1-650-539-5005` (`brand/brand.json` `contactPhone`). Takedown email is `takedown@subx.it`.
-- The Santa Monica mailing line already printed from `brand/brand.json` is the public SubX, LLC contact. Do not add other street addresses.
-- Do not log tokens, cookies, or full Auth payloads into PRs, issues, or docs.
-- Public copy checker also bans en/em dashes and the word `Grok` in room public files (`tools/room_static_check.py`).
+Never commit values. Names that appear in this repo:
 
-## Routine vs high-stakes
+| Name | Where |
+|---|---|
+| `ROOMS_TOKEN` | `.github/workflows/stamp.yml` (stamp PRs only) |
+| `CORE_BUDGET_BYTES` | optional override for `tools/check_budget.sh` |
+| `CHROME` | headless tests (`test/wcag_dom.test.mjs`, `tools/smoke.mjs`) |
 
-**Routine (low risk).** Agents may prepare a PR. No production write.
+Rooms load the hosted web config. CI fails a raw `AIza` grep on factory scripts. Never commit service-account JSON, Admin SDK keys, private keys, or `.env` with credentials.
 
-- Docs, tests, comments, and CI that do not change runtime auth, CSP, or `siteId` routing.
-- Hub copy or layout in `hub/src/` plus `python3 tools/brand_render.py`, with `--check` passing.
-- Room `skin` / theme / tagline data that keeps identity locks in `docs/PRODUCT.md`.
-- Proposed rules or emulator tests under `rules/` that are not published.
-- Dry runs: `python3 tools/stamp.py --dry-run`, `python3 tools/dry_run.py`, `python3 tools/seed_allowed_sites.py` (default dry run), `python3 tools/drift_check.py`.
-- Local and CI checks listed in `.cursor/skills/verify/SKILL.md`.
+## Deploy safety
 
-**High-stakes. Stop and get Jebb’s explicit approval before doing the live action.** A PR may propose the change. Agents do not perform the live step.
+**Critical lock:** NEVER deploy `subx-skins` room hosting from `hosting-live` alone. On Nov 11, 2026 a `hosting-live`-only deploy of `index.html` deleted `https://subx-skins.web.app/firebase-web-config.json` and broke sign-in on every room.
 
-- Any auth / sign-in / `authDomain` / `sameOriginAuth` / Firebase authorized-domain / hosted `firebase-web-config.json` change that will reach users.
-- Production or preview Hosting deploys: `firebase deploy --only hosting:hub --project subx-skins`, Hosting channels, or any deploy of the `subx-skins` site.
-- Firestore or Storage rules publish, indexes publish, or `python3 tools/seed_allowed_sites.py --apply --project subx-skins`.
-- Stamp workflow (`.github/workflows/stamp.yml`) with `dry_run=false`, room production deploys, DNS, or GitHub Pages changes.
-- Lifting `preview` / noindex, flipping `accountsOpen`, kill switch, or adding a preview-locked room to the hub featured rail.
-- Billing, paid services, or new third-party processors. This repo’s standing rule is no paid services (`README.md`).
-- CSP relaxations (`unsafe-inline`, wildcards, dropping SRI), App Check changes, or Storage upload-rule changes.
+Safe hub-only production command (Jebb still approves the live step):
+
+```
+cd hub && firebase deploy --only hosting:hub --project subx-skins --non-interactive
+```
+
+Preview channel (also owner-approved): `cd hub && firebase hosting:channel:deploy golive --only hub --expires 7d --project subx-skins` (`hub/README.md`). Never point hub Hosting at the Master console site. Never deploy rules from this repo. `factory/firestore.indexes.json` is not the project's full index set.
+
+## Decoy and defense privacy
+
+Never publish literal decoy locations, names, routes, collection paths, registry filenames, strings, or thresholds in docs or public repos. Describe by category only.
+
+Xythra is detection, attribution, and evidence handoff only. No hack-back. No offensive countermeasures. This repo has no Xythra runtime. Do not invent one.
+
+Zero legacy defense names in these files.
+
+## Data-privacy locks
+
+- No PII or secrets in logs, PRs, issues, or docs. Do not log tokens, cookies, or full Auth payloads.
+- No personal gmail addresses. No `Co-authored-by:` trailers. `test/spinup.test.py` rejects a personal gmail fixture.
+- Never publish Jebb's personal cell number or Denver registered-agent address. `tools/room_static_check.py` flags Denver address patterns and hashes known private contacts.
+- Public phone is `+1-650-539-5005` only. Public email is `takedown@subx.it`. Partner-room render tests ban extra contact strings (`test/partner_room_display_name.test.py`).
+- Public copy checker bans en/em dashes and the word Grok in room public files (`tools/room_static_check.py`).
+
+## Governance
+
+A runtime PR needs Aegis (K1) + Juno (K2) + Quinn (QA) + green CI (`.github/workflows/ci.yml`).
+
+**Ships-off PRs.** Docs, tests, and code that keep every security, enforcement, video, and feature control strictly `off`, do not publish rules, and do not flip flags. Video stays off: `features.videoPosts` default off, proposed `videoRoom()` empty (`test/video-posts.test.js`, `npm run test:video:shipped`).
+
+**Owner-only high-stakes.** Jebb's explicit approval is required before merge or the live step. His 4 major areas:
+
+1. Direction and taste (`docs/PRODUCT.md`, `docs/DESIGN.md`).
+2. Money and irreversible actions.
+3. External voice.
+4. High-stakes deploys and infra.
+
+That owner-only set explicitly covers auth / sign-in / `authDomain` / App Check / CSP, billing / Stripe, Firestore / Storage rules publishes, IAM / secrets / service accounts, moving any security / Xythra / video (`videoRoom()` / `features.videoPosts`) flag out of `off` (to `shadow` or `on`), `allowedSites` (`python3 tools/seed_allowed_sites.py --apply --project subx-skins`), new rooms / domains, DNS, and production deploys.
+
+Also owner-only: stamp with `dry_run=false`, lifting preview / noindex, flipping `accountsOpen`, Hosting preview channels, and CSP relaxations.
+
+Auth / sign-in changes never clear on mocked unit tests alone. They require an unmocked live browser trace.
 
 If a task mixes routine and high-stakes work, land the routine PR and leave the live step for Jebb.
 
 ## Safe defaults
 
 - Fail closed on allowlist, CSP, and redirect guards.
-- Keep `factory/factory.js` at or under 255000 B (`tools/check_budget.sh`).
-- Do not deploy rules from this repo. Do not force-push. Stamp never pushes room `main`.
-- Do not point hub Hosting at the Master console site.
+- Keep `factory/factory.js` strictly under 255000 B (`tools/check_budget.sh`).
+- Do not publish rules from this repo. Do not force-push. Stamp never pushes room `main`.
+- Keep video and other default-off features off unless Jebb moves the flag.
 - When unsure whether a change is high-stakes, treat it as high-stakes and ask Jebb. Do not block a docs-only or test-only PR for that reason.
