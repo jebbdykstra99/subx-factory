@@ -22,7 +22,7 @@ Read `factory/factory.js` (`initFirebaseFromHostedConfig`) and `factory/factory-
 - When room or hub `site.json` has `"sameOriginAuth": true`, `factory/factory.js` sets `authDomain` to `location.hostname`. Hub and hub topic rooms set this (`hub/site/site.json`, `hub/site/t/jokes/site.json`).
 - `canUseSameOriginRedirect()` is true only when `authDomain === location.hostname`.
 - On mobile with same-origin auth, Google uses same-tab `signInWithRedirect`. Desktop keeps popup-first. Cross-origin `authDomain` on mobile keeps popup-first.
-- Redirect is fail-closed: one attempt, then the recovery sheet and email fallback.
+- Redirect is fail-closed: one attempt, then the recovery sheet and email fallback. No auto-redirect timer.
 - Same-origin redirect also needs the Auth handler on that host and the host on Firebase authorized domains. Do not turn on `sameOriginAuth` for a host that cannot serve `/__/auth/*`.
 - Hub CSP must keep Google / Firebase Auth sources and `frame-src` `'self'` (`hub/firebase.json`, `hub/site/index.html`). `Cross-Origin-Opener-Policy` is `same-origin-allow-popups`. App Check reCAPTCHA is active on `subx.it`. Guards: `python3 test/ios_google_signin.test.py`, `node test/same_origin_mobile_redirect.test.js`, `node test/ios_google_popup_gesture.test.js`.
 
@@ -70,8 +70,9 @@ Zero legacy defense names in these files.
 
 - No PII or secrets in logs, PRs, issues, or docs. Do not log tokens, cookies, or full Auth payloads.
 - No personal gmail addresses. No `Co-authored-by:` trailers. `test/spinup.test.py` rejects a personal gmail fixture.
-- Never publish Jebb's personal cell number or Denver registered-agent address. `tools/room_static_check.py` flags Denver address patterns and hashes known private contacts.
+- Never publish personal phone numbers, personal emails, or private / home addresses. Never publish Jebb's personal cell number or Denver registered-agent address. `tools/room_static_check.py` flags Denver address patterns and hashes known private contacts.
 - Public phone is `+1-650-539-5005` only. Public email is `takedown@subx.it`. Partner-room render tests ban extra contact strings (`test/partner_room_display_name.test.py`).
+- The Santa Monica mailing line already printed from `brand/brand.json` is the public SubX, LLC contact. Do not add other street addresses.
 - Public copy checker bans en/em dashes and the word Grok in room public files (`tools/room_static_check.py`).
 
 ## Governance
@@ -87,9 +88,9 @@ A runtime PR needs Aegis (K1) + Juno (K2) + Quinn (QA) + green CI (`.github/work
 3. External voice.
 4. High-stakes deploys and infra.
 
-That owner-only set explicitly covers auth / sign-in / `authDomain` / App Check / CSP, billing / Stripe, Firestore / Storage rules publishes, IAM / secrets / service accounts, moving any security / Xythra / video (`videoRoom()` / `features.videoPosts`) flag out of `off` (to `shadow` or `on`), `allowedSites` (`python3 tools/seed_allowed_sites.py --apply --project subx-skins`), new rooms / domains, DNS, and production deploys.
+That owner-only set explicitly covers auth / sign-in / `authDomain` / App Check / CSP, billing / Stripe, Firestore / Storage rules publishes, indexes publish, IAM / secrets / service accounts, moving any security / Xythra / video (`videoRoom()` / `features.videoPosts`) flag out of `off` (to `shadow` or `on`), `allowedSites` (`python3 tools/seed_allowed_sites.py --apply --project subx-skins`), new rooms / domains, DNS, and production deploys.
 
-Also owner-only: stamp with `dry_run=false`, lifting preview / noindex, flipping `accountsOpen`, Hosting preview channels, and CSP relaxations.
+Also owner-only: stamp with `dry_run=false`, lifting preview / noindex, flipping `accountsOpen`, kill switch, adding a preview-locked room to the hub featured rail, Hosting preview channels, CSP relaxations, and Storage upload-rule changes.
 
 Auth / sign-in changes never clear on mocked unit tests alone. They require an unmocked live browser trace.
 
@@ -98,7 +99,7 @@ If a task mixes routine and high-stakes work, land the routine PR and leave the 
 ## Safe defaults
 
 - Fail closed on allowlist, CSP, and redirect guards.
-- Keep `factory/factory.js` strictly under 255000 B (`tools/check_budget.sh`).
+- Keep `factory/factory.js` at or under 255000 B (`tools/check_budget.sh`).
 - Do not publish rules from this repo. Do not force-push. Stamp never pushes room `main`.
 - Keep video and other default-off features off unless Jebb moves the flag.
 - When unsure whether a change is high-stakes, treat it as high-stakes and ask Jebb. Do not block a docs-only or test-only PR for that reason.
