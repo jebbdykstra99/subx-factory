@@ -25,6 +25,9 @@ Install once if needed: `npm ci --no-audit --no-fund`. Require 100% pass.
 
 ```
 npm run check
+node --check factory/factory-signin.js
+npx eslint --no-eslintrc -c .eslintrc.json factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-hero.js factory/factory-featured.js factory/factory-more.js factory/factory-md.js factory/factory-video.js
+! grep -n 'AIza' factory/factory.js factory/factory-signin.js factory/factory-gp.js factory/factory-rail.js factory/factory-reports.js factory/factory-featured.js factory/factory-hero.js factory/factory-md.js factory/factory-more.js factory/factory-video.js
 build/rebuild.sh --check
 python3 tools/brand_render.py --check
 tools/check_budget.sh
@@ -33,7 +36,9 @@ node test/wcag_dom.test.mjs
 node test/hub_header_auth_pill.test.mjs
 ```
 
-Then run every `test/*.py` file, plus the remaining CI jobs in `.github/workflows/ci.yml` that `npm run check` does not already cover:
+`npm run check` does not run those three CI gates from `.github/workflows/ci.yml`: `node --check factory/factory-signin.js`, the exact `npx eslint --no-eslintrc -c .eslintrc.json ...` command above, and the exact `! grep -n 'AIza' ...` check above.
+
+Then run every standalone `test/*.py` file, plus the remaining CI jobs in `.github/workflows/ci.yml` that `npm run check` does not already cover:
 
 ```
 python3 test/ci_pinning.test.py
@@ -56,7 +61,7 @@ python3 test/accent_contrast.test.py
 bash test/rebuild-check.test.sh
 ```
 
-`test/hub_featured_rotation.test.py` needs `tzdata`. Also run leftover `test/*.py` files: `botclass`, `explore_layout`, `hub_hero`, `hub_logo`, `hub_rooms_preview`, `hub_search_overlay`, `hub_storage_guard`, `hub_wave2_layout`, `partner_hold`, `partner_room_display_name`, `partner_rooms`. If rules files changed: `cd rules/tests && npm ci --no-audit --no-fund` then the `npm run test:*` scripts in that package, including `test:video:shipped`.
+`test/hub_featured_rotation.test.py` needs `tzdata`. `test/hub_storage_guard.py` is a helper module imported by `test/stories_module.test.py` and `test/hub_social.test.py`, not a standalone test. Also run leftover standalone `test/*.py` files: `python3 test/botclass.test.py`, `python3 test/explore_layout.test.py`, `python3 test/hub_hero.test.py`, `python3 test/hub_logo.test.py`, `python3 test/hub_rooms_preview.test.py`, `python3 test/hub_search_overlay.test.py`, `python3 test/hub_wave2_layout.test.py`, `python3 test/partner_hold.test.py`, `python3 test/partner_room_display_name.test.py`, `python3 test/partner_rooms.test.py`. If rules files changed: `cd rules/tests && npm ci --no-audit --no-fund`, then the exact `rules/tests/package.json` scripts `npm run test:allowlist`, `npm run test:allowlist:hub`, `npm run test:step1`, `npm run test:step3`, `npm run test:storage`, `npm run test:storage:baseline`, `npm run test:hub`, `npm run test:hub:dm-on`, `npm run test:hub:main`, `npm run test:topics`, `npm run test:topics:baseline`, `npm run test:video`, and `npm run test:video:shipped`. CI `rules-hub` runs that set except `test:step3` and `test:storage:baseline`.
 
 Hub source edits: `python3 tools/brand_render.py` then `--check`. Do not hand-edit generated `hub/site/`.
 
@@ -82,13 +87,13 @@ Never prescribe mutating live `POST`s without an explicit flag-off guard. This s
 
 ## 4. Live unmocked browser trace
 
-Required for any auth, sign-in, or UI change. Mocked or aborted tests (`test/accounts-gate.test.js`, `test/accounts-gate.headless.mjs`, `vm` fakes, `tools/smoke.mjs`) do not clear this step.
+Required for any UI, layout, copy, chrome, auth, or sign-in change. A UI-only change needs the browser pass in this section (navigation, Light/Dark, 320px). It does not need a completed Google or email sign-in unless sign-in itself changed. Auth or sign-in changes require an unmocked live browser trace, including completed sign-in. Mocked or aborted tests (`test/accounts-gate.test.js`, `test/accounts-gate.headless.mjs`, `vm` fakes, `tools/smoke.mjs`) do not clear the auth trace.
 
 1. When fixing an auth bug: reproduce the failure on the live deployed origin before the fix, and include pre-fix live failure notes in the PR report.
 2. Real browser navigation. Zero console errors and zero page errors.
 3. Signed-out load. Join / Sign in opens the real sheet.
-4. Complete Google or email sign-in in the browser (no stubbed `firebase.auth()`).
-5. Confirm the signed-in header / account pill, then reload and confirm the session holds.
+4. Auth or sign-in changes only: complete Google or email sign-in in the browser (no stubbed `firebase.auth()`). UI-only changes skip this step and the signed-in checks in step 5.
+5. Auth or sign-in changes only: confirm the signed-in header / account pill, then reload and confirm the session holds.
 6. Light and Dark via the header toggle (`subx_theme`). Light is the default.
 7. 320px reflow (`320x568`): no horizontal overflow, `>=44px` targets on coarse pointers, header pill not colliding.
 8. Desktop about `1280x800` or `1440x900` and mobile `390x844`. On mobile, check iOS Safari and Chrome when the change touches layout, tap targets, or sign-in.
@@ -98,7 +103,7 @@ Required for any auth, sign-in, or UI change. Mocked or aborted tests (`test/acc
 
 Do not deploy Hosting, change authorized domains, or publish rules to make the trace possible unless Jebb approved that live step.
 
-UI-only changes still need the browser pass (navigation, Light/Dark, 320px). They do not need a completed Google sign-in unless sign-in itself changed.
+UI-only changes still need the browser pass (navigation, Light/Dark, 320px). They do not need a completed Google or email sign-in unless sign-in itself changed. Auth or sign-in changes still need the unmocked live browser trace, including completed sign-in.
 
 Surfaces: hub `hub/site/` after render (sign-in needs `https://subx.it` or an approved preview), topic room `https://subx.it/t/jokes/`, domain room from `rooms.json` (example `https://415chat.com`, `https://samochat.com`). `415chat` is San Francisco Bay Area. `samochat` is Santa Monica.
 
@@ -118,9 +123,9 @@ Surfaces: hub `hub/site/` after render (sign-in needs `https://subx.it` or an ap
 Put this on the PR (body or comment) before calling work done:
 
 - Full commit SHA (40 hex).
-- Commands run and pass/fail (or CI link), including `npm run check`, `build/rebuild.sh --check`, `python3 tools/brand_render.py --check`, `tools/check_budget.sh`, `test/*.py`, and `node test/wcag_dom.test.mjs`.
+- Commands run and pass/fail (or CI link), including `npm run check`, `node --check factory/factory-signin.js`, the CI `npx eslint --no-eslintrc -c .eslintrc.json ...` command, the CI `! grep -n 'AIza' ...` check, `build/rebuild.sh --check`, `python3 tools/brand_render.py --check`, `tools/check_budget.sh`, standalone `test/*.py` files, and `node test/wcag_dom.test.mjs`.
 - Live HTTP evidence: each URL, status code, and header/body scan result.
-- Live browser evidence when section 4 applies: URL, browser, viewport, Light/Dark, 320px, console/page errors, sign-in outcome.
+- Live browser evidence when section 4 applies: URL, browser, viewport, Light/Dark, 320px, console/page errors. Include sign-in outcome only when auth or sign-in changed.
 - For auth bugfixes: the unmocked live-trace notes from section 4, including the pre-fix live failure.
 - PII / secret hygiene result.
 - Residual risks and anything you could not verify, and why.

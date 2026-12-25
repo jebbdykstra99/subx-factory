@@ -54,15 +54,26 @@ The share sheet offers Copy link, Share to x.com, and Share to Reddit (`factory/
 ## Hard standing locks
 
 - **Shell uniformity.** Shared Shell changes ship to every room together, never to a subset. Stamp is one release (`tools/stamp.py`). A room-only code fork needs `EXCEPTIONS.md`.
-- **`factory.js` core budget.** Strictly under 255 KB (`tools/check_budget.sh`, 255000 B). Current core is 254956 B. Big view-only features (profile, Chat, Nests, Notifications, and similar) ship as separate lazy-loaded files next to `factory.js` instead of raising the cap. Existing splits: `factory-signin.js`, `factory-video.js` (`features.videoPosts`, default off), `factory-gp.js`, `factory-rail.js`, `factory-reports.js`, `factory-featured.js`, `factory-hero.js`.
+- **`factory.js` core budget.** Keep `factory/factory.js` at or under 255000 B (`tools/check_budget.sh`). Current core is 254956 B. Big view-only features (profile, Chat, Nests, Notifications, and similar) ship as separate lazy-loaded files next to `factory.js` instead of raising the cap. Existing splits: `factory-signin.js`, `factory-video.js` (`features.videoPosts`, default off), `factory-gp.js`, `factory-rail.js`, `factory-reports.js`, `factory-featured.js`, `factory-hero.js`.
 - Hybrid Path A badge fields stay as listed above when that post shape is used.
 - Zero `"Grok"` in public UI labels (`tools/room_static_check.py`).
 - Zero em dashes or en dashes in public copy.
 - Never publish Jebb's personal cell number or Denver registered-agent address.
 - Public phone is `+1-650-539-5005` only (`brand/brand.json` `contactPhone`). Public email is `takedown@subx.it`. Public mailing line already printed: `3019 Ocean Park Blvd, #193, Santa Monica, CA 90405`.
-- `415chat` is San Francisco Bay Area. `samochat` is Santa Monica.
+- `415chat` is San Francisco Bay Area. `samochat` is Santa Monica, not Samoa, American Samoa, or a Pacific-island room.
+- Keep these identities exact in copy, topics, rails, and hub cards.
+
+| Room | Identity | Grounding |
+|---|---|---|
+| `415chat` | San Francisco Bay Area | `415chat.com`, tagline `San Francisco, talking.`, topics `san-francisco` / `bay-area`, brief `NWS Bay Area` |
+| `samochat` | Santa Monica | `samochat.com`, tagline `Santa Monica, talking.`, topics `santa-monica` / `los-angeles`, rail `productLocation` `LOX` |
+
+- Other rooms keep the tagline and `siteId` already in `rooms.json` / `hub/src/rooms.json`. Do not reuse leftover 415/311 skin (`avatarInitials` `415`, `guest415`, `Talking about the city.`) on a room that is not `415chat`.
 - Preview lock stays on `upsetchat`, `faachat`, and `praychat` until Jebb lifts it. Do not add those rooms to the hub featured rail.
-- Hub go-live indexing is `hub/src/config.json` `topics.hubNoindex` (`false`). Do not flip it without Jebb.
+- Held, paused, and preview-locked rooms stay out of `factory/rooms-directory.json`. Current `factory/rooms-directory.json` lists 15 live rooms and omits `upsetchat`, `faachat`, and `praychat`.
+- New rooms default to `preview: true` and `robots: noindex, nofollow` (`spinup/ROOM_SPINUP.md`).
+- Hub go-live indexing is `hub/src/config.json` `topics.hubNoindex` (`false`). Do not flip it, empty the sitemap, or change `hub/site/robots.txt` without Jebb.
+- Lifted rooms: `tools/room_static_check.py` with `expect_indexable` allows noindex only on room `404.html` and `report.html` (templates: `factory/404.html`, `hub/site/report.html`). Preview-banner copy on a lifted room starts with `Beta:`.
 - Ship what a real visitor can use on a phone today. Prefer a working feed, sign-in, and room identity over a new surface.
 
 ## Where to look
