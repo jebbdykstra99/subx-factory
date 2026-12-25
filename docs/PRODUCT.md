@@ -70,7 +70,7 @@ The share sheet offers Copy link, Share to x.com, and Share to Reddit (`factory/
 
 - Other rooms keep the tagline and `siteId` already in `rooms.json` / `hub/src/rooms.json`. Do not reuse leftover 415/311 skin (`avatarInitials` `415`, `guest415`, `Talking about the city.`) on a room that is not `415chat`.
 - Preview lock stays on `upsetchat`, `faachat`, and `praychat` until Jebb lifts it. Do not add those rooms to the hub featured rail.
-- Held, paused, and preview-locked rooms stay out of `factory/rooms-directory.json`. Current `factory/rooms-directory.json` lists 15 live rooms and omits `upsetchat`, `faachat`, and `praychat`.
+- Held, paused, and preview-locked rooms stay out of `factory/rooms-directory.json`. Current `factory/rooms-directory.json` lists 14 live rooms and omits `boyfriendchat`, `upsetchat`, `faachat`, and `praychat`.
 - New rooms default to `preview: true` and `robots: noindex, nofollow` (`spinup/ROOM_SPINUP.md`).
 - Hub go-live indexing is `hub/src/config.json` `topics.hubNoindex` (`false`). Do not flip it, empty the sitemap, or change `hub/site/robots.txt` without Jebb.
 - Lifted rooms: `tools/room_static_check.py` with `expect_indexable` allows noindex only on room `404.html` and `report.html` (templates: `factory/404.html`, `hub/site/report.html`). Preview-banner copy on a lifted room starts with `Beta:`.

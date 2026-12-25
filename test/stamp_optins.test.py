@@ -73,7 +73,8 @@ ids = [r['id'] for r in dirdoc['rooms']]
 HOST = re.compile(r'^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$')
 ok(len(ids) == len(set(ids)) and all(HOST.match(r['domain']) and r['tagline'] and r['topics'] for r in dirdoc['rooms']), 'rooms-directory.json: unique ids, valid hosts, taglines and topics on every row')
 hubrooms = {r['room'] for r in json.load(open(os.path.join(ROOT, 'hub', 'src', 'data', 'rooms.json')))['rooms']}
-ok(set(ids) == hubrooms, 'rooms-directory.json lists exactly the rooms the hub publishes')
+ok(set(ids) <= hubrooms, 'rooms-directory.json lists only rooms the hub publishes')
+ok('boyfriendchat' not in ids, 'held boyfriendchat stays out of rooms-directory.json')
 ok(len(rd('factory', 'rooms-directory.json')) < 300 * 160, 'rooms-directory.json stays under 300 B per row at 160 rows')
 
 css = rd('factory', 'styles.css').decode('utf-8')

@@ -63,8 +63,8 @@
       "loadWhen": "Always, after factory.js, factory-md.js and factory-more.js. Fills the right rail: More SubX rooms (reads rooms-directory.json from the same origin), Active in this room, compact legal footer; sets --subx-rail-fit so the rail is bottom-anchored sticky. First party only, no storage, no markup parsing."
     },
     "rooms-directory.json": {
-      "sha256": "b9c0499d320d8e3798c6c01b4daef3655eddebdd313306d8b4f418fe0f04dd69",
-      "bytes": 3409,
+      "sha256": "f02552fa616b49919986d430d4677416d6f11679118d0a005d02c3371f6552c3",
+      "bytes": 3214,
       "loadWhen": "Always, copied by tools/stamp.py next to factory-discover.js. First-party data, not a script. Topic-tagged rows for the live SubX rooms; built for 100+ rows."
     },
     "factory-video.js": {
