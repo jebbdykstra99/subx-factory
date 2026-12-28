@@ -36,7 +36,7 @@
   <script src="/theme.js?v=1e742e3342"></script>
   <link rel="stylesheet" href="/styles.css?v=1af20dc005">
   <link rel="stylesheet" href="/nests.css?v=a67c57a6bb">
-  <link rel="stylesheet" href="/hub.css?v=14d116cecc">
+  <link rel="stylesheet" href="/hub.css?v=8d19dda371">
   <style>
     /* hub only: the sidebar brand mark already shows the cat, so hide the shared room cat link */
     [class$="-cat-link"] { display: none !important; }
@@ -430,6 +430,16 @@
     text-underline-offset: 2px;
   }
   body.hub-home .hub-feat.is-photos .feat-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  /* Home polish 2026-12-28: photo credits stay on at most two lines, and license names do not split. */
+  body.hub-home .hub-feat.is-photos .feat-credit a.feat-lic { white-space: nowrap; }
+  /* Comfort tap targets, at least 44px. */
+  body.hub-home .hub-also-open {
+    min-height: 44px; min-width: 44px; padding: 10px 8px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  body.hub-home .hub-feat .hub-cta.hub-feat-open { min-height: 44px; }
+  body.hub-home .hub-tabs .thoughts-tab { min-height: 44px; }
+  body.hub-home .hamburger { width: 44px; height: 44px; }
   /* Rotating hero photo (featured room heroImages, layout A on desktop and C on
      phone). hub.js adds the figure and .hx-on only when the featured room has
      photos; with none there is no element and no class, so nothing here applies.
@@ -465,7 +475,7 @@
     }
   }
   </style>
-  <link rel="preload" href="/t/pets/site.json?v=e814eefae4" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="/t/pets/site.json?v=f4ee96b2d5" as="fetch" crossorigin="anonymous">
 </head>
 <body class="hub-home topic-room" data-topic="pets" data-site-id="t-pets" data-uploads="off">
 
@@ -842,8 +852,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
-<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/t/pets/site.json?v=e814eefae4"></script>
-<script src="/hub.js?v=8fe54486da" defer></script>
+<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/t/pets/site.json?v=f4ee96b2d5"></script>
+<script src="/hub.js?v=a7aa48215f" defer></script>
 <script src="/takedown.js?v=34894c915e" defer></script>
 </body>
 </html>

@@ -400,6 +400,9 @@
     var old = split.querySelector('.hx');
     if (old) old.parentNode.removeChild(old);
     heroEl.classList.remove('hx-on');
+    // A full-bleed featCard (is-photos) already carries the room photo, so the heroImages carousel stays off.
+    var shownCard = heroEl && heroEl.querySelector('.hub-feat[data-feat]:not([hidden])');
+    if (shownCard && shownCard.classList.contains('is-photos')) room = null;
     if (!room || !room.heroImages || !hxValidate(room.heroImages).items.length) return;
     hxCss('');
     var fig = hxMount({
@@ -639,6 +642,9 @@ function filterSuggestedRail(hideRooms) {
     var items = (d && d.items) || [];
     var when = builtWhen(d);
     var list = (rooms || []).filter(function (r) { return r && !(r.partner === true && r.enabled !== true); });
+    // Held rooms stay off the public home lists (Other rooms, the feed, and the Rooms tab).
+    var held = { boyfriendchat: true, boozechat: true };
+    list = list.filter(function (r) { return !held[r.room]; });
     var hero = findRoom(list, heroId);
     if (hero && hero.room !== heroId) hero = null;  // never another room's entry (or photos) under today's card
     var heroEl = document.getElementById('hub-hero');
@@ -665,6 +671,7 @@ function filterSuggestedRail(hideRooms) {
       var shown = design === 'hero-room' && hero
         ? items.filter(function (it) { return it.room === hero.room; })
         : items;
+      shown = shown.filter(function (it) { return it && !held[it.room]; });
       var feat = shown.filter(function (it) { return it.featured; }), rest = shown.filter(function (it) { return !it.featured; });
       var html = feat.map(card).join('') + rest.map(card).join('');
       feed.innerHTML = (html || '<div class="post-empty">No highlights yet. Open a {{brand.roomNoun.one}} to read or post.</div>') +
@@ -694,6 +701,18 @@ function filterSuggestedRail(hideRooms) {
     hideFromRail = hideFromRail.concat(alsoRooms || []);
     watchSuggestedRail(hideFromRail);
     placePartners(design, feed ? feed.querySelectorAll('.hub-card') : []);
+    orderFeedFirst(design);
+  }
+  // Feed First: posts come right after the Highlights tab. The Arena spotlight and Popular rooms follow the feed.
+  // Browse rooms stays directly above the Highlights tab. Hero Room order is unchanged.
+  function orderFeedFirst(design) {
+    if (design !== 'feed-first' || !feed || !feed.parentNode) return;
+    var parent = feed.parentNode;
+    var arena = document.querySelector('.arn-spot-wrap');
+    var popular = document.getElementById('hub-rooms-balance');
+    // Arena and Popular rooms start inside the home header, above the feed. Move them to just after the feed.
+    if (popular) parent.insertBefore(popular, feed.nextSibling);
+    if (arena) parent.insertBefore(arena, feed.nextSibling);
   }
   // Topic rooms: the same interleaved domain + topic rail as the hub (never the shell's list with held rooms), minus this room
   var topicSlug = document.body && document.body.classList.contains('topic-room') ? document.body.getAttribute('data-topic') : null;
@@ -712,7 +731,7 @@ function filterSuggestedRail(hideRooms) {
     Promise.all([roomsP, itemsP]).then(function (pair) {
       var latest = latestByRoom(pair[1]);
       var list = ((pair[0] && pair[0].rooms) || []).filter(function (r) {
-        return r && !(r.partner === true && r.enabled !== true);
+        return r && !(r.partner === true && r.enabled !== true) && r.room !== 'boyfriendchat' && r.room !== 'boozechat';
       });
       roomsEl.innerHTML = list.map(function (r) { return roomCard(r, latest[r.room] || r.preview); }).join('') ||
         '<div class="post-empty">No {{brand.roomNoun.many}} listed.</div>';

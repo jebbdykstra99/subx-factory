@@ -608,6 +608,11 @@ def feat_rooms(cfg_home=None):
                 errs.append('%s: featCard %s' % (rid, why))
             else:
                 card['featCard'] = fc
+                short = s['featCard'].get('creditShort')
+                if isinstance(short, str) and short.strip():
+                    fc['creditShort'] = short.strip()
+                    if DASH_RE.search(fc['creditShort']):
+                        errs.append('%s: featCard creditShort has an em or en dash' % rid)
                 for k in ('alt', 'credit', 'license', 'modified'):
                     if DASH_RE.search(str(fc.get(k) or '')):
                         errs.append('%s: featCard %s has an em or en dash' % (rid, k))
@@ -643,7 +648,7 @@ def feat_block(rot, ymd):
     for c in rooms:
         hid = '' if c['room'] == default else ' hidden'
         fc = c.get('featCard')
-        if c['photos']:
+        if c['photos'] and not fc:
             head = '<div class="hub-feat" data-feat="%s"%s>' % (c['room'], hid)
             body = ''
             media = ''
@@ -667,7 +672,7 @@ def feat_block(rot, ymd):
                 credit = (
                     '\n              <div class="feat-credit">Photo: <a href="%s" rel="noopener">%s</a> \u00b7 '
                     '<a class="feat-lic" href="%s" rel="noopener">%s</a> \u00b7 <a href="%s">%s</a></div>'
-                    % (_h(fc['sourceUrl']), _h(fc['credit']), _h(fc['licenseUrl']), _h(fc['license']),
+                    % (_h(fc['sourceUrl']), _h(fc.get('creditShort') or fc['credit']), _h(fc['licenseUrl']), _h(fc['license']),
                        _h(fc['creditsHref']), cropped)
                 )
                 foot_open = '\n              <div class="feat-foot">'
