@@ -1,10 +1,10 @@
 {
   "schema": "subx-cat-rotation-provenance/1",
   "generated": "2026-11-19",
-  "updated": "2026-12-21",
+  "updated": "2026-12-28",
   "source_pack": "subx-cat-daily-rotation-2026-11-19",
-  "manifest_ship_md5": "9ff12cb3cbeb063e1d60efdfb44cbce7",
-  "manifest_ship_sha256": "3a31e2dad710978c703284a9419788f5930781c0a34091cdc4f45cf2025e9511",
+  "manifest_ship_md5": "fe59703e0cfff51544d02706d9994342",
+  "manifest_ship_sha256": "a578853495cb88bba628174f2b44d0487946589d40a7ecdd977afbc13c8d603e",
   "note": "Repo provenance record only. Not deployed to the public root. Not a CC license. No trademark clearance is implied.",
   "records": [
     {
@@ -257,6 +257,33 @@
       "sha256": "e4345e5dfaf6ee31acc082cc2a0064bc71a154edcbcb7b17fa58fa5182a4c24a",
       "license": "original SubX work",
       "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-21 with Week 5 c22-crown, c23-earmuffs, c24-heart-eyes).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c25-top-hat",
+      "name": "Top hat",
+      "path": "hub/src/assets/brand/daily/c25-top-hat/cat.svg",
+      "sha256": "5d86a727c55a048c1a0b629dfaa57f37b5a3fde6a36462a0c878a221ac6be4d0",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-28 with Week 6 c25-top-hat, c26-waving-paw, c27-cool-shades).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c26-waving-paw",
+      "name": "Waving paw",
+      "path": "hub/src/assets/brand/daily/c26-waving-paw/cat.svg",
+      "sha256": "451946d97e85fe873411c26d9989460b8ee6f45d27ed706df85f2dc80a64efbd",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-28 with Week 6 c25-top-hat, c26-waving-paw, c27-cool-shades).",
+      "trademark_notice": "No trademark clearance is implied."
+    },
+    {
+      "id": "c27-cool-shades",
+      "name": "Cool shades",
+      "path": "hub/src/assets/brand/daily/c27-cool-shades/cat.svg",
+      "sha256": "b8f8133beb29445c96f4f39c4f43a3f7753499750ac3c8b35d3d4bb85b6b4bc2",
+      "license": "original SubX work",
+      "provenance": "Derived from the SubX E01 soft-almond master and the SubX cat daily-rotation design pool (2026-11-19, updated 2026-12-28 with Week 6 c25-top-hat, c26-waving-paw, c27-cool-shades).",
       "trademark_notice": "No trademark clearance is implied."
     }
   ]

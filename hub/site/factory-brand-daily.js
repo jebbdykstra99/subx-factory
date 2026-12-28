@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var MANIFEST_URL = "/assets/brand/daily/manifest.ship.json?v=3a31e2dad7";
+  var MANIFEST_URL = "/assets/brand/daily/manifest.ship.json?v=a578853495";
   var ID_RE = /^[a-z0-9-]{1,40}$/;
   var SHA_RE = /^[0-9a-f]{10,64}$/;
   var DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
