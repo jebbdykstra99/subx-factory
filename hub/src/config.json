@@ -473,6 +473,18 @@
     {
       "from": "hub/src/assets/brand/daily/c24-heart-eyes/cat.svg",
       "to": "assets/brand/daily/c24-heart-eyes/cat.svg"
+    },
+    {
+      "from": "hub/src/assets/brand/daily/c25-top-hat/cat.svg",
+      "to": "assets/brand/daily/c25-top-hat/cat.svg"
+    },
+    {
+      "from": "hub/src/assets/brand/daily/c26-waving-paw/cat.svg",
+      "to": "assets/brand/daily/c26-waving-paw/cat.svg"
+    },
+    {
+      "from": "hub/src/assets/brand/daily/c27-cool-shades/cat.svg",
+      "to": "assets/brand/daily/c27-cool-shades/cat.svg"
     }
   ],
   "data": [
