@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail if the hub privacy page, committed or freshly built, differs from its latest legal approval.
 
-After Legal approves a change, append an entry for the file to hub/LEGAL_APPROVALS.json in the
+After Legal approves a change, append an entry for the file to docs/LEGAL_APPROVALS.json in the
 same commit. The last entry for each file is the current approval. Approval of wording does not
 itself authorize publishing.
 """
@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = "hub/site/privacy.html"
-RECORD = "hub/LEGAL_APPROVALS.json"
+RECORD = "docs/LEGAL_APPROVALS.json"
 FIELDS = ("file", "sha256", "approvedBy", "date")
 
 

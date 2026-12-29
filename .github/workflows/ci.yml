@@ -15,7 +15,7 @@ jobs:
         run: python3 --version
       - name: CI pinning lock (40-char SHA pins, persist-credentials false, npm ci, Node >= 22)
         run: python3 test/ci_pinning.test.py
-      - name: Hub privacy page matches legal approval (hub/LEGAL_APPROVALS.json)
+      - name: Hub privacy page matches legal approval (docs/LEGAL_APPROVALS.json)
         run: python3 test/hub_privacy_approval.test.py
       - name: Room static checker (unit tests)
         run: python3 test/room_static_check.test.py
