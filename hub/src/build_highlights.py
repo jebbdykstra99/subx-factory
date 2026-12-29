@@ -645,6 +645,21 @@ def _feat_also_row(c):
             % (_h(c['name']), ('<div class="hub-also-tag">%s</div>' % _h(c['tagline'])) if c['tagline'] else '', _h(c['domain'])))
 
 
+# Featured still WebP variants (deep audit 2026-12-29): tools/hub_feat_webp.py writes <name>-480/800/1200.webp
+# next to each <name>-1200.jpg. The JPEG stays as the <img> fallback. Only the build date's visible card loads
+# eagerly; hub.js promotes whichever card it shows for today's date before revealing it.
+FEAT_WEBP_WIDTHS = (480, 800, 1200)
+FEAT_SIZES = '(max-width: 900px) calc(100vw - 32px), 400px'
+
+
+def _feat_webp_source(src):
+    if not isinstance(src, str) or not src.endswith('-1200.jpg'):
+        return ''
+    base = src[:-len('-1200.jpg')]
+    srcset = ', '.join('%s-%d.webp %dw' % (base, w, w) for w in FEAT_WEBP_WIDTHS)
+    return '\n                <source type="image/webp" srcset="%s" sizes="%s">' % (_h(srcset), FEAT_SIZES)
+
+
 def feat_block(rot, ymd):
     """The generated hero section. Every card is rendered; only the build date's card is not hidden."""
     rooms = rot['rooms']
@@ -670,10 +685,13 @@ def feat_block(rot, ymd):
             if fc:
                 media = (
                     '\n              <div class="feat-media">'
-                    '\n                <img src="%s" width="%s" height="%s" alt="%s" decoding="async" style="object-position:%s">'
+                    '\n                <picture>' + _feat_webp_source(fc['src']) +
+                    '\n                <img src="%s" width="%s" height="%s" alt="%s" decoding="async"%s style="object-position:%s">'
+                    '\n                </picture>'
                     '\n              </div>'
                     '\n              <div class="feat-scrim"></div>'
-                    % (_h(fc['src']), fc['w'], fc['h'], _h(fc['alt']), _h(fc['focal']))
+                    % (_h(fc['src']), fc['w'], fc['h'], _h(fc['alt']),
+                       ' loading="eager" fetchpriority="high"' if not hid else ' loading="lazy"', _h(fc['focal']))
                 )
                 cropped = _h(fc.get('modified') or 'cropped')
                 credit = (
