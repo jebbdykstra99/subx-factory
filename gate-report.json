@@ -132,7 +132,7 @@
         {
           "file": "tools/byline_allow.py",
           "line": 8,
-          "msg": "Personal phone number found (***9218)"
+          "msg": "Phone number found ([phone])"
         }
       ],
       "would_fail": true

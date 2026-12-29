@@ -183,28 +183,36 @@ export async function runSelftest() {
     return res.status === "fail" && has6a && has6b && has6c;
   });
 
-  // G7: All 6 PII / forbidden string rows (constructed dynamically!)
-  testCase("G7-cell", "planted personal cell number (masked in report)", (dir) => {
-    const num = ["310", "428", "9218"].join("-");
-    write(dir, "notes.md", `Call +1-${num} today\n`);
+  // G7: PII / forbidden string rows. Fixtures are synthetic and clearly fake
+  // (555-01xx numbers, "123 Example St", example-style emails).
+  testCase("G7-cell", "planted synthetic phone number (generic mask in report)", (dir) => {
+    write(dir, "notes.md", "Call +1-303-555-0142 today\n");
     const res = runG7({ repoRoot: dir, files: ["notes.md"], config: DEFAULT_CONFIG });
-    // Verify Google Voice allowlist passes
-    write(dir, "gv.md", "Call +1-650-539-5005 today\n");
-    const clean = runG7({ repoRoot: dir, files: ["gv.md"], config: DEFAULT_CONFIG });
-    return res.status === "fail" && !res.findings[0].msg.includes("310") && clean.status === "pass";
+    // A value split into fragments must also be caught
+    write(dir, "frag.js", 'const n = ["303", "555", "0143"].join("-");\n');
+    const frag = runG7({ repoRoot: dir, files: ["frag.js"], config: DEFAULT_CONFIG });
+    // Clean control: no phone-like value
+    write(dir, "clean.md", "Call the support desk today\n");
+    const clean = runG7({ repoRoot: dir, files: ["clean.md"], config: DEFAULT_CONFIG });
+    const masked = res.findings.length > 0 && res.findings[0].msg.includes("[phone]") && !/\d/.test(res.findings[0].msg);
+    return res.status === "fail" && masked && frag.status === "fail" && clean.status === "pass";
   });
 
-  testCase("G7-addr", "planted Denver address", (dir) => {
-    const addr = ["148", "South", "Jack" + "son", "Street"].join(" ");
-    write(dir, "doc.md", `Send checks to ${addr}\n`);
+  testCase("G7-addr", "planted synthetic street address (generic mask in report)", (dir) => {
+    write(dir, "doc.md", "Send checks to 123 Example Street\n");
     const res = runG7({ repoRoot: dir, files: ["doc.md"], config: DEFAULT_CONFIG });
-    return res.status === "fail";
+    // Address split across two lines must also be caught
+    write(dir, "split.md", "Mail to 456 Example\nAvenue, Suite 2\n");
+    const split = runG7({ repoRoot: dir, files: ["split.md"], config: DEFAULT_CONFIG });
+    const masked = res.findings.length > 0 && res.findings[0].msg.includes("[address]") && !/\d/.test(res.findings[0].msg);
+    return res.status === "fail" && masked && split.status === "fail";
   });
 
-  testCase("G7-email", "planted internal email in public output", (dir) => {
-    write(dir, "public/index.html", `<a href="mailto:${"j@" + "subx.it"}">Contact</a>\n`);
+  testCase("G7-email", "planted synthetic email in public output (generic mask in report)", (dir) => {
+    write(dir, "public/index.html", '<a href="mailto:person@sample-domain.com">Contact</a>\n');
     const res = runG7({ repoRoot: dir, files: ["public/index.html"], config: { ...DEFAULT_CONFIG, publicGlobs: ["public/**"] } });
-    return res.status === "fail";
+    const masked = res.findings.length > 0 && res.findings[0].msg.includes("[email]") && !res.findings[0].msg.includes("@");
+    return res.status === "fail" && masked;
   });
 
   testCase("G7-legacy", "planted legacy name in public output", (dir) => {
