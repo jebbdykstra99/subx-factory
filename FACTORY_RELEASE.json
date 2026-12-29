@@ -38,8 +38,8 @@
       "loadWhen": "site.json heroImages with at least one fully credited, allowed item; load before factory.js. Rotating hero photo at the top of the center column; mounts into .hx-reserve when present; pending items stay quiet; without photos it adds nothing (or leaves the reserved backsplash)."
     },
     "factory-signin.js": {
-      "sha256": "99bf5a4c3f87d4e77195e7e72f0811a301a0f47ed203f18af421fafc69097c0d",
-      "bytes": 33679,
+      "sha256": "219642b2b363d1c280daa0474bd174831bf3f21050829ae152bb1057620040a3",
+      "bytes": 43288,
       "loadWhen": "lazy, prefetched at factory boot so a Google tap can call signInWithPopup in the same gesture; a blocked popup (or a silent iOS / in-app failure) falls back to signInWithRedirect; also handles redirect result, email, register, email-already-in-use, forgot password, the join-sheet layout, and the in-app-browser Open in your browser note"
     },
     "factory-more.js": {
@@ -53,8 +53,8 @@
       "loadWhen": "Always, immediately after factory.js and before factory-more.js. XSS-safe Markdown render and strip, including single-asterisk and underscore emphasis. Measures fixed top chrome into --subx-top-chrome-h."
     },
     "styles.css": {
-      "sha256": "42468f29150fbd1f089b38621d5df2d7ecd48bfe795ee7425219a1a8d7b223b9",
-      "bytes": 57189,
+      "sha256": "362ffc799a05c5aab65591079d0fb6c8e9292b1edffcbc4c7cc0c12e64cbfa43",
+      "bytes": 58201,
       "loadWhen": "Always. Stamped to rooms as factory-shell.css and linked after styles.css. Offsets the shell with --subx-top-chrome-h (measured by factory-md.js)."
     },
     "factory-discover.js": {

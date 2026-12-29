@@ -16,9 +16,9 @@
       "integrity": "sha384-LtQ/1NAo2rLPAJAlY+3LydrIW+zQhM17Trffirya/nIVtm/wkJO6i+6fLTTkB2Bj"
     },
     "factory-signin.js": {
-      "bytes": 33679,
-      "sha256": "99bf5a4c3f87d4e77195e7e72f0811a301a0f47ed203f18af421fafc69097c0d",
-      "integrity": "sha384-NomZS0Zr+IHhI6aAczRUSbB7hoppLPg+f7WMjNfR7yCvAE1ydaoN/3QU2ExeiIPI"
+      "bytes": 43288,
+      "sha256": "219642b2b363d1c280daa0474bd174831bf3f21050829ae152bb1057620040a3",
+      "integrity": "sha384-7DhjQDL08IdcMN83WdAYWFndjPj6bnm6QsQ9yLF5gkBWiXzInFJV22hP9qwAa1fX"
     },
     "factory-gp.js": {
       "bytes": 34935,
@@ -51,9 +51,9 @@
       "integrity": "sha384-LkounIvRQuKTa9kqPgZKY1D5pZlpWbBq6w+zb+CSumw6kL/vgH18iro24M95qykr"
     },
     "styles.css": {
-      "bytes": 57445,
-      "sha256": "e026daa2d4bb578bc1555dc10b22197811ebc777b2b2604692335e0a780fb0ce",
-      "integrity": "sha384-kGvkcsbOA/kJCqaLIn0ndNgQMJEDNLPX1Zku5Pp5/NtTz7XYiiZFPvDr4FuW1rfi"
+      "bytes": 58201,
+      "sha256": "362ffc799a05c5aab65591079d0fb6c8e9292b1edffcbc4c7cc0c12e64cbfa43",
+      "integrity": "sha384-MBJSrxiJhNQB7kOgHFlHNMPmMV243F2cLlME2DCalPlHLVhApyDy5lS2sgC8QyML"
     },
     "factory-video.js": {
       "bytes": 11765,

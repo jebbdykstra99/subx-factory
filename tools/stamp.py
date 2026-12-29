@@ -23,7 +23,9 @@ Writes (inside --repo-dir, never pushes, never touches git history):
   index.html            = factory.js?v=N+1, and site.json?v=M+1 (preload + every data-site) when site.json changes
   site.json             = deep-merge of rooms.json features / skin / sitePatch (room copy moves out of JS),
                           plus the room's explicit rooms.json accountsOpen (true = sign-ups open, false = closed)
-  FACTORY.lock          = release version + sha256 of factory.js and the room-pinned styles.css
+  FACTORY.lock          = release version + sha256 of factory.js and the room-pinned styles.css, plus factory-signin.js
+  factory-signin.js     = factory/factory-signin.js, always, byte-exact (factory.js lazy-loads it with its own ?v=)
+  tools/signin_check.sh = PINNED_SHA256 set to the sha256 of factory/factory-signin.js, when the room has the script
   assets/whomark/       = assets/whomark/ (sprite.svg, whomark.js, badge PNGs), only when site.json "whoMark": true;
                           index.html gets <script src="/assets/whomark/whomark.js?v=<sprite hash>"> before factory.js.
                           Off (default) = tag and folder removed. A mark-family swap reaches rooms through this, no per-room edits.
@@ -77,7 +79,15 @@ def load_release(root, version):
     for f in OPTIN + ALWAYS_JS + LAZY_JS: rel['optin'][f] = rd(os.path.join(root, 'factory', f))
     rel['data'] = {f: rd(os.path.join(root, 'factory', f)) for f in DATA_FILES}
     rel['shell_css'] = rd(os.path.join(root, 'factory', 'styles.css'))
+    rel['signin'] = rd(os.path.join(root, 'factory', 'factory-signin.js'))
     return rel
+
+SIGNIN_PIN_RX = re.compile(r'^(PINNED_SHA256=")([0-9a-f]{64})(")', re.M)
+
+def signin_pin_update(script_text, signin_sha):
+    '''Return the sign-in check script with its one PINNED_SHA256 set to signin_sha, or None if it has no single pin line.'''
+    if len(SIGNIN_PIN_RX.findall(script_text)) != 1: return None
+    return SIGNIN_PIN_RX.sub(lambda m: m.group(1) + signin_sha + m.group(3), script_text)
 
 def wire_optins(idx, need, fv):
     """Drop old opt-in <script> lines (including a leftover defer tag), then put the needed ones right before factory.js (same indent, same ?v=)."""
@@ -225,14 +235,31 @@ def stamp(entry, release, repo, dry):
     for needed in ('firebase-app-check-compat', 'firebase-storage-compat'):
         if needed not in idx: rep['blockers'].append('index.html lacks %s script' % needed)
     styles = rd(os.path.join(repo, 'styles.css')) if os.path.exists(os.path.join(repo, 'styles.css')) else b''
+    # factory-signin.js + tools/signin_check.sh pin: keep the lazy sign-in module and its CI pin in lockstep with the release
+    signin_sha = sha(release['signin'])
+    signin_p = os.path.join(repo, 'factory-signin.js')
+    if not os.path.exists(signin_p) or rd(signin_p) != release['signin']:
+        rep['changes'].append('factory-signin.js synced to release (sha256 %s)' % signin_sha[:12])
+    pin_p = os.path.join(repo, 'tools', 'signin_check.sh')
+    pin_new = None
+    if os.path.exists(pin_p):
+        pin_raw = rd(pin_p).decode()
+        pin_new = signin_pin_update(pin_raw, signin_sha)
+        if pin_new is None:
+            rep['blockers'].append('tools/signin_check.sh has no single PINNED_SHA256="<64 hex>" line; cannot sync the sign-in pin')
+        elif pin_new != pin_raw:
+            rep['changes'].append('tools/signin_check.sh PINNED_SHA256 -> %s' % signin_sha[:12])
     lock = {'factory': 'jebbdykstra99/subx-factory', 'version': release['version'], 'room': entry['room'], 'siteId': entry['siteId'],
             'files': dict([('factory.js', sha(release['factory']))] + [(f, sha(release['optin'][f])) for f in list(need) + list(lazy) + list(ALWAYS_JS)] + [(f, sha(release['data'][f])) for f in DATA_FILES] + [('styles.css', sha(styles)), ('factory-shell.css', sha(release['shell_css']))]
-                          + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])),
+                          + ([('assets/whomark/' + f, sha(rd(os.path.join(WHOMARK, f)))) for f in WHOMARK_FILES()] if wm else [])
+                          + [('factory-signin.js', signin_sha)]),
             'keepFiles': entry.get('keepFiles', []), 'exceptions': 'see subx-factory EXCEPTIONS.md',
             'stampedAt': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     rep['ok'] = not rep['blockers']
     if not dry and rep['ok']:
         open(os.path.join(repo, 'factory.js'), 'wb').write(release['factory'])
+        open(signin_p, 'wb').write(release['signin'])
+        if pin_new is not None: open(pin_p, 'w').write(pin_new)
         for f in OPTIN:
             fp = os.path.join(repo, f)
             if f in need: open(fp, 'wb').write(release['optin'][f])

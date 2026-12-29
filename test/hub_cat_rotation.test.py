@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for the subx.it hub daily cat logo rotation (28-cat pool, FILE_LIST_v2 wave)."""
+"""Tests for the subx.it hub daily cat logo rotation (31-cat pool: 28-cat FILE_LIST_v2 wave + Week 6 c25-top-hat, c26-waving-paw, c27-cool-shades)."""
 import hashlib
 import json
 import os
@@ -9,8 +9,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-EXPECTED_MANIFEST_MD5 = "9ff12cb3cbeb063e1d60efdfb44cbce7"
-EXPECTED_MANIFEST_SHA256 = "3a31e2dad710978c703284a9419788f5930781c0a34091cdc4f45cf2025e9511"
+EXPECTED_MANIFEST_MD5 = "fe59703e0cfff51544d02706d9994342"
+EXPECTED_MANIFEST_SHA256 = "a578853495cb88bba628174f2b44d0487946589d40a7ecdd977afbc13c8d603e"
 EXPECTED_IDS = [
     "e01-soft-almond",
     "e05-big-round-highlight",
@@ -40,6 +40,9 @@ EXPECTED_IDS = [
     "c22-crown",
     "c23-earmuffs",
     "c24-heart-eyes",
+    "c25-top-hat",
+    "c26-waving-paw",
+    "c27-cool-shades",
 ]
 
 ID_RE = re.compile(r"^[a-z0-9-]{1,40}$")
@@ -83,7 +86,7 @@ def test_manifest_and_assets():
     assert m.get("fallback") == "e01-soft-almond", f"unexpected fallback: {m.get('fallback')}"
 
     rot = m.get("rotation")
-    assert isinstance(rot, list) and len(rot) == 28, f"expected 28 rotation entries, got {len(rot)}"
+    assert isinstance(rot, list) and len(rot) == 31, f"expected 31 rotation entries, got {len(rot)}"
     ids = [r["id"] for r in rot]
     assert ids == EXPECTED_IDS, f"rotation id list mismatch: {ids}"
 
@@ -112,7 +115,7 @@ def test_manifest_and_assets():
         "PROVENANCE.json should not be deployed to hub/site"
     )
     prov = json.loads(read_text("hub", "src", "assets", "brand", "daily", "PROVENANCE.json"))
-    assert len(prov["records"]) == 28, "PROVENANCE.json must have 28 records"
+    assert len(prov["records"]) == 31, "PROVENANCE.json must have 31 records"
     by_id = {rec["id"]: rec for rec in prov["records"]}
     for r in rot:
         rec = by_id[r["id"]]
@@ -301,11 +304,11 @@ async function runCase({ nowIso, manifestOverride, fetchFail, httpStatus = 200, 
     assert.strictEqual(el.attrs.title, "Today's cat: " + e1.name);
   }
 
-  // 3. Full 28-day cycle (Nov 20 + 0..27) hits all 28 ids in order, including Week 5 c22/c23/c24, and wraps on day 28
-  for (let d = 0; d <= 28; d++) {
+  // 3. Full 31-day cycle (Nov 20 + 0..30) hits all 31 ids in order, including Week 5 c22/c23/c24 and Week 6 c25/c26/c27, and wraps on day 31
+  for (let d = 0; d <= 31; d++) {
     const dt = new Date(Date.UTC(2026, 10, 20 + d, 19, 0, 0));
     const r = await runCase({ nowIso: dt.toISOString() });
-    const entry = manifest.rotation[d % 28];
+    const entry = manifest.rotation[d % 31];
     if (entry.id === "e01-soft-almond") {
       assert.strictEqual(r.preloadedSrc, null, "day " + d + " should stay on fallback");
     } else {
@@ -330,8 +333,8 @@ async function runCase({ nowIso, manifestOverride, fetchFail, httpStatus = 200, 
       return manifest.rotation.findIndex(x => x.id === m[1]);
     };
     const i1 = await getIdx(d1), i2 = await getIdx(d2), i3 = await getIdx(d3);
-    assert.strictEqual((i1 + 1) % 28, i2, "DST step1 failed for " + d1 + "->" + d2);
-    assert.strictEqual((i2 + 1) % 28, i3, "DST step2 failed for " + d2 + "->" + d3);
+    assert.strictEqual((i1 + 1) % 31, i2, "DST step1 failed for " + d1 + "->" + d2);
+    assert.strictEqual((i2 + 1) % 31, i3, "DST step2 failed for " + d2 + "->" + d3);
   }
 
   // 5. Poisoned rotation[].svg URL is ignored; long name is capped at 40 chars
@@ -361,7 +364,7 @@ async function runCase({ nowIso, manifestOverride, fetchFail, httpStatus = 200, 
   assert.strictEqual(rBad.preloadedSrc, null);
   assert.strictEqual(rBad.els[0].style.maskImage, undefined);
 
-  console.log("node runtime checks: OK (7 scenarios, full 28-day cycle + DST)");
+  console.log("node runtime checks: OK (7 scenarios, full 31-day cycle + DST)");
 })().catch(err => {
   console.error(err);
   process.exit(1);
@@ -393,4 +396,4 @@ if __name__ == "__main__":
     test_dom_hooks_and_scripts()
     test_runtime_behavior_in_node()
     test_topic_rooms_untouched()
-    print("hub_cat_rotation.test.py: ALL CHECKS PASSED (28 cats, manifest, SVGs, DOM, CSS, invariants, Node runtime)")
+    print("hub_cat_rotation.test.py: ALL CHECKS PASSED (31 cats, manifest, SVGs, DOM, CSS, invariants, Node runtime)")

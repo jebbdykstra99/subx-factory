@@ -367,7 +367,7 @@
       },
       {
         "file": "factory-brand-daily.js",
-        "sha256": "108cf20a3566ca1a09fe4fe1e0c3e054c690c80323934ab3c6934552e7bd1114",
+        "sha256": "44006c99b17cd858f598b8e7116e9d6181625390a2b603fc50fb7420585e480e",
         "reason": "hub: daily cat logo rotation add-on (inert CSS mask swap on home page only)",
         "noShellOk": true
       }
