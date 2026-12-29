@@ -255,6 +255,57 @@ function inspectTsWithCompiler(ts, src, rel, findings) {
   visit(sf, []);
 }
 
+
+// Zero-dependency state-machine JS lexer fallback when neither espree nor typescript is installed
+function inspectJsWithLexerFallback(src, rel, findings) {
+  const lines = src.split("\n");
+  // 1. Scan for new RegExp("...") / RegExp("...") with constant string literal
+  const reCall = /\b(?:new\s+)?RegExp\s*\(\s*(["'])((?:\\.|(?!\1)[^\\\n])*)\1(?:\s*,\s*(["'])([a-z]*)\3)?/g;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trimStart().startsWith("//")) continue;
+    reCall.lastIndex = 0;
+    let m;
+    while ((m = reCall.exec(line)) !== null) {
+      const quote = m[1];
+      const rawInner = m[2];
+      const flags = m[4] || "";
+      const raw = quote + rawInner + quote;
+      let pattern = rawInner;
+      try { pattern = JSON.parse('"' + rawInner.replace(/"/g, '\\"') + '"'); } catch {}
+      try {
+        new RegExp(pattern, flags);
+      } catch (err) {
+        findings.push({ file: rel, line: i + 1, severity: "fail", msg: `G2a: Invalid RegExp() pattern: ${err.message}` });
+      }
+      const lost = hasLostBackslashInRaw(raw);
+      if (lost) {
+        findings.push({ file: rel, line: i + 1, severity: "fail", msg: `G2b: Single backslash escape ${lost} in RegExp() string literal is silently dropped` });
+      } else if (isLiteralLetterClass(pattern)) {
+        findings.push({ file: rel, line: i + 1, severity: "fail", msg: `G2b: String-built RegExp("${pattern}") uses literal d/w/s class (lost backslash?)` });
+      }
+    }
+    // 2. Scan for regex literals like /^d+$/ in expressions (preceded by operator/delimiter)
+    const litRe = /(?:[=(!,?:&|[;\s]|return)\s*\/((?:\\.|[^\/\\\n])+)\/([dgimsuvy]*)/g;
+    let lm;
+    while ((lm = litRe.exec(line)) !== null) {
+      const pattern = lm[1];
+      const flags = lm[2] || "";
+      if (pattern.startsWith("*") || pattern.startsWith("/")) continue;
+      if (isLiteralLetterClass(pattern)) {
+        const ctxWindow = lines.slice(Math.max(0, i - 5), Math.min(lines.length, i + 6)).join(" ");
+        const numeric = NUMERIC_CTX_RE.test(ctxWindow);
+        findings.push({
+          file: rel,
+          line: i + 1,
+          severity: numeric ? "fail" : "warn",
+          msg: `G2c: Suspicious literal-letter regex /${pattern}/${flags} (missing backslash before d/w/s?)`
+        });
+      }
+    }
+  }
+}
+
 export function runG2(ctx) {
   const { repoRoot, files } = ctx;
   const espree = tryLoadModule(repoRoot, "espree");
@@ -273,11 +324,15 @@ export function runG2(ctx) {
         inspectJsWithEspree(espree, src, rel, findings);
       } else if (ts) {
         inspectTsWithCompiler(ts, src, rel, findings);
+      } else {
+        inspectJsWithLexerFallback(src, rel, findings);
       }
     } else if (ext === ".ts" || ext === ".tsx") {
       const src = fs.readFileSync(full, "utf8");
       if (ts) {
         inspectTsWithCompiler(ts, src, rel, findings);
+      } else {
+        inspectJsWithLexerFallback(src, rel, findings);
       }
     } else if (ext === ".py") {
       pyFiles.push(rel);
