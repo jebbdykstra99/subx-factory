@@ -1,6 +1,6 @@
 {
   "gate_version": "1.0.0",
-  "head": "ca1a2548be33fbc958e22df46bd4836cddede1b0",
+  "head": "74c865a3065052a824f5eec9b3d935c4a6533a4e",
   "base_main": "d56e5a63d5336f49dfc059d5b4e9794f723ae4c3",
   "merge_base": "d56e5a63d5336f49dfc059d5b4e9794f723ae4c3",
   "merge_tree": "fd6e206dc6bb977a11d2c3b07af792794dd54290",
@@ -8,9 +8,9 @@
   "warn_only": true,
   "merge_tests": {
     "command": "python3 test/ci_pinning.test.py && node tools/gate/gate.mjs --selftest",
-    "ok": false,
-    "exitCode": 1,
-    "summary": "  [PASS] G7-dash    planted em-dash in public output |   [PASS] G8         planted localStorage tracking without privacy update |   [PASS] G9         planted setTimeout/waitForTimeout in test |   [PASS] G10        planted failing repro check |   [PASS] G11        planted unpinned workflow + npm inst"
+    "ok": true,
+    "exitCode": 0,
+    "summary": "  [PASS] G9         planted setTimeout/waitForTimeout in test |   [PASS] G10        planted failing repro check |   [PASS] G11        planted unpinned workflow + npm install + Node 20"
   },
   "rules": [
     {
@@ -20,14 +20,8 @@
     },
     {
       "id": "G2",
-      "status": "warn",
-      "findings": [
-        {
-          "file": "tools/gate/lib/py_regex_ast.py",
-          "line": 55,
-          "msg": "G2c: Suspicious literal-letter regex pattern '[dws]' (missing backslash before d/w/s?)"
-        }
-      ]
+      "status": "pass",
+      "findings": []
     },
     {
       "id": "G3",
@@ -122,21 +116,6 @@
           "file": "test/shell_pin.test.py",
           "line": 158,
           "msg": "Cache-bust reference gate.js?v=1 points to missing file"
-        },
-        {
-          "file": "tools/gate/selftest.mjs",
-          "line": 128,
-          "msg": "Cache-bust ?v=113c11aeb2 for /hub.css does not match sha256[:10] (8d19dda371)"
-        },
-        {
-          "file": "tools/gate/selftest.mjs",
-          "line": 141,
-          "msg": "Cache-bust ?v=deadbeef01 for /hub.css does not match sha256[:10] (8d19dda371)"
-        },
-        {
-          "file": "tools/gate/selftest.mjs",
-          "line": 164,
-          "msg": "Cache-bust ?v=0000000000 for /hub.css does not match sha256[:10] (8d19dda371)"
         }
       ],
       "would_fail": true
@@ -286,15 +265,8 @@
     },
     {
       "id": "G10",
-      "status": "warn",
-      "findings": [
-        {
-          "file": "build/rebuild.sh --check",
-          "line": 0,
-          "msg": "Generated/repro check failed (bash build/rebuild.sh --check):     at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35) |     at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33) { |   code: 'ERR_MODULE_NOT_FOUND' | } |  | Node.js v24.24.0"
-        }
-      ],
-      "would_fail": true
+      "status": "pass",
+      "findings": []
     },
     {
       "id": "G11",
