@@ -62,6 +62,14 @@
     for (i = 0; i < cards.length; i++) cards[i].hidden = cards[i].getAttribute('data-feat') !== p.room;
     for (i = 0; i < sets.length; i++) sets[i].hidden = sets[i].getAttribute('data-feat') !== p.room;
     hero.setAttribute('data-feat-room', p.room);
+    // Deep audit 2026-12-29: the card shown today loads eagerly at high priority; every other card stays lazy.
+    // Runs before feat-ready reveals the card, so the first hero is never lazy.
+    for (i = 0; i < cards.length; i++) {
+      var fimg = cards[i].querySelector('.feat-media img');
+      if (!fimg) continue;
+      if (cards[i].hidden) { fimg.setAttribute('loading', 'lazy'); fimg.removeAttribute('fetchpriority'); }
+      else { fimg.setAttribute('loading', 'eager'); fimg.setAttribute('fetchpriority', 'high'); }
+    }
     hero.classList.add('feat-ready');
     return p;
   })();
@@ -718,7 +726,7 @@ function filterSuggestedRail(hideRooms) {
   var topicSlug = document.body && document.body.classList.contains('topic-room') ? document.body.getAttribute('data-topic') : null;
   if (topicSlug && !feed) watchSuggestedRail([{ domain: 'subx.it/t/' + topicSlug }]);
   if (feed) {
-    Promise.all([getJSON('/highlights.json?v=d9dc228224'), getJSON('/rooms.json?v=2acc2f63bc')]).then(function (pair) {
+    Promise.all([getJSON('/highlights.json?v=c2e807d8eb'), getJSON('/rooms.json?v=2acc2f63bc')]).then(function (pair) {
       paintHome(pair[0], (pair[1] && pair[1].rooms) || []);
     }).catch(function () { feed.innerHTML = '<div class="post-empty">Highlights are unavailable right now. Open a room from the list.</div>'; });
   }
@@ -726,7 +734,7 @@ function filterSuggestedRail(hideRooms) {
     // highlights.json is already in flight on the home page (the feed started it). Elsewhere, use the preview
     // copied onto rooms.json at build time, so this page does not start a second request.
     var roomsP = getJSON('/rooms.json?v=2acc2f63bc');
-    var hlP = jsonCache['/highlights.json?v=d9dc228224'];
+    var hlP = jsonCache['/highlights.json?v=c2e807d8eb'];
     var itemsP = hlP ? hlP.then(function (d) { return (d && d.items) || []; }, function () { return []; }) : Promise.resolve([]);
     Promise.all([roomsP, itemsP]).then(function (pair) {
       var latest = latestByRoom(pair[1]);
@@ -1097,7 +1105,7 @@ function filterSuggestedRail(hideRooms) {
       hubSave(); renderHub('following'); paintBadge();
       var again = document.querySelector('[data-follow-room="' + room + '"]'); if (again) again.focus();
     });
-    Promise.all([getJSON('/rooms.json?v=2acc2f63bc'), getJSON('/highlights.json?v=d9dc228224')]).then(function (d) {
+    Promise.all([getJSON('/rooms.json?v=2acc2f63bc'), getJSON('/highlights.json?v=c2e807d8eb')]).then(function (d) {
       hubRooms = ((d[0] && d[0].rooms) || []).filter(function (r) { return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain) && !HUB_HELD[r.room]; });
       hubDomains = {}; hubNotifs = {};
       hubRooms.forEach(function (r) { hubDomains[String(r.domain).toLowerCase()] = true; hubNotifs[r.room] = r.notifs === true; });
@@ -1411,5 +1419,38 @@ function filterSuggestedRail(hideRooms) {
     searchRooms = TOPIC_SEARCH.slice();
     setExpanded(false);
     renderResults('');
+  })();
+
+  // Deep audit 2026-12-29: on phones and tablets (<= 900px, the shell's MOBILE_NAV_MQ) the closed off-canvas
+  // drawer (#sidebar) stays out of the Tab order and the accessibility tree: inert + aria-hidden while
+  // body.nav-open is absent. Opening the drawer removes both; closing puts them back and, if focus was inside
+  // the drawer, returns focus to the hamburger. Above 900px the sidebar is the permanent left nav and is never
+  // inert. Only attributes on #sidebar change; the sign-in modal (#cv-auth-overlay) is outside it.
+  (function () {
+    var side = document.getElementById('sidebar');
+    if (!side) return;
+    var mq = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+    function syncDrawer() {
+      var mobile = mq ? mq.matches : window.innerWidth <= 900;
+      var closed = mobile && !document.body.classList.contains('nav-open');
+      if (closed) {
+        var hadFocus = side.contains(document.activeElement);
+        side.setAttribute('inert', '');
+        side.setAttribute('aria-hidden', 'true');
+        if (hadFocus) {
+          var ham = document.getElementById('hamburger');
+          if (ham && ham.offsetParent !== null) ham.focus();
+        }
+      } else {
+        side.removeAttribute('inert');
+        side.removeAttribute('aria-hidden');
+      }
+    }
+    syncDrawer();
+    if (window.MutationObserver) {
+      new MutationObserver(syncDrawer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (mq && mq.addEventListener) mq.addEventListener('change', syncDrawer);
+    else window.addEventListener('resize', syncDrawer);
   })();
 })();
