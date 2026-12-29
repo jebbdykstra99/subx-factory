@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+git fetch origin main --quiet || true
+node tools/gate/gate.mjs --pr --base origin/main --out gate-report.json
+node tools/gate/gate.mjs --merge-result --base origin/main --out gate-report.json
