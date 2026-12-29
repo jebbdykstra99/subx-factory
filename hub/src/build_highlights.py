@@ -877,6 +877,8 @@ def main():
     print('highlights: %d items from %d rooms; suggested rooms: %d (wrote %s)' % (len(items), len(counts), len(suggest), DATA))
     for room, rep in report.items():
         print('  %-20s kept %-2s fetched %-3s %s %s' % (room, rep.get('kept'), rep.get('fetched'), rep.get('skipped', ''), rep.get('dropped') or ''))
+        if rep.get('error'):
+            print('highlights-error: %s' % room)
     return 0
 
 if __name__ == '__main__':

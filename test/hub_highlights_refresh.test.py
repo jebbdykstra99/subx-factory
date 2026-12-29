@@ -40,9 +40,9 @@ for f in ('rooms.json', 'rail.json', 'stories.json'):
     if os.path.exists(p):
         open(p, 'a').write('\\n')
 open(os.path.join(here, 'templates', 'index.html'), 'a').write('<!-- fake -->')
-if mode == 'roomerror':
-    print('  gpchat               kept 0  fetched 0   error: HTTP 503')
 print('highlights: fake')
+if mode == 'roomerror':
+    print('highlights-error: gpchat')
 '''
 
 
@@ -64,7 +64,6 @@ def run(d, items, mode='ok'):
     env.pop('GITHUB_OUTPUT', None)
     p = subprocess.run([sys.executable, 'tools/hub_highlights_refresh.py', '--builder', 'hub/src/fake_builder.py'],
                        cwd=d, capture_output=True, text=True, env=env)
-    if os.environ.get('DBG'): print(p.stdout, p.stderr)
     return p.returncode, p.stdout + p.stderr
 
 
