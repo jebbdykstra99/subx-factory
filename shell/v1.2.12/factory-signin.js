@@ -555,11 +555,93 @@
       attached = true;
       ensureJoinAuthCss();
       active = !!auth.currentUser;
+      var bound = new Map();
+      var watchedSelector = Object.keys(noticeIds).concat(['name-prefix-nudge', 'early-welcome'])
+        .map(function (id) { return '#' + id; }).join(',');
+
+      function bind(el, kind) {
+        if (!el || el.nodeType !== 1) return;
+        var previous = bound.get(el);
+        if (previous === 'notice' || previous === kind) return;
+        bound.set(el, kind);
+        if (kind === 'notice') {
+          observer.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
+        } else {
+          // Only direct children: enough to discover notices created later in this container.
+          observer.observe(el, { childList: true, subtree: false });
+        }
+      }
+      function syncWatch() {
+        if (bound.size) {
+          var detached = false;
+          bound.forEach(function (kind, el) { if (!el.isConnected) detached = true; });
+          if (detached) {
+            var pending = observer.takeRecords();
+            observer.disconnect();
+            bound.clear();
+            if (pending.length) queueMicrotask(function () { onMutations(pending); });
+          }
+        }
+        if (document.body) bind(document.body, 'children');
+        else bind(document.documentElement, 'children');
+
+        var compose = document.getElementById('thoughts-compose-wrap');
+        bind(compose, 'children');
+        if (compose && compose.parentNode && compose.parentNode.nodeType === 1) bind(compose.parentNode, 'children');
+        ['chat-thread-view', 'nav-nests', 'nav-nest-form', 'stories-composer', 'name-prompt'].forEach(function (id) {
+          var container = document.getElementById(id);
+          if (!container) return;
+          bind(container, 'children');
+          if (id === 'nav-nests' || id === 'stories-composer') {
+            // These notices sit one level below their container.
+            Array.prototype.forEach.call(container.children, function (child) {
+              if (id === 'stories-composer' || (child.id !== 'nav-nests-items')) bind(child, 'children');
+            });
+          }
+        });
+        var nav = document.querySelector('.sidebar nav');
+        if (nav) {
+          bind(nav, 'children');
+          var mainUl = nav.querySelector('ul');
+          if (mainUl) {
+            bind(mainUl, 'children');
+            if (mainUl.parentNode) bind(mainUl.parentNode, 'children');
+          }
+        }
+        document.querySelectorAll(watchedSelector).forEach(function (el) {
+          bind(el, 'notice');
+          if (el.parentNode && el.parentNode.nodeType === 1) bind(el.parentNode, 'children');
+        });
+        document.querySelectorAll('.profile-edit-card').forEach(function (el) { bind(el, 'children'); });
+      }
+      function clearVerifiedNotices() {
+        var current = host.fbAuth && host.fbAuth.currentUser;
+        if (!current || !current.emailVerified) return;
+        Object.keys(noticeIds).forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el && /Verify your email/i.test(el.textContent || '')) clearText(el);
+        });
+        if (document.body) {
+          Array.prototype.slice.call(document.body.children).forEach(function (el) {
+            if (isToast(el) && /Verify your email/i.test(el.textContent || '')) el.remove();
+          });
+        }
+      }
       var onMutations = function (records) {
+        var structural = records.some(function (r) {
+          return r.type === 'childList' && Array.prototype.some.call(r.addedNodes || [], function (n) { return n.nodeType === 1; }) ||
+            (r.type === 'childList' && r.removedNodes && Array.prototype.some.call(r.removedNodes, function (n) { return bound.has(n); }));
+        });
+        if (structural) syncWatch();
         if (signedIn()) return;
         records.forEach(function (r) {
           var target = r.target && r.target.nodeType === 3 ? r.target.parentNode : r.target;
           var nodes = [target].concat(Array.prototype.slice.call(r.addedNodes || []));
+          Array.prototype.forEach.call(r.addedNodes || [], function (n) {
+            if (n.nodeType === 1 && n.querySelectorAll) {
+              Array.prototype.push.apply(nodes, n.querySelectorAll(watchedSelector));
+            }
+          });
           nodes.forEach(function (el) {
             if (settling && el && el.nodeType === 1 && noticeIds[el.id] && !preserve(el.textContent || '')) clearText(el);
             else if (settling && el && el.nodeType === 1 && isToast(el)) el.remove();
@@ -568,11 +650,23 @@
         });
       };
       observer = new MutationObserver(onMutations);
-      observer.observe(document.documentElement || document.body, {
-        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden']
-      });
+      syncWatch();
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncWatch, { once: true });
       auth.onAuthStateChanged(function (user) {
-        if (user) { active = true; settling = false; return; }
+        syncWatch();
+        if (user) {
+          active = true; settling = false;
+          // The core listener only writes a verification notice for unverified users.
+          // A verified account must not inherit the previous account's notice.
+          if (user.emailVerified) {
+            clearVerifiedNotices();
+            Promise.resolve().then(function () {
+              syncWatch();
+              clearVerifiedNotices();
+            });
+          }
+          return;
+        }
         var transitioned = active;
         active = false;
         if (transitioned) clearAll();
@@ -581,7 +675,9 @@
           // Include notices written by teardown listeners later in the same auth event.
           settling = true;
           Promise.resolve().then(function () {
+            syncWatch();
             onMutations(observer.takeRecords());
+            Object.keys(noticeIds).forEach(function (id) { guard(document.getElementById(id)); });
             settling = false;
           });
         }
