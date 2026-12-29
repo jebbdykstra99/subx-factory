@@ -84,6 +84,27 @@ Master console.
     cd hub && firebase hosting:channel:deploy golive --only hub --expires 7d --project subx-skins   # preview (Firebase adds noindex on channels)
     cd hub && firebase deploy --only hosting:hub --project subx-skins                              # production (live channel of subx-hub)
 
+Privacy checks: Firebase runs the hub's `predeploy` hook before every hub and preview deployment.
+It verifies the committed privacy page, a fresh render, the actual upload directory, and the
+append-only approval record in `docs/LEGAL_APPROVALS.json`. To add an approval, append an entry;
+never edit or remove an existing one. `npm test` at the repository root runs the privacy and approval tests.
+
+From the repository root, run the same check explicitly with:
+
+    python3 scripts/predeploy-privacy-check
+
+Staged hub copies must run the hook against the reviewed repository checkout:
+
+    SUBX_PRIVACY_SOURCE=/path/to/reviewed/repo firebase deploy --only hosting:hub --project subx-skins --non-interactive
+
+After an approved production deployment, run this read-only check from the repository root:
+
+    python3 scripts/postdeploy-privacy-check
+
+It fetches `https://subx.it/privacy.html` (`/privacy` returns 404) and fails unless the live bytes
+match the latest approved SHA-256. A mismatch requires investigation; do not treat the deployment
+as verified. These checks do not replace the owner's approval to deploy.
+
 ### WHOMARK spec §7 deviation
 
 The hub is light-only, so it ships no dark (`color-dark`) or mono files, and it ships 9 of the 36 final-v4.1 SVGs (only those referenced: `whomark-{human,ai,hybrid}-{s14,s16,lg}-color.svg`) plus the referenced og/corner PNGs.

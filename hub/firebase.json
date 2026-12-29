@@ -2,6 +2,7 @@
   "hosting": {
     "target": "hub",
     "public": "site",
+    "predeploy": ["python3 predeploy-privacy.py"],
     "ignore": [
       "firebase.json",
       "**/.*"

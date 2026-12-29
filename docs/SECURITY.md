@@ -56,6 +56,10 @@ Safe hub-only production command (Jebb still approves the live step):
 cd hub && firebase deploy --only hosting:hub --project subx-skins --non-interactive
 ```
 
+The hub-only hub/firebase.json runs its privacy predeploy hook, which runs
+scripts/predeploy-privacy-check. After production deployment, run python3 scripts/postdeploy-privacy-check
+from the repository root and require a match with the latest legal approval. See hub/README.md for staged copies.
+
 Preview channel (also owner-approved): `cd hub && firebase hosting:channel:deploy golive --only hub --expires 7d --project subx-skins` (`hub/README.md`). Never point hub Hosting at the Master console site. Never deploy rules from this repo. `factory/firestore.indexes.json` is not the project's full index set.
 
 ## Decoy and defense privacy

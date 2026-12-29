@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILE = "hub/site/privacy.html"
 RECORD = "docs/LEGAL_APPROVALS.json"
 FIELDS = ("file", "sha256", "approvedBy", "date")
+OPTIONAL_FIELDS = ("note",)
 
 
 def fail(message):
@@ -33,22 +34,27 @@ def unique_object(pairs):
     return result
 
 
-def current_approval():
+def parse_approvals(text):
     try:
-        with open(os.path.join(ROOT, RECORD), encoding="utf-8") as f:
-            entries = json.load(f, object_pairs_hook=unique_object)
-    except (OSError, ValueError) as e:
+        entries = json.loads(text, object_pairs_hook=unique_object)
+    except ValueError as e:
         fail("cannot read %s: %s" % (RECORD, e))
     if not isinstance(entries, list):
         fail("%s must be a JSON list of approval entries." % RECORD)
-    current = None
     for i, entry in enumerate(entries):
         if not isinstance(entry, dict):
             fail("%s entry %d must be an object." % (RECORD, i))
-        if entry.get("file") != FILE:
-            continue
-        for field in FIELDS:
-            if not isinstance(entry.get(field), str) or not entry[field].strip():
+        keys = set(entry)
+        missing = set(FIELDS) - keys
+        extra = keys - set(FIELDS) - set(OPTIONAL_FIELDS)
+        if missing or extra:
+            fail("%s entry %d has invalid fields (missing: %s; not allowed: %s). Allowed: %s."
+                 % (RECORD, i, ", ".join(sorted(missing)) or "none",
+                    ", ".join(sorted(extra)) or "none", ", ".join(FIELDS + OPTIONAL_FIELDS)))
+        if entry["file"] != FILE:
+            fail("%s entry %d must name %s." % (RECORD, i, FILE))
+        for field in entry:
+            if not isinstance(entry[field], str) or not entry[field].strip():
                 fail("%s entry %d for %s needs a non-empty %r." % (RECORD, i, FILE, field))
         if not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"]):
             fail("%s entry %d for %s has an invalid sha256." % (RECORD, i, FILE))
@@ -59,10 +65,23 @@ def current_approval():
             datetime.date.fromisoformat(date)
         except ValueError:
             fail("%s entry %d for %s needs a valid date (YYYY-MM-DD)." % (RECORD, i, FILE))
-        current = entry
-    if current is None:
+    return entries
+
+
+def load_approvals():
+    try:
+        with open(os.path.join(ROOT, RECORD), encoding="utf-8") as f:
+            text = f.read()
+    except (OSError, ValueError) as e:
+        fail("cannot read %s: %s" % (RECORD, e))
+    return parse_approvals(text)
+
+
+def current_approval():
+    entries = load_approvals()
+    if not entries:
         fail("%s has no legal approval for %s." % (RECORD, FILE))
-    return current
+    return entries[-1]
 
 
 def check(path, label, approval):
