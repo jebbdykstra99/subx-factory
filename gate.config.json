@@ -1,0 +1,58 @@
+{
+  "mode": "warn-only",
+  "baseRef": "origin/main",
+  "publicGlobs": [
+    "hub/site/**",
+    "factory/**",
+    "shell/**"
+  ],
+  "internalDocGlobs": [
+    "docs/**",
+    "*.md"
+  ],
+  "assetRoots": [
+    "hub/site",
+    "factory",
+    "."
+  ],
+  "pins": [
+    {
+      "type": "shell-json",
+      "file": "shell/v1.2.12/SHELL.json"
+    },
+    {
+      "type": "legal-approvals",
+      "file": "docs/LEGAL_APPROVALS.json",
+      "optional": true
+    }
+  ],
+  "flags": {},
+  "piiAllowlist": [],
+  "checkGrokPublicLabels": false,
+  "checkDashesPublic": false,
+  "privacyPages": [
+    "hub/site/privacy.html"
+  ],
+  "reproChecks": [
+    {
+      "name": "build/rebuild.sh --check",
+      "cmd": "bash build/rebuild.sh --check"
+    },
+    {
+      "name": "tools/brand_render.py --check",
+      "cmd": "python3 tools/brand_render.py --check"
+    }
+  ],
+  "testCommand": "python3 test/ci_pinning.test.py && node tools/gate/gate.mjs --selftest",
+  "ignorePaths": [
+    "node_modules/",
+    ".git/",
+    ".next/",
+    "dist/",
+    "build/cache/",
+    "gate-report.json",
+    "tools/gate/fixtures/",
+    "package-lock.json",
+    "test/fixtures/shell_drift/"
+  ]
+}
