@@ -160,7 +160,9 @@
     var st = document.createElement('style');
     st.id = 'join-auth-css';
     st.textContent =
-      '.conv-modal-tabs.is-join-hidden{display:none;}#cv-panel-login.is-google-blocked #cv-google-login,#cv-panel-login.is-google-blocked .conv-modal-divider,#cv-panel-login.is-google-blocked #cv-use-email-btn,#cv-panel-login.is-google-blocked #cv-email-signin,#cv-panel-login.is-google-blocked #cv-guest-login{display:none;}.conv-email-toggle{width:100%;padding:0.55rem;margin:0.15rem 0 0.35rem;background:transparent;border:1px solid var(--border,rgba(0,0,0,0.14));border-radius:50px;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--text-muted,#666);}.conv-email-toggle:hover{color:var(--text,#111);}.cv-email-signin{margin-top:0.2rem;}.conv-google-btn{margin-bottom:0.2rem;}';
+      '.conv-modal-tabs.is-join-hidden{display:none;}#cv-panel-login.is-google-blocked #cv-google-login,#cv-panel-login.is-google-blocked .conv-modal-divider,#cv-panel-login.is-google-blocked #cv-use-email-btn,#cv-panel-login.is-google-blocked #cv-email-signin,#cv-panel-login.is-google-blocked #cv-guest-login{display:none;}.conv-email-toggle{width:100%;padding:0.55rem;margin:0.15rem 0 0.35rem;background:transparent;border:1px solid var(--border,rgba(0,0,0,0.14));border-radius:50px;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--text-muted,#666);}.conv-email-toggle:hover{color:var(--text,#111);}.cv-email-signin{margin-top:0.2rem;}.conv-google-btn{margin-bottom:0.2rem;}' +
+      // Fallback for rooms that do not load the shared shell stylesheet.
+      'html:not([data-subx-shell]) #cv-auth-overlay .conv-modal-check a,html:not([data-subx-shell]) #cv-auth-overlay .legal-consent a{color:var(--text,#0f1419);text-decoration:underline;}html:not([data-subx-shell]) #cv-auth-overlay .conv-modal-submit:disabled,html:not([data-subx-shell]) #cv-auth-overlay .conv-google-btn:disabled,html:not([data-subx-shell]) #cv-auth-overlay .conv-guest-btn:disabled{background:var(--bg,#fff);color:var(--text-muted,#536471);border:1px solid var(--text-muted,#536471);opacity:1;cursor:not-allowed;}';
     document.head.appendChild(st);
   }
   function ageCheckLabel() {
@@ -490,7 +492,110 @@
     });
   }
 
+  // Clear account-bound notices on sign-out. This module is shared with forked rooms
+  // and keeps the core factory.js within its byte budget.
+  (function () {
+    if (typeof MutationObserver === 'undefined' || !document || !document.documentElement) return;
+    var noticeIds = {
+      'thoughts-compose-err': 1, 'chat-compose-err': 1, 'stories-composer-err': 1,
+      'nest-add-err': 1, 'name-prompt-err': 1, 'profile-edit-err': 1
+    };
+    var attached = false;
+    var active = false;
+    var observer = null;
+    var settling = false;
+
+    function signedIn() { return !!(host.fbAuth && host.fbAuth.currentUser); }
+    function isToast(el) {
+      return el.parentNode === document.body && el.tagName === 'DIV' &&
+        el.getAttribute('role') === 'status' && el.style &&
+        el.style.position === 'fixed' && el.style.bottom === '24px';
+    }
+    function preserve(text) {
+      return /^(Feed: |Nest: |Feed is not connected\.|Chat is not connected\.|Chat is not enabled|Sign-in is unavailable|Sign in to )/.test(text) ||
+        // Suspension explains why the member is about to be signed out.
+        /account is suspended\./i.test(text);
+    }
+    function accountOnly(text) {
+      return /Verify your email/i.test(text) ||
+        /^(Posted\.|Display name saved\.|Profile saved\.|Blocked\. Their posts are hidden for you\.|Story is up for 24 hours\.|Story removed\.|Could not post\.|Could not update follow\.|Could not send\.)$/.test(text);
+    }
+    function clearText(el) {
+      if (el.textContent) el.textContent = '';
+    }
+    function guard(el) {
+      if (!el || el.nodeType !== 1 || signedIn()) return;
+      if (noticeIds[el.id] || isToast(el)) {
+        if (accountOnly(el.textContent || '')) {
+          if (isToast(el)) el.remove();
+          else clearText(el);
+        }
+      } else if ((el.id === 'name-prefix-nudge' || el.id === 'early-welcome') && !el.hidden) {
+        el.hidden = true;
+      }
+    }
+    function clearAll() {
+      Object.keys(noticeIds).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && !preserve(el.textContent || '')) clearText(el);
+      });
+      ['name-prefix-nudge', 'name-prompt', 'early-welcome'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && !el.hidden) el.hidden = true;
+      });
+      if (document.body) {
+        Array.prototype.slice.call(document.body.children).forEach(function (el) {
+          if (isToast(el)) el.remove();
+        });
+      }
+    }
+    function attach() {
+      var auth = host.fbAuth;
+      if (attached || !auth || typeof auth.onAuthStateChanged !== 'function') return;
+      attached = true;
+      ensureJoinAuthCss();
+      active = !!auth.currentUser;
+      var onMutations = function (records) {
+        if (signedIn()) return;
+        records.forEach(function (r) {
+          var target = r.target && r.target.nodeType === 3 ? r.target.parentNode : r.target;
+          var nodes = [target].concat(Array.prototype.slice.call(r.addedNodes || []));
+          nodes.forEach(function (el) {
+            if (settling && el && el.nodeType === 1 && noticeIds[el.id] && !preserve(el.textContent || '')) clearText(el);
+            else if (settling && el && el.nodeType === 1 && isToast(el)) el.remove();
+            else guard(el);
+          });
+        });
+      };
+      observer = new MutationObserver(onMutations);
+      observer.observe(document.documentElement || document.body, {
+        childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden']
+      });
+      auth.onAuthStateChanged(function (user) {
+        if (user) { active = true; settling = false; return; }
+        var transitioned = active;
+        active = false;
+        if (transitioned) clearAll();
+        Object.keys(noticeIds).forEach(function (id) { guard(document.getElementById(id)); });
+        if (transitioned) {
+          // Include notices written by teardown listeners later in the same auth event.
+          settling = true;
+          Promise.resolve().then(function () {
+            onMutations(observer.takeRecords());
+            settling = false;
+          });
+        }
+      });
+    }
+    host.attachAccountNoticeCleanup = attach;
+    attach();
+    if (!attached && host.authPersistPromise && typeof host.authPersistPromise.then === 'function') {
+      host.authPersistPromise.then(attach, function () {});
+    }
+  })();
+
   function handleRedirectResult() {
+    if (host.attachAccountNoticeCleanup) host.attachAccountNoticeCleanup();
     var fbAuth = host.fbAuth;
     if (!fbAuth) return Promise.resolve();
     if (peekGoogleRedirect()) setAuthPendingAttr(true);
