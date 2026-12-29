@@ -77,7 +77,10 @@ const newer = { room: 'gpchat', domain: 'gpchat.com', url: 'https://gpchat.com/?
   ok(html.indexOf('Only the tagline.') !== -1 && html.indexOf('>bare<') !== -1, 'tagline fallback and a bare room both render');
   const bareCard = html.split('hub-room-card').filter(part => part.indexOf('>bare<') !== -1)[0] || '';
   ok(bareCard.indexOf('hub-room-peek') === -1, 'a room with no highlight, brief, or tagline has no empty preview box');
-  ok((html.match(/class="hub-room-peek(?: |")/g) || []).length === rooms.rooms.length + 1, 'one preview per listed room plus the tagline-only room');
+  const held = ['boyfriendchat', 'boozechat'];
+  const listedRooms = rooms.rooms.filter(r => !held.includes(r.room));
+  ok((html.match(/class="hub-room-peek(?: |")/g) || []).length === listedRooms.length + 1, 'one preview per listed room plus the tagline-only room');
+  ok(held.every(id => html.indexOf(id) === -1), 'held rooms are not listed in the Rooms tab');
 
   const dir = boot({ 'hub-rooms': true, rooms: roomsPlus, highlights: { items: [] } });
   await tick(); await tick();

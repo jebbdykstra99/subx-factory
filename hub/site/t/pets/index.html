@@ -442,10 +442,20 @@
   body.hub-home .hamburger { width: 44px; height: 44px; }
   /* Light/Dark toggle and footer links: 44px tap targets (Minerva CDO, 2026-12-29). */
   body.hub-home .hub-theme-toggle-group button { min-height: 44px; }
-  body.hub-home .legal-footer a {
+  body.hub-home .legal-footer a,
+  body.hub-home .nav-legal a {
     display: inline-flex; align-items: center; justify-content: center;
     min-height: 44px; min-width: 44px; padding: 0 4px;
   }
+  /* Keep secondary hub views below the fixed phone and tablet menu button. */
+  @media (max-width: 900px) {
+    body.hub-home #page-hub-following,
+    body.hub-home #page-hub-notifications,
+    body.hub-home #page-hub-chat {
+      padding-top: calc(72px + env(safe-area-inset-top, 0px));
+    }
+  }
+
   /* Rotating hero photo (featured room heroImages, layout A on desktop and C on
      phone). hub.js adds the figure and .hx-on only when the featured room has
      photos; with none there is no element and no class, so nothing here applies.
@@ -481,7 +491,7 @@
     }
   }
   </style>
-  <link rel="preload" href="/t/pets/site.json?v=a91282e34c" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="/t/pets/site.json?v=061dafb262" as="fetch" crossorigin="anonymous">
 </head>
 <body class="hub-home topic-room" data-topic="pets" data-site-id="t-pets" data-uploads="off">
 
@@ -858,8 +868,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
-<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/t/pets/site.json?v=a91282e34c"></script>
-<script src="/hub.js?v=192e720078" defer></script>
+<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/t/pets/site.json?v=061dafb262"></script>
+<script src="/hub.js?v=87e610eeb6" defer></script>
 <script src="/takedown.js?v=34894c915e" defer></script>
 </body>
 </html>

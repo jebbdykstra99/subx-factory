@@ -217,11 +217,11 @@ import hashlib
 import struct
 
 PACK_MD5 = {  # Minerva CDO pack 2026-12-02 (MD5SUMS.txt), plus the 808chat NPS photo from alternates/
-    # 2026-12-29: samochat and ciachat are re-crops of the same Commons originals (Minerva CDO r2), so their MD5s are the new crops.
+    # 2026-12-29: 415chat, samochat and ciachat are re-crops of the same Commons originals (Minerva CDO), so their MD5s are the new crops.
     '27chat': '4e74de7407583fe606ec308f33d85dbb', '311chat': 'fc8975927c57bc680ef37d3094491078',
-    '415chat': '9eb4ec0211ab41f16622f4e726ffd4d2', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
+    '415chat': '87ea7a3a310beceaa5cff7910267a88a', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
     'bartchat': '6073db8e91e9d1149e2bcc93da5e5eed', 'buffetchat': '9484ae1d2f924831a8020c2dfc0d419f',
-    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': '758f4730fc323368028ca82e793248bc',
+    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': 'c9d717f99b2de27e36b7799f20eb89d6',
     'cobrachat': '1bf3b9a3321619417c37598042526406', 'gaichat': 'c7738e3aa13cf56c4590f06ee56d5e70',
     'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6ab0b3131ac38f69fecad2a02a12fda9',
 }

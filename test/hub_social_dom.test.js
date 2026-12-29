@@ -65,7 +65,10 @@ function boot(store, items, hash) {
 const tick = () => new Promise(r => setImmediate(r));
 const hrefs = h => (h.match(/href="([^"]*)"/g) || []).map(x => x.slice(6, -1));
 const allowed = new Set(rooms.rooms.map(r => r.domain.toLowerCase()));
-const notifRooms = rooms.rooms.filter(r => r.notifs === true), quiet = rooms.rooms.filter(r => r.notifs !== true);
+const held = ['boyfriendchat', 'boozechat'];
+const publicRooms = rooms.rooms.filter(r => !held.includes(r.room));
+const notifRooms = publicRooms.filter(r => r.notifs === true), quiet = rooms.rooms.filter(r => r.notifs !== true);
+const noHeld = h => held.every(id => h.indexOf(id) === -1);
 function onlyListed(h, frag) {
   return hrefs(h).every(u => { const m = /^https:\/\/([^/]+)\/(.*)$/.exec(u); return m && allowed.has(m[1]) && (m[2] === (frag ? '#' + frag : '')); });
 }
@@ -81,6 +84,7 @@ const badge = b => (b.hidden ? '' : b.textContent);
   ok(!/evil\.example/.test(f), 'Following: a highlight whose url or domain is not in rooms.json is dropped');
   ok(onlyListed(fl, ''), 'Following: room rows link only to rooms.json domains');
   ok(!/not a domain/.test(fl), 'Following: a room with a bad domain is not listed');
+  ok(noHeld(fl) && noHeld(f), 'Following: held rooms are not listed');
   ok(badge(a.els['hub-notif-badge']) === '' && a.els['hub-notif-badge'].hidden === true, 'E3: first follow sets a baseline, badge stays at 0 (not 9+)');
   a.go('#hub-notifications');
   const n = a.els['hub-notif-feed'].innerHTML, nr = a.els['hub-notif-rooms'].innerHTML;
@@ -90,9 +94,10 @@ const badge = b => (b.hidden ? '' : b.textContent);
   ok(hrefs(nr).length === notifRooms.length && notifRooms.every(r => hrefs(nr).indexOf('https://' + r.domain + '/#notifications') !== -1),
     'E2: one Open Notifications hand-off per room with notifs true (' + notifRooms.length + ')');
   ok(quiet.length > 0 && quiet.every(r => nr.indexOf(r.domain) === -1), 'E2: no notifications link for ' + quiet.map(r => r.room).join(', '));
+  ok(noHeld(nr) && noHeld(n), 'Notifications: held rooms are not listed');
   a.go('#hub-chat');
   const c = a.els['hub-chat-rooms'].innerHTML;
-  ok(onlyListed(c, 'chat') && hrefs(c).length === rooms.rooms.length, 'Chat: hand-offs go only to https://<rooms.json domain>/#chat, one per listed room');
+  ok(onlyListed(c, 'chat') && hrefs(c).length === publicRooms.length && noHeld(c), 'Chat: hand-offs go only to https://<rooms.json domain>/#chat, one per listed room');
   ok(a.writes.length > 0 && a.writes.every(k => k === 'hub.follows.v1'), 'storage: only hub.follows.v1 is written');
   const saved = JSON.parse(store['hub.follows.v1']);
   ok(JSON.stringify(Object.keys(saved).sort()) === '["rooms","seen"]' && saved.rooms[0] === first.room &&

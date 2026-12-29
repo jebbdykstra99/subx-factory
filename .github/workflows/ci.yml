@@ -70,6 +70,8 @@ jobs:
         run: python3 test/hub_featured_rotation.test.py
       - name: Hub home polish (14 full-bleed cards, even rotation, held boyfriendchat off public lists)
         run: python3 test/hub_home_polish.test.py
+      - name: Hub Rooms tab previews (held rooms excluded)
+        run: node test/hub_rooms_preview_dom.test.js && python3 test/hub_rooms_preview.test.py
       - name: Stories module (shell v1.2.7 default-on + text-only gate + hub hand-off; stories.json schema)
         run: python3 test/stories_module.test.py
       - name: Hub WHOMARK final-v4.1 (config, asset MD5s, titles, label rule, legend, banned names)

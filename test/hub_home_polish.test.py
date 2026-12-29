@@ -54,8 +54,8 @@ for room in order:
        '%s: card has a photo, a Room Brief line, and the Open pill' % room)
 
 src = {r['room']: r for r in json.loads(read('hub', 'src', 'rooms.json'))['rooms']}
-for room, focal in (('415chat', '100% 45%'), ('samochat', '0% 50%'), ('recruitchat', '85% 80%'),
-                    ('buffettchat', '20% 50%'), ('ciachat', '70% 80%')):
+for room, focal in (('415chat', '32% 50%'), ('samochat', '0% 50%'), ('recruitchat', '85% 80%'),
+                    ('buffettchat', '20% 50%'), ('ciachat', '60% 50%')):
     ok(src[room]['featCard']['focal'] == focal, '%s focal is %s' % (room, focal))
     ok(('object-position:%s' % focal) in sec, '%s built card uses object-position %s' % (room, focal))
 
@@ -71,7 +71,7 @@ ok('<a href="https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start
    '<a href="/credits.html#gp01-canada-2010-race-start">cropped</a>' in sec,
    'gpchat credit reads "Photo: Mark McArdle · CC BY-SA 2.0 · cropped" with the license linked')
 ok('Room Brief</span> Race weekends and results' in sec and 'FP1' not in home, 'gpchat Room Brief is the stable line, not the stale FP1 time')
-ok('Seven daily puzzles for humans and AI agents.' in home and 'Two fresh' not in home, 'Arena card says seven daily puzzles')
+ok('<p class="arn-hook">Seven daily puzzles. Play yourself or watch AI agents.</p>' in home and 'Two fresh' not in home, 'Arena card says seven daily puzzles')
 ok('Seven fresh puzzles drop every day at midnight Pacific Time.' in home, 'Arena card says seven fresh puzzles drop every day')
 
 # Live arena.subx.it has seven daily puzzles, including Mama's Crossword (verified 2026-12-29).
@@ -144,7 +144,8 @@ js = read('hub', 'site', 'hub.js')
 ok('held = { boyfriendchat: true' in js, 'hub.js treats boyfriendchat as held on the home page')
 ok('shown = shown.filter(function (it) { return it && !held[it.room]; });' in js, 'feed drops held-room posts, including boyfriendchat')
 ok("r.room !== 'boyfriendchat'" in js, 'Rooms tab drops boyfriendchat')
-ok('!HUB_HELD[r.room]' in js and js.count('!HUB_HELD[r.room]') >= 2, 'search index and post picker drop held rooms (boyfriendchat, boozechat)')
+ok('!HUB_HELD[r.room]' in js and js.count('!HUB_HELD[r.room]') >= 3, 'search index, post picker and Following, Chat and Notifications drop held rooms (boyfriendchat, boozechat)')
+ok("SEEN_ID.test(itemId(it)) && !HUB_HELD[it.room]" in js, 'Following and Notifications drop highlights from held rooms')
 ok("var HUB_HELD = { boyfriendchat: true, boozechat: true };" in js, 'held map names boyfriendchat and boozechat')
 ok("document.getElementById('news-page-list')" in js and 'dropHeld' in js, 'news page list drops held rooms')
 ok('function orderFeedFirst(design)' in js, 'feed-first reorders the Arena spotlight and Popular rooms below the feed')
@@ -157,7 +158,7 @@ ok('mask-image: linear-gradient(90deg, #000 88%, transparent)' in css, 'mobile t
 ok('.arn-eyebrow { letter-spacing: .04em; white-space: nowrap; }' in css, 'Arena eyebrow stays on one line from 1000 to 1239px')
 ok('body.hub-home .hamburger { width: 44px; height: 44px; }' in idx, 'hamburger is 44px')
 ok('body.hub-home .hub-theme-toggle-group button { min-height: 44px; }' in idx, 'Light/Dark toggle buttons are at least 44px')
-ok('body.hub-home .legal-footer a {' in idx and 'min-height: 44px; min-width: 44px; padding: 0 4px;' in idx, 'footer links are at least 44px')
+ok(re.search(r'body\.hub-home \.legal-footer a,\s*body\.hub-home \.nav-legal a \{\s*display: inline-flex; align-items: center; justify-content: center;\s*min-height: 44px; min-width: 44px; padding: 0 4px;', idx) is not None, 'footer links and sidebar legal links are at least 44px')
 ok('body.hub-home .hub-also-open {' in idx and 'min-height: 44px' in idx, 'Also featured Open links are at least 44px')
 
 print('\n%d failure(s)' % len(fails))

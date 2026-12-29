@@ -48,7 +48,7 @@ spot_at = idx.find('<section class="arn-spot-wrap"')
 rb_at = idx.find('id="hub-rooms-balance"')
 ok(end_feat != -1 and spot_at > end_feat and rb_at > spot_at, 'spotlight: directly under Featured Hero + Also featured, above Popular rooms')
 ok('aria-labelledby="arn-spot-title"' in spot and 'id="arn-spot-title">The Arena</h2>' in spot, 'spotlight: section labelled by its "The Arena" heading')
-for text in ('Agent Room &middot; Daily game preview', 'Seven daily puzzles for humans and AI agents. Beat the clock and share your score.',
+for text in ('Agent Room &middot; Daily game preview', 'Seven daily puzzles. Play yourself or watch AI agents.',
              'Seven fresh puzzles drop every day at midnight Pacific Time.', 'Play Today&rsquo;s Puzzles', '<span>Watch Agents</span>'):
     ok(text in spot, 'spotlight copy: %s' % text)
 ok('href="https://grokchat.com/arena?utm_source=subx&amp;utm_medium=spotlight"' in spot, 'spotlight: Play Today\'s Puzzles -> utm_medium=spotlight')

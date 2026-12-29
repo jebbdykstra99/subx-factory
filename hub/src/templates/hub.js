@@ -1098,10 +1098,10 @@ function filterSuggestedRail(hideRooms) {
       var again = document.querySelector('[data-follow-room="' + room + '"]'); if (again) again.focus();
     });
     Promise.all([getJSON('{{asset:/rooms.json}}'), getJSON('{{asset:/highlights.json}}')]).then(function (d) {
-      hubRooms = ((d[0] && d[0].rooms) || []).filter(function (r) { return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain); });
+      hubRooms = ((d[0] && d[0].rooms) || []).filter(function (r) { return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain) && !HUB_HELD[r.room]; });
       hubDomains = {}; hubNotifs = {};
       hubRooms.forEach(function (r) { hubDomains[String(r.domain).toLowerCase()] = true; hubNotifs[r.room] = r.notifs === true; });
-      hubItems = ((d[1] && d[1].items) || []).filter(function (it) { return it && SEEN_ID.test(itemId(it)); });
+      hubItems = ((d[1] && d[1].items) || []).filter(function (it) { return it && SEEN_ID.test(itemId(it)) && !HUB_HELD[it.room]; });
       hubIds = {}; hubItems.forEach(function (it) { hubIds[itemId(it)] = true; });
       hubReady = true;
       if (hub.rebase) { hub.rebase = false; markSeen(''); hubSave(); }
