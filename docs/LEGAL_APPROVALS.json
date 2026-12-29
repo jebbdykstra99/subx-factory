@@ -4,5 +4,12 @@
     "sha256": "ab14a2c674ee0cbbf390532c4c3a49ba6ce6bc9a895b19c19afd28440d83ae2a",
     "approvedBy": "Portia (CLO) 2026-12-29, pending Jebb publish go",
     "date": "2026-12-29"
+  },
+  {
+    "file": "hub/site/privacy.html",
+    "sha256": "351cab3ffc79733e7b96729dec94e8df00eb1021976044315f463e8a44a92fea",
+    "approvedBy": "Portia (CLO) 2026-12-29, pending Jebb publish go",
+    "date": "2026-12-29",
+    "note": "Same Portia-approved wording (8e3b2e44); only the stylesheet cache value changed by the #146 merge."
   }
 ]

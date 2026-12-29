@@ -534,6 +534,13 @@ def _feat_card(raw):
 # (Portia's Dec 2 bar for featCard stills). A missing photo, file or copy entry fails the build.
 FEAT_CARD_LICENSES = ('CC0 1.0', 'Public Domain (US Gov)')
 SITE = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'hub', 'site')
+# One exception, approved by Portia (legal) on Dec 29, 2026: only (gpchat, gp01-canada-2010-race-start), the
+# Mark McArdle CC BY-SA 2.0 race start chosen by Minerva CDO. Every other featCard stays CC0 1.0 or Public Domain (US Gov).
+FEAT_CARD_LICENSE_EXCEPTIONS = {('gpchat', 'gp01-canada-2010-race-start'): 'CC BY-SA 2.0'}
+
+
+def feat_card_license_exception(rid, fc):
+    return FEAT_CARD_LICENSE_EXCEPTIONS.get((rid, fc.get('id'))) == fc.get('license')
 
 
 def _copy_targets():
@@ -555,7 +562,7 @@ def feat_photo_gate(rid, s, copies, site=None):
             out.append('%s: featCard src %s is not a file under hub/site/' % (rid, src or '(missing)'))
         if not src or rel not in copies:
             out.append('%s: featCard src %s is not listed in config.json vendor (the copy list)' % (rid, src or '(missing)'))
-        if fc.get('license') not in FEAT_CARD_LICENSES:
+        if fc.get('license') not in FEAT_CARD_LICENSES and not feat_card_license_exception(rid, fc):
             out.append('%s: featCard license %r is not one of %s' % (rid, fc.get('license'), ' or '.join(FEAT_CARD_LICENSES)))
     return out
 
@@ -608,6 +615,11 @@ def feat_rooms(cfg_home=None):
                 errs.append('%s: featCard %s' % (rid, why))
             else:
                 card['featCard'] = fc
+                short = s['featCard'].get('creditShort')
+                if isinstance(short, str) and short.strip():
+                    fc['creditShort'] = short.strip()
+                    if DASH_RE.search(fc['creditShort']):
+                        errs.append('%s: featCard creditShort has an em or en dash' % rid)
                 for k in ('alt', 'credit', 'license', 'modified'):
                     if DASH_RE.search(str(fc.get(k) or '')):
                         errs.append('%s: featCard %s has an em or en dash' % (rid, k))
@@ -643,7 +655,7 @@ def feat_block(rot, ymd):
     for c in rooms:
         hid = '' if c['room'] == default else ' hidden'
         fc = c.get('featCard')
-        if c['photos']:
+        if c['photos'] and not fc:
             head = '<div class="hub-feat" data-feat="%s"%s>' % (c['room'], hid)
             body = ''
             media = ''
@@ -667,9 +679,17 @@ def feat_block(rot, ymd):
                 credit = (
                     '\n              <div class="feat-credit">Photo: <a href="%s" rel="noopener">%s</a> \u00b7 '
                     '<a class="feat-lic" href="%s" rel="noopener">%s</a> \u00b7 <a href="%s">%s</a></div>'
-                    % (_h(fc['sourceUrl']), _h(fc['credit']), _h(fc['licenseUrl']), _h(fc['license']),
+                    % (_h(fc['sourceUrl']), _h(fc.get('creditShort') or fc['credit']), _h(fc['licenseUrl']), _h(fc['license']),
                        _h(fc['creditsHref']), cropped)
                 )
+                if feat_card_license_exception(c['room'], fc):
+                    # Portia's Dec 29, 2026 approval: same visible credit, with separate source, author and license deed links.
+                    credit = (
+                        '\n              <div class="feat-credit"><a href="%s" rel="noopener">Photo</a>: <a href="%s" rel="noopener">%s</a> \u00b7 '
+                        '<a class="feat-lic" href="%s" rel="noopener">%s</a> \u00b7 <a href="%s">%s</a></div>'
+                        % (_h(fc['sourceUrl']), 'https://flickr.com/people/12169388@N05', _h(fc.get('creditShort') or fc['credit']),
+                           _h(fc['licenseUrl']), _h(fc['license']), _h(fc['creditsHref']), cropped)
+                    )
                 foot_open = '\n              <div class="feat-foot">'
                 foot_close = '\n              </div>'
             else:
