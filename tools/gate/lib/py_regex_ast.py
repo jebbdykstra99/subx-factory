@@ -52,7 +52,7 @@ def check_file(path):
                         "msg": "Python regex built from non-raw string containing backslash escape (use r'...' raw string)"
                     })
                 # G2c: literal-letter class heuristic
-                if re.match(r'^\^?-?(?:\[?[dws]\]?[*+?]?|\([^)]*\)|\.?)+\$?$', pattern) and re.search(r'[dws]', pattern) and not re.search(r'\\[dws]', pattern):
+                if re.search(r'(?:^|[^a-zA-Z])(?:\[?[dws]\]?[*+?]|\[?[dws]\]?\{\d)', pattern) and not re.search(r'\\[dws]', pattern):
                     if re.match(r'^\^?-?(?:\[?[dws]\]?[*+?]?|\(\.\[?[dws]\]?[*+?]?\)\??|\.?)+\$?$', pattern):
                         ctx = raw_line + " " + get_func_context(stack)
                         numeric = bool(re.search(r'intEnv|parseInt|Number\(|_MAX|_MIN|PORT|TIMEOUT|COUNT|LIMIT|digits', ctx))

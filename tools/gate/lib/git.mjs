@@ -124,6 +124,13 @@ export function withTempMergeWorktree(cwd, baseRef, fn) {
         return { ok: false, conflict: true, conflicts, error: m.stderr || m.stdout };
       }
     }
+    for (const nm of ["node_modules", "app/node_modules", "functions/node_modules", "arena-functions/node_modules"]) {
+      const srcNm = path.join(cwd, nm);
+      const dstNm = path.join(tmpDir, nm);
+      if (fs.existsSync(srcNm) && !fs.existsSync(dstNm) && fs.existsSync(path.dirname(dstNm))) {
+        try { fs.symlinkSync(srcNm, dstNm, "dir"); } catch {}
+      }
+    }
     const result = fn(tmpDir);
     return { ok: true, result };
   } finally {

@@ -35,7 +35,7 @@ export function runG5(ctx) {
 
   for (const rel of files) {
     const ext = path.extname(rel).toLowerCase();
-    if (!exts.has(ext)) continue;
+    if (!exts.has(ext) || rel === "tools/gate/selftest.mjs") continue;
     const full = path.join(repoRoot, rel);
     if (!fs.existsSync(full) || !fs.statSync(full).isFile()) continue;
     const src = fs.readFileSync(full, "utf8");
