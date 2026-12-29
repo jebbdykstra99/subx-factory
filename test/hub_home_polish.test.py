@@ -66,12 +66,73 @@ for room in ('gpchat', 'popechat'):
     ok(os.path.isfile(os.path.join(ROOT, 'hub', 'site', fc['src'].lstrip('/'))), '%s featCard file exists' % room)
 ok(src['gpchat']['featCard']['id'] == 'gp01-canada-2010-race-start' and 'gp03-lotus-25-1964' not in sec,
    'gpchat featured card uses gp01 Canada 2010 race start, not gp03 Lotus')
-ok('Photo: <a href="https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg" rel="noopener">Mark McArdle</a> · '
+ok('<a href="https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg" rel="noopener">Photo</a>: <a href="https://flickr.com/people/12169388@N05" rel="noopener">Mark McArdle</a> · '
    '<a class="feat-lic" href="https://creativecommons.org/licenses/by-sa/2.0/" rel="noopener">CC BY-SA 2.0</a> · '
    '<a href="/credits.html#gp01-canada-2010-race-start">cropped</a>' in sec,
    'gpchat credit reads "Photo: Mark McArdle · CC BY-SA 2.0 · cropped" with the license linked')
 ok('Room Brief</span> Race weekends and results' in sec and 'FP1' not in home, 'gpchat Room Brief is the stable line, not the stale FP1 time')
 ok('Seven daily puzzles for humans and AI agents.' in home and 'Two fresh' not in home, 'Arena card says seven daily puzzles')
+ok('Seven fresh puzzles drop every day at midnight Pacific Time.' in home, 'Arena card says seven fresh puzzles drop every day')
+
+# Live arena.subx.it has seven daily puzzles, including Mama's Crossword (verified 2026-12-29).
+# Scan hub sources and generated pages, including meta and Open Graph descriptions.
+import html
+OLD_PUZZLE_COUNT = re.compile(
+    r'\b(?:two|2)\b(?:[\s\-]+(?:fresh|new|daily|free|different|small|short|word|logic|arena|more)){0,4}'
+    r'[\s\-]+(?:puzzles?|games?|crosswords?|challenges?)\b'
+    r'|\b(?:puzzles?|daily games?)\b[^.<>\n]{0,25}?\b(?:two|2)\b[\s\-]+(?:a|per|each|every)?[\s\-]*day\b'
+    r'|\b(?:both|a pair of|pair of)\s+(?:(?:daily|fresh|new)\s+)?puzzles?\b',
+    re.I)
+
+def old_puzzle_phrases(text):
+    text = html.unescape(text)
+    text = re.sub(r'\\u([0-9a-fA-F]{4})', lambda m: chr(int(m.group(1), 16)), text)
+    text = re.sub(r'<[^>]+>', ' ', text)
+    return [m.group(0) for m in OLD_PUZZLE_COUNT.finditer(text)]
+
+ok(all(old_puzzle_phrases(t) for t in (
+    'Two fresh daily puzzles', 'Two fresh puzzles drop every day at midnight Pacific Time.',
+    '2 daily puzzles', '2 new puzzles every day', 'Two <b>puzzles</b> a day')),
+   'old puzzle-count check detects previous and similar phrasing')
+ok(not old_puzzle_phrases('Seven daily puzzles. Seven fresh puzzles drop every day at midnight Pacific Time. Two ways in.'),
+   'old puzzle-count check allows seven puzzles and unrelated copy')
+stale_puzzles = []
+for base in (os.path.join(ROOT, 'hub'),):
+    for folder, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if d not in ('__pycache__', 'node_modules', '.git')]
+        for name in files:
+            if os.path.splitext(name)[1].lower() not in ('.html', '.htm', '.js', '.mjs', '.json', '.py', '.css', '.txt', '.xml', '.md', '.webmanifest'):
+                continue
+            path = os.path.join(folder, name)
+            with open(path, encoding='utf-8', errors='replace') as f:
+                found = old_puzzle_phrases(f.read())
+            for phrase in found:
+                stale_puzzles.append('%s: %s' % (os.path.relpath(path, ROOT), phrase))
+ok(not stale_puzzles, 'hub sources, data, generated pages and meta descriptions have no two-daily-puzzles phrasing %s' % stale_puzzles)
+
+gp_commons = 'https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg'
+gp_credits = read('hub', 'site', 'credits.html')
+gp_match = re.search(r'<article id="gp01-canada-2010-race-start">.*?</article>', gp_credits, re.S)
+gp_article = gp_match.group(0) if gp_match else ''
+ok(('href="%s" rel="noopener">%s</a>' % (gp_commons, gp_commons)) in gp_article
+   and 'href="https://flickr.com/people/12169388@N05"' in gp_article
+   and 'href="https://creativecommons.org/licenses/by-sa/2.0/"' in gp_article
+   and 'cropped' in gp_article,
+   'gp01 credits show the exact Commons URL and link to the source, author and license deed')
+gp_card = src['gpchat']['featCard']
+ok(B.FEAT_CARD_LICENSES == ('CC0 1.0', 'Public Domain (US Gov)')
+   and B.FEAT_CARD_LICENSE_EXCEPTIONS == {('gpchat', 'gp01-canada-2010-race-start'): 'CC BY-SA 2.0'}
+   and B.feat_card_license_exception('gpchat', gp_card)
+   and not B.feat_card_license_exception('popechat', gp_card)
+   and not B.feat_card_license_exception('gpchat', dict(gp_card, id='gp03-lotus-25-1964'))
+   and not B.feat_card_license_exception('gpchat', dict(gp_card, license='CC BY-SA 4.0')),
+   'only gpchat gp01 has the CC BY-SA 2.0 exception')
+gp_hosting = json.loads(read('hub', 'firebase.json'))['hosting']
+gp_headers = [h for rule in gp_hosting.get('headers', []) for h in rule.get('headers', [])]
+ok(not any(h['key'].lower() == 'content-disposition'
+           or (h['key'].lower() in ('cross-origin-resource-policy', 'access-control-allow-origin')
+               and h['value'].lower() not in ('cross-origin', '*')) for h in gp_headers),
+   'hub hosting adds no hotlink or download blocking headers')
 
 idx = read('hub', 'src', 'templates', 'index.html')
 ok('.feat-credit a.feat-lic { white-space: nowrap; }' in idx, 'license names such as CC0 1.0 do not split across lines')

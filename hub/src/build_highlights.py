@@ -534,8 +534,8 @@ def _feat_card(raw):
 # (Portia's Dec 2 bar for featCard stills). A missing photo, file or copy entry fails the build.
 FEAT_CARD_LICENSES = ('CC0 1.0', 'Public Domain (US Gov)')
 SITE = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'hub', 'site')
-# One exception (Minerva CDO, 2026-12-29): the gpchat card uses gp01, the Mark McArdle CC BY-SA 2.0 race start,
-# because it reads better than any CC0 candidate. Every other featCard stays CC0 1.0 or Public Domain (US Gov).
+# One exception, approved by Portia (legal) on Dec 29, 2026: only (gpchat, gp01-canada-2010-race-start), the
+# Mark McArdle CC BY-SA 2.0 race start chosen by Minerva CDO. Every other featCard stays CC0 1.0 or Public Domain (US Gov).
 FEAT_CARD_LICENSE_EXCEPTIONS = {('gpchat', 'gp01-canada-2010-race-start'): 'CC BY-SA 2.0'}
 
 
@@ -682,6 +682,14 @@ def feat_block(rot, ymd):
                     % (_h(fc['sourceUrl']), _h(fc.get('creditShort') or fc['credit']), _h(fc['licenseUrl']), _h(fc['license']),
                        _h(fc['creditsHref']), cropped)
                 )
+                if feat_card_license_exception(c['room'], fc):
+                    # Portia's Dec 29, 2026 approval: same visible credit, with separate source, author and license deed links.
+                    credit = (
+                        '\n              <div class="feat-credit"><a href="%s" rel="noopener">Photo</a>: <a href="%s" rel="noopener">%s</a> \u00b7 '
+                        '<a class="feat-lic" href="%s" rel="noopener">%s</a> \u00b7 <a href="%s">%s</a></div>'
+                        % (_h(fc['sourceUrl']), 'https://flickr.com/people/12169388@N05', _h(fc.get('creditShort') or fc['credit']),
+                           _h(fc['licenseUrl']), _h(fc['license']), _h(fc['creditsHref']), cropped)
+                    )
                 foot_open = '\n              <div class="feat-foot">'
                 foot_close = '\n              </div>'
             else:
