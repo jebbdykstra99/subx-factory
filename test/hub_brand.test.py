@@ -1,3 +1,4 @@
+import re
 #!/usr/bin/env python3
 """Hub (hub/src -> hub/site) and brand/brand.json: render is reproducible, a dummy rename reaches every page with no
 brand literal left, every page carries the go-live robots rules (public hub pages indexed, topics hide-until-active) + strict CSP + footer, and tools/shell_drift.py scores the
@@ -234,8 +235,8 @@ ok('href="%s"' % brand['topicPathPrefix'] in read(os.path.join(SITE, 'about.html
 credits = read(os.path.join(SITE, 'credits.html'))
 ok(('Cropped and resized by %s' % brand['legalEntity']) in credits
    and credits.split('<section class="credits-topic-rooms"')[0].count('<article id=') == 14
-   and 'Adaptation licensed' not in credits and 'by-sa' not in credits,
-   'credits.html: 14 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation')
+   and 'Adaptation licensed' not in credits and 'by-sa' not in re.sub(r'<article id="gp01-canada-2010-race-start">.*?</article>', '', credits, flags=re.S),
+   'credits.html: 14 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation except gpchat gp01')
 ok('Haleakalā' in credits and 'id="808-01-haleakala-crater-nps"' in credits
    and 'https://commons.wikimedia.org/wiki/File:Haleakala_crater_(NPS).jpg' in credits
    and 'https://www.usa.gov/government-works' in credits and 'ImagePerson' not in credits,

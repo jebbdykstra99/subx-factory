@@ -718,14 +718,14 @@ function filterSuggestedRail(hideRooms) {
   var topicSlug = document.body && document.body.classList.contains('topic-room') ? document.body.getAttribute('data-topic') : null;
   if (topicSlug && !feed) watchSuggestedRail([{ domain: 'subx.it/t/' + topicSlug }]);
   if (feed) {
-    Promise.all([getJSON('/highlights.json?v=d9dc228224'), getJSON('/rooms.json?v=1d6fc16e69')]).then(function (pair) {
+    Promise.all([getJSON('/highlights.json?v=d9dc228224'), getJSON('/rooms.json?v=2acc2f63bc')]).then(function (pair) {
       paintHome(pair[0], (pair[1] && pair[1].rooms) || []);
     }).catch(function () { feed.innerHTML = '<div class="post-empty">Highlights are unavailable right now. Open a room from the list.</div>'; });
   }
   if (roomsEl) {
     // highlights.json is already in flight on the home page (the feed started it). Elsewhere, use the preview
     // copied onto rooms.json at build time, so this page does not start a second request.
-    var roomsP = getJSON('/rooms.json?v=1d6fc16e69');
+    var roomsP = getJSON('/rooms.json?v=2acc2f63bc');
     var hlP = jsonCache['/highlights.json?v=d9dc228224'];
     var itemsP = hlP ? hlP.then(function (d) { return (d && d.items) || []; }, function () { return []; }) : Promise.resolve([]);
     Promise.all([roomsP, itemsP]).then(function (pair) {
@@ -739,6 +739,8 @@ function filterSuggestedRail(hideRooms) {
   }
   // Stories row + Post in a room (2026-11-06). Nothing is sent or stored by the hub.
   // With zero live stories the row stays hidden (0px). Post in a room opens https://<room>/#compose. Add story opens #story.
+  // Held rooms (boyfriendchat preview hold, boozechat 21+ gate) stay out of every public hub list: search, the post picker, and the news list.
+  var HUB_HELD = { boyfriendchat: true, boozechat: true };
   function domainOk(d) { return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(String(d || '')); }
   function roomHref(d, frag) { return domainOk(d) ? 'https://' + d + '/' + (frag ? '#' + frag : '') : ''; }
   function msOf(v) { return typeof v === 'number' ? v : Date.parse(v); }
@@ -796,8 +798,8 @@ function filterSuggestedRail(hideRooms) {
   if (postBtn && postPick) {
     postBtn.addEventListener('click', function () { openDlg(postPick); });
     if (postList) {
-      getJSON('/rooms.json?v=1d6fc16e69').then(function (d) {
-        postList.innerHTML = ((d && d.rooms) || []).filter(function (r) { return domainOk(r.domain); }).map(function (r) {
+      getJSON('/rooms.json?v=2acc2f63bc').then(function (d) {
+        postList.innerHTML = ((d && d.rooms) || []).filter(function (r) { return domainOk(r.domain) && !HUB_HELD[r.room]; }).map(function (r) {
           return '<a class="hub-pick-room" href="' + esc(roomHref(r.domain, 'compose')) + '" rel="noopener"><strong>' + esc(r.name) + '</strong><span>' + esc(r.domain) + '</span></a>';
         }).join('') || '<div class="post-empty">No rooms listed.</div>';
       }).catch(function () {
@@ -871,6 +873,23 @@ function filterSuggestedRail(hideRooms) {
     new MutationObserver(function () { if (location.hash === '#news' || newsPage.classList.contains('active')) { normalizeHomeHash(); applyHomePane(); } })
       .observe(newsPage, { attributes: true, attributeFilter: ['class'] });
   }
+  // The shell paints #news-page-list from its own room list, which still includes held rooms. Drop them whenever it repaints.
+  (function () {
+    var page = document.getElementById('news-page-list');
+    if (!page) return;
+    function dropHeld() {
+      Array.prototype.forEach.call(page.querySelectorAll('.news-item'), function (el) {
+        var link = el.matches('a[href]') ? el : el.querySelector('a[href]');
+        var host = '';
+        try { host = new URL(link.getAttribute('href'), location.href).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) {}
+        var headline = ((el.querySelector('.news-item-headline') || {}).textContent || '').trim().toLowerCase();
+        var held = Object.keys(HUB_HELD).some(function (id) { return headline === id || host === id + '.com'; });
+        if (held) el.parentNode.removeChild(el);
+      });
+    }
+    dropHeld();
+    if (window.MutationObserver) new MutationObserver(dropHeld).observe(page, { childList: true });
+  })();
   // HUB SIGN-IN: the header Sign in / Join button opens the shell's own sign-in (its #auth-signin in #sidebar-auth),
   // so the hub keeps one auth flow. The drawer copy of that button is hidden.
   // While the shell marks a pending redirect (data-auth-pending="1" on <html>), show "Signing in..." instead of
@@ -1078,7 +1097,7 @@ function filterSuggestedRail(hideRooms) {
       hubSave(); renderHub('following'); paintBadge();
       var again = document.querySelector('[data-follow-room="' + room + '"]'); if (again) again.focus();
     });
-    Promise.all([getJSON('/rooms.json?v=1d6fc16e69'), getJSON('/highlights.json?v=d9dc228224')]).then(function (d) {
+    Promise.all([getJSON('/rooms.json?v=2acc2f63bc'), getJSON('/highlights.json?v=d9dc228224')]).then(function (d) {
       hubRooms = ((d[0] && d[0].rooms) || []).filter(function (r) { return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain); });
       hubDomains = {}; hubNotifs = {};
       hubRooms.forEach(function (r) { hubDomains[String(r.domain).toLowerCase()] = true; hubNotifs[r.room] = r.notifs === true; });
@@ -1379,9 +1398,9 @@ function filterSuggestedRail(hideRooms) {
       if (isOpen()) setExpanded(true);
     });
 
-    getJSON('/rooms.json?v=1d6fc16e69').then(function (d) {
+    getJSON('/rooms.json?v=2acc2f63bc').then(function (d) {
       searchRooms = ((d && d.rooms) || []).filter(function (r) {
-        return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain);
+        return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain) && !HUB_HELD[r.room];
       }).concat(TOPIC_SEARCH);
       renderResults(currentQuery());
     }).catch(function () {

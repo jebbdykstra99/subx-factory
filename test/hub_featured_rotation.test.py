@@ -217,12 +217,13 @@ import hashlib
 import struct
 
 PACK_MD5 = {  # Minerva CDO pack 2026-12-02 (MD5SUMS.txt), plus the 808chat NPS photo from alternates/
+    # 2026-12-29: samochat and ciachat are re-crops of the same Commons originals (Minerva CDO r2), so their MD5s are the new crops.
     '27chat': '4e74de7407583fe606ec308f33d85dbb', '311chat': 'fc8975927c57bc680ef37d3094491078',
     '415chat': '9eb4ec0211ab41f16622f4e726ffd4d2', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
     'bartchat': '6073db8e91e9d1149e2bcc93da5e5eed', 'buffetchat': '9484ae1d2f924831a8020c2dfc0d419f',
-    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': 'ec7bbe0572645b300e7c1859161c4b00',
+    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': '758f4730fc323368028ca82e793248bc',
     'cobrachat': '1bf3b9a3321619417c37598042526406', 'gaichat': 'c7738e3aa13cf56c4590f06ee56d5e70',
-    'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6a751b1c76cc861d32bd41ebc9d7da12',
+    'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6ab0b3131ac38f69fecad2a02a12fda9',
 }
 
 
@@ -261,13 +262,20 @@ for r in FEAT_ROOMS:
         ok(os.path.isfile(path) and hashlib.md5(open(path, 'rb').read()).hexdigest() == PACK_MD5[r],
            '%s: %s exists under hub/site/ and its MD5 matches the verified pack' % (r, f['src']))
     else:
-        ok(os.path.isfile(path) and f['license'] == 'CC0 1.0' and f['src'].startswith('/assets/feat/%s/' % r),
-           '%s: added featCard is a self-hosted CC0 1.0 still under assets/feat/%s/' % (r, r))
+        want = 'CC BY-SA 2.0' if r == 'gpchat' else 'CC0 1.0'  # gpchat: gp01 Mark McArdle, Minerva CDO 2026-12-29
+        ok(os.path.isfile(path) and f['license'] == want and f['src'].startswith('/assets/feat/%s/' % r),
+           '%s: added featCard is a self-hosted %s still under assets/feat/%s/' % (r, want, r))
     sz = jpeg_size(path) if os.path.isfile(path) else None
     ok(sz == (1200, 675, True) and (f['w'], f['h']) == (1200, 675), '%s: 1200x675 progressive JPEG, featCard w and h agree (%s)' % (r, sz))
     ok(f['src'].lstrip('/') in vendor, '%s: featCard src is in config.json vendor (copy list)' % r)
-    ok(f['license'] in ('CC0 1.0', 'Public Domain (US Gov)') and re.search(r'by-sa|by/|BY', f['licenseUrl'] + f['license']) is None,
-       '%s: featCard license is CC0 1.0 or Public Domain (US Gov), never a BY or BY-SA license (%s)' % (r, f['license']))
+    if r == 'gpchat':
+        ok(f['id'] == 'gp01-canada-2010-race-start' and f['license'] == 'CC BY-SA 2.0'
+           and f['licenseUrl'] == 'https://creativecommons.org/licenses/by-sa/2.0/' and f.get('creditShort') == 'Mark McArdle'
+           and f['sourceUrl'] == 'https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg',
+           'gpchat: featCard is gp01, Mark McArdle, CC BY-SA 2.0, the one licensed exception (Minerva CDO 2026-12-29)')
+    else:
+        ok(f['license'] in ('CC0 1.0', 'Public Domain (US Gov)') and re.search(r'by-sa|by/|BY', f['licenseUrl'] + f['license']) is None,
+           '%s: featCard license is CC0 1.0 or Public Domain (US Gov), never a BY or BY-SA license (%s)' % (r, f['license']))
     ok(f['creditsHref'] == '/credits.html#' + f['id'] and f['src'].split('/')[-1].startswith(f['id']),
        '%s: creditsHref and file name follow the featCard id %s' % (r, f['id']))
     ok(('<article id="%s">' % f['id']) in credits_src and ('<article id="%s">' % f['id']) in credits_out
@@ -286,8 +294,11 @@ f808 = src['808chat']['featCard']
 ok(f808['src'] == '/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg' and f808['credit'].startswith('National Park Service')
    and 'Haleakal\u0101' in f808['alt'] and 'Haleakala' not in f808['alt'].replace('Haleakal\u0101', ''),
    '808chat featCard is the NPS public domain crater photo and its alt spells Haleakal\u0101 with the kahak\u014d')
-ok('ImagePerson' not in credits_out and 'Adaptation licensed' not in credits_out and 'by-sa' not in credits_out,
-   'credits.html no longer credits ImagePerson or any CC BY-SA adaptation')
+gp_article = re.search(r'<article id="gp01-canada-2010-race-start">.*?</article>', credits_out, re.S)
+credits_wo_gp = credits_out.replace(gp_article.group(0), '') if gp_article else credits_out
+ok('ImagePerson' not in credits_out and 'Adaptation licensed' not in credits_out and 'by-sa' not in credits_wo_gp
+   and gp_article is not None and 'Mark McArdle' in gp_article.group(0) and 'by-sa/2.0' in gp_article.group(0),
+   'credits.html credits no CC BY-SA adaptation except the gpchat gp01 article (Mark McArdle, CC BY-SA 2.0)')
 ok([r for r in json.loads(read('hub', 'src', 'data', 'rooms.json'))['rooms'] if r['room'] == '808chat'][0]['accent'] == '#d45d6c',
    '808chat room accent is unchanged at #d45d6c')
 idx_t = read('hub', 'src', 'templates', 'index.html')

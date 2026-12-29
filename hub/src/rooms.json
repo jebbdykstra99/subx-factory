@@ -66,7 +66,7 @@
     "src": "/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg",
     "w": 1200,
     "h": 675,
-    "focal": "15% 45%",
+    "focal": "100% 45%",
     "alt": "The Golden Gate Bridge and the San Francisco skyline in the distance, seen across the bay from the green Marin Headlands.",
     "credit": "National Park Service Digital Image Archives, Golden Gate National Recreation Area, via Wikimedia Commons",
     "license": "Public Domain (US Gov)",
@@ -458,19 +458,19 @@
     ]
    },
    "featCard": {
-    "id": "gp03-lotus-25-1964",
-    "src": "/assets/feat/gpchat/gp03-lotus-25-1964-1200.jpg",
+    "id": "gp01-canada-2010-race-start",
+    "src": "/assets/feat/gpchat/gp01-canada-2010-race-start-1200.jpg",
     "w": 1200,
     "h": 675,
-    "focal": "42% 50%",
-    "alt": "A green 1964 Lotus 25 Formula One car, number 25, at speed in a historic race, with motion blur.",
-    "credit": "Chris Peeters via Wikimedia Commons",
-    "creditShort": "Chris Peeters",
-    "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1964_Lotus-Climax_25.jpg",
+    "focal": "40% 50%",
+    "alt": "Formula One cars bunched together through the first corner at the start of the 2010 Canadian Grand Prix in Montreal.",
+    "credit": "Mark McArdle via Wikimedia Commons",
+    "creditShort": "Mark McArdle",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg",
     "modified": "cropped",
-    "creditsHref": "/credits.html#gp03-lotus-25-1964"
+    "creditsHref": "/credits.html#gp01-canada-2010-race-start"
    }
   },
   {
@@ -597,7 +597,7 @@
     "src": "/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg",
     "w": 1200,
     "h": 675,
-    "focal": "60% 85%",
+    "focal": "0% 50%",
     "alt": "Santa Monica beach and the bay seen from Palisades Park, with palm trees, ocean-side greenery and the Santa Monica Mountains under a bright sky.",
     "credit": "Z3lvs via Wikimedia Commons",
     "license": "CC0 1.0",

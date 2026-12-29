@@ -739,6 +739,8 @@ function filterSuggestedRail(hideRooms) {
   }
   // Stories row + Post in a room (2026-11-06). Nothing is sent or stored by the hub.
   // With zero live stories the row stays hidden (0px). Post in a room opens https://<room>/#compose. Add story opens #story.
+  // Held rooms (boyfriendchat preview hold, boozechat 21+ gate) stay out of every public hub list: search, the post picker, and the news list.
+  var HUB_HELD = { boyfriendchat: true, boozechat: true };
   function domainOk(d) { return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(String(d || '')); }
   function roomHref(d, frag) { return domainOk(d) ? 'https://' + d + '/' + (frag ? '#' + frag : '') : ''; }
   function msOf(v) { return typeof v === 'number' ? v : Date.parse(v); }
@@ -797,7 +799,7 @@ function filterSuggestedRail(hideRooms) {
     postBtn.addEventListener('click', function () { openDlg(postPick); });
     if (postList) {
       getJSON('{{asset:/rooms.json}}').then(function (d) {
-        postList.innerHTML = ((d && d.rooms) || []).filter(function (r) { return domainOk(r.domain); }).map(function (r) {
+        postList.innerHTML = ((d && d.rooms) || []).filter(function (r) { return domainOk(r.domain) && !HUB_HELD[r.room]; }).map(function (r) {
           return '<a class="hub-pick-room" href="' + esc(roomHref(r.domain, 'compose')) + '" rel="noopener"><strong>' + esc(r.name) + '</strong><span>' + esc(r.domain) + '</span></a>';
         }).join('') || '<div class="post-empty">No {{brand.roomNoun.many}} listed.</div>';
       }).catch(function () {
@@ -871,6 +873,23 @@ function filterSuggestedRail(hideRooms) {
     new MutationObserver(function () { if (location.hash === '#news' || newsPage.classList.contains('active')) { normalizeHomeHash(); applyHomePane(); } })
       .observe(newsPage, { attributes: true, attributeFilter: ['class'] });
   }
+  // The shell paints #news-page-list from its own room list, which still includes held rooms. Drop them whenever it repaints.
+  (function () {
+    var page = document.getElementById('news-page-list');
+    if (!page) return;
+    function dropHeld() {
+      Array.prototype.forEach.call(page.querySelectorAll('.news-item'), function (el) {
+        var link = el.matches('a[href]') ? el : el.querySelector('a[href]');
+        var host = '';
+        try { host = new URL(link.getAttribute('href'), location.href).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) {}
+        var headline = ((el.querySelector('.news-item-headline') || {}).textContent || '').trim().toLowerCase();
+        var held = Object.keys(HUB_HELD).some(function (id) { return headline === id || host === id + '.com'; });
+        if (held) el.parentNode.removeChild(el);
+      });
+    }
+    dropHeld();
+    if (window.MutationObserver) new MutationObserver(dropHeld).observe(page, { childList: true });
+  })();
   // HUB SIGN-IN: the header Sign in / Join button opens the shell's own sign-in (its #auth-signin in #sidebar-auth),
   // so the hub keeps one auth flow. The drawer copy of that button is hidden.
   // While the shell marks a pending redirect (data-auth-pending="1" on <html>), show "Signing in..." instead of
@@ -1381,7 +1400,7 @@ function filterSuggestedRail(hideRooms) {
 
     getJSON('{{asset:/rooms.json}}').then(function (d) {
       searchRooms = ((d && d.rooms) || []).filter(function (r) {
-        return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain);
+        return r && /^[a-z0-9-]{1,40}$/.test(r.room || '') && domainOk(r.domain) && !HUB_HELD[r.room];
       }).concat(TOPIC_SEARCH);
       renderResults(currentQuery());
     }).catch(function () {

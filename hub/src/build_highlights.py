@@ -534,6 +534,13 @@ def _feat_card(raw):
 # (Portia's Dec 2 bar for featCard stills). A missing photo, file or copy entry fails the build.
 FEAT_CARD_LICENSES = ('CC0 1.0', 'Public Domain (US Gov)')
 SITE = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'hub', 'site')
+# One exception (Minerva CDO, 2026-12-29): the gpchat card uses gp01, the Mark McArdle CC BY-SA 2.0 race start,
+# because it reads better than any CC0 candidate. Every other featCard stays CC0 1.0 or Public Domain (US Gov).
+FEAT_CARD_LICENSE_EXCEPTIONS = {('gpchat', 'gp01-canada-2010-race-start'): 'CC BY-SA 2.0'}
+
+
+def feat_card_license_exception(rid, fc):
+    return FEAT_CARD_LICENSE_EXCEPTIONS.get((rid, fc.get('id'))) == fc.get('license')
 
 
 def _copy_targets():
@@ -555,7 +562,7 @@ def feat_photo_gate(rid, s, copies, site=None):
             out.append('%s: featCard src %s is not a file under hub/site/' % (rid, src or '(missing)'))
         if not src or rel not in copies:
             out.append('%s: featCard src %s is not listed in config.json vendor (the copy list)' % (rid, src or '(missing)'))
-        if fc.get('license') not in FEAT_CARD_LICENSES:
+        if fc.get('license') not in FEAT_CARD_LICENSES and not feat_card_license_exception(rid, fc):
             out.append('%s: featCard license %r is not one of %s' % (rid, fc.get('license'), ' or '.join(FEAT_CARD_LICENSES)))
     return out
 

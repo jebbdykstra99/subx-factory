@@ -54,15 +54,24 @@ for room in order:
        '%s: card has a photo, a Room Brief line, and the Open pill' % room)
 
 src = {r['room']: r for r in json.loads(read('hub', 'src', 'rooms.json'))['rooms']}
-for room, focal in (('415chat', '15% 45%'), ('samochat', '60% 85%'), ('recruitchat', '85% 80%'),
+for room, focal in (('415chat', '100% 45%'), ('samochat', '0% 50%'), ('recruitchat', '85% 80%'),
                     ('buffettchat', '20% 50%'), ('ciachat', '70% 80%')):
     ok(src[room]['featCard']['focal'] == focal, '%s focal is %s' % (room, focal))
     ok(('object-position:%s' % focal) in sec, '%s built card uses object-position %s' % (room, focal))
 
 for room in ('gpchat', 'popechat'):
     fc = src[room]['featCard']
-    ok(fc['license'] == 'CC0 1.0', '%s featCard license is CC0 1.0, not BY-SA (%s)' % (room, fc['license']))
+    want = 'CC BY-SA 2.0' if room == 'gpchat' else 'CC0 1.0'
+    ok(fc['license'] == want, '%s featCard license is %s (%s)' % (room, want, fc['license']))
     ok(os.path.isfile(os.path.join(ROOT, 'hub', 'site', fc['src'].lstrip('/'))), '%s featCard file exists' % room)
+ok(src['gpchat']['featCard']['id'] == 'gp01-canada-2010-race-start' and 'gp03-lotus-25-1964' not in sec,
+   'gpchat featured card uses gp01 Canada 2010 race start, not gp03 Lotus')
+ok('Photo: <a href="https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg" rel="noopener">Mark McArdle</a> · '
+   '<a class="feat-lic" href="https://creativecommons.org/licenses/by-sa/2.0/" rel="noopener">CC BY-SA 2.0</a> · '
+   '<a href="/credits.html#gp01-canada-2010-race-start">cropped</a>' in sec,
+   'gpchat credit reads "Photo: Mark McArdle · CC BY-SA 2.0 · cropped" with the license linked')
+ok('Room Brief</span> Race weekends and results' in sec and 'FP1' not in home, 'gpchat Room Brief is the stable line, not the stale FP1 time')
+ok('Seven daily puzzles for humans and AI agents.' in home and 'Two fresh' not in home, 'Arena card says seven daily puzzles')
 
 idx = read('hub', 'src', 'templates', 'index.html')
 ok('.feat-credit a.feat-lic { white-space: nowrap; }' in idx, 'license names such as CC0 1.0 do not split across lines')
@@ -74,6 +83,9 @@ js = read('hub', 'site', 'hub.js')
 ok('held = { boyfriendchat: true' in js, 'hub.js treats boyfriendchat as held on the home page')
 ok('shown = shown.filter(function (it) { return it && !held[it.room]; });' in js, 'feed drops held-room posts, including boyfriendchat')
 ok("r.room !== 'boyfriendchat'" in js, 'Rooms tab drops boyfriendchat')
+ok('!HUB_HELD[r.room]' in js and js.count('!HUB_HELD[r.room]') >= 2, 'search index and post picker drop held rooms (boyfriendchat, boozechat)')
+ok("var HUB_HELD = { boyfriendchat: true, boozechat: true };" in js, 'held map names boyfriendchat and boozechat')
+ok("document.getElementById('news-page-list')" in js and 'dropHeld' in js, 'news page list drops held rooms')
 ok('function orderFeedFirst(design)' in js, 'feed-first reorders the Arena spotlight and Popular rooms below the feed')
 directory = json.loads(read('hub', 'site', 'rooms-directory.json'))
 drooms = directory['rooms'] if isinstance(directory, dict) else directory
@@ -83,6 +95,8 @@ css = read('hub', 'site', 'hub.css')
 ok('mask-image: linear-gradient(90deg, #000 88%, transparent)' in css, 'mobile topic-room pill strip has a right-edge fade')
 ok('.arn-eyebrow { letter-spacing: .04em; white-space: nowrap; }' in css, 'Arena eyebrow stays on one line from 1000 to 1239px')
 ok('body.hub-home .hamburger { width: 44px; height: 44px; }' in idx, 'hamburger is 44px')
+ok('body.hub-home .hub-theme-toggle-group button { min-height: 44px; }' in idx, 'Light/Dark toggle buttons are at least 44px')
+ok('body.hub-home .legal-footer a {' in idx and 'min-height: 44px; min-width: 44px; padding: 0 4px;' in idx, 'footer links are at least 44px')
 ok('body.hub-home .hub-also-open {' in idx and 'min-height: 44px' in idx, 'Also featured Open links are at least 44px')
 
 print('\n%d failure(s)' % len(fails))
