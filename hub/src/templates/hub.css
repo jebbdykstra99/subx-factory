@@ -1474,3 +1474,65 @@ html[data-hub-theme="dark"] body.hub-home .hub-account-avatar {
 @media (min-width: 1000px) and (max-width: 1239px) {
   body.hub-home:not(.topic-room) .arn-eyebrow { letter-spacing: .04em; white-space: nowrap; }
 }
+
+/* Deep audit 2026-12-29 (item B): 44px tap areas at phone and tablet widths, following the CDO pattern.
+   Visual sizes stay as they are where noted; the tap area grows through the box or an invisible overlay.
+   Sign-in modal controls (.conv-modal*) are deliberately not changed here. */
+@media (max-width: 900px) {
+  /* Skip link: 44px tall when it appears on focus. */
+  .skip-link { min-height: 44px; display: inline-flex; align-items: center; box-sizing: border-box; }
+
+  /* Header brand link: the 28px mark keeps its size inside a 44px tall link. */
+  body.hub-home .hub-brand-bar a.hub-brand { min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* Drawer rows are already full width and 50px tall with icon and label centered (.nav-social-link).
+     The Light/Dark control gets a 44px wrapper; each half is a 44px tap area with its own focus ring. */
+  :root .hub-theme-toggle-group { min-height: 44px; box-sizing: border-box; }
+  :root .hub-theme-toggle-group button { min-height: 44px; }
+
+  /* Drawer and right-rail legal links: 44px wrappers, focus ring around the full tap area. */
+  :root .nav-legal a,
+  :root .right-panel-legal a,
+  :root .legal-footer a,
+  :root .legal-footer-line a {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+
+  /* Feed actions and card links: the box grows to 44px with padding, and an equal negative margin keeps the
+     layout exactly where it was (no layout shift). */
+  :root .hub-card-link,
+  :root a.hub-room-pill,
+  :root a.hub-open,
+  :root .rb-all,
+  :root .hub-also-open,
+  :root .hub-foot a,
+  :root .partner-rooms-why a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  :root a.hub-room-pill { display: flex; width: fit-content; margin-bottom: -12.8px; }
+  :root a.hub-open { display: flex; width: fit-content; margin-bottom: -20px; }
+  :root .hub-card-link { margin-top: -9.6px; margin-bottom: -9.6px; }
+  :root .rb-all { margin-top: -10px; margin-bottom: -10px; }
+  :root .hub-foot a { min-width: 44px; justify-content: center; margin-top: -14px; margin-bottom: -14px; }
+  :root .partner-rooms-why a { min-width: 44px; justify-content: center; margin-top: -13px; margin-bottom: -13px; }
+  :root a.hub-room-pill, :root .hub-foot a { min-width: 44px; justify-content: center; }
+
+  /* Photo credit lines keep their text and layout; an invisible overlay grows each credit link's tap area
+     to 44px tall without moving anything. */
+  .feat-credit a, .topic-room-credit a { position: relative; }
+  .feat-credit a::before, .topic-room-credit a::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
