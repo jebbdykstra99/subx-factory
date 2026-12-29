@@ -107,6 +107,9 @@ if (!chrome || !puppeteer) {
       await page.addStyleTag({content: css});
       const setup = [
         "window.listeners=[];",
+        "window.observations=[];",
+        "window.NativeMutationObserver=window.MutationObserver;",
+        "window.MutationObserver=class extends window.NativeMutationObserver{observe(target,options){observations.push({target,options});return super.observe(target,options);}};",
         "window.auth={currentUser:null,onAuthStateChanged(fn){listeners.push(fn);return function(){};},getRedirectResult(){return Promise.resolve({user:null});}};",
         "window.setUser=function(u){auth.currentUser=u;listeners.slice().forEach(fn=>fn(u));};",
         ...['composeErr','chatErr','storiesErr','toast'].map(extract),
@@ -183,6 +186,67 @@ if (!chrome || !puppeteer) {
         notices.composeErr('This room account is suspended.');
         setUser(null); await tick();
         check(text('thoughts-compose-err')==='This room account is suspended.','suspension explanation is preserved');
+
+        // Direct account switches, with either Firebase listener order.
+        for (const coreFirst of [true,false]) {
+          notices.composeErr('');
+          const unverified={uid:'unverified',emailVerified:false};
+          const verified={uid:'verified',emailVerified:true};
+          const another={uid:'another-unverified',emailVerified:false};
+          const coreListener=u=>{if(u&&!u.emailVerified)notices.composeErr(verify);};
+          if(coreFirst)listeners.unshift(coreListener);else listeners.push(coreListener);
+          try {
+            setUser(unverified);await tick();
+            check(text('thoughts-compose-err')===verify,'unverified account shows verification notice');
+            setUser(unverified);await tick();
+            check(text('thoughts-compose-err')===verify,'same unverified account keeps its verification notice');
+            notices.chatErr('Verify your email before you chat.');
+            notices.storiesErr(verify);
+            notices.toast(verify);
+            notices.composeErr(verify);
+            el('profile-edit-err').textContent='Feed: public error';
+            setUser(verified);
+            check(text('thoughts-compose-err')==='','direct switch to verified account clears verification notice synchronously');
+            await tick();
+            check(!Object.values({
+              a:text('thoughts-compose-err'),b:text('chat-compose-err'),c:text('stories-composer-err')
+            }).some(v=>/Verify your email/i.test(v)),'direct switch clears all verification notices');
+            check(![...document.body.children].some(e=>e.textContent===verify),'direct switch removes verification toast');
+            check(text('profile-edit-err')==='Feed: public error','direct switch preserves unrelated public error');
+            setUser(another);await tick();
+            check(text('thoughts-compose-err')===verify,'switch to unverified account shows its own verification notice');
+          } finally {
+            listeners.splice(listeners.indexOf(coreListener),1);
+          }
+          setUser(null);await tick();
+          el('profile-edit-err').textContent='';
+        }
+
+        setUser({uid:'member'});
+        await tick();
+        setUser(null);await tick();
+        // Notices created for the first time after sign-out must still be suppressed.
+        for(const id of ['thoughts-compose-err','chat-compose-err']) el(id)?.remove();
+        await tick();
+        notices.composeErr(verify);
+        notices.chatErr(verify);
+        await tick();
+        check(text('thoughts-compose-err')==='','recreated composer notice is suppressed');
+        check(text('chat-compose-err')==='','recreated chat notice is suppressed');
+        const stories=document.createElement('div');
+        stories.id='stories-composer';
+        stories.innerHTML='<div><div id="stories-composer-err"></div></div>';
+        el('stories-composer-err').remove();
+        document.body.appendChild(stories);
+        await tick();
+        el('stories-composer-err').textContent=verify;
+        await tick();
+        check(text('stories-composer-err')==='','notice in a newly added dialog is suppressed');
+
+        check(observations.some(o=>o.target===document.body&&o.options.childList&&!o.options.subtree),'observer watches direct body children');
+        check(observations.every(o=>o.target!==document&&o.target!==document.documentElement&&
+          (!o.options.subtree || /-err$/.test(o.target.id)||['name-prefix-nudge','early-welcome'].includes(o.target.id))),
+          'observer does not watch the whole document');
 
         const dialog=document.createElement('div');
         dialog.innerHTML='<div class="name-prompt age-attest"><div class="name-prompt-card" style="background:var(--surface)"><label class="conv-modal-check"><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a></label><div class="name-prompt-actions"><button id="age-attest-go" disabled>Continue</button></div></div></div><div id="cv-auth-overlay" style="background:var(--surface)"><label class="conv-modal-check"><a href="terms.html">Join terms</a></label><button class="conv-modal-submit" disabled>Sign In</button></div>';
