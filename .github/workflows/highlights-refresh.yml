@@ -1,0 +1,91 @@
+name: highlights-refresh
+# Daily refresh of the subx.it Highlights snapshot (deep audit 2026-12-29, item F).
+# Reads public room posts (signed out, read-only), applies the refresh rules in tools/hub_highlights_refresh.py,
+# and opens or updates ONE draft pull request. It never merges and never deploys.
+# Fail safe: if the build fails or any eligible room errors, the last good snapshot stays and no PR changes.
+# Secrets: only the built-in GITHUB_TOKEN. No service account.
+# Owner step: Settings > Actions > General > Workflow permissions must allow "Allow GitHub Actions to create
+# and approve pull requests". If it is off, the last step fails with "GitHub Actions is not permitted to create
+# or approve pull requests" and nothing else changes.
+on:
+  schedule: [{ cron: '23 11 * * *' }]   # 11:23 UTC = 4:23 AM MT (MST) / 5:23 AM MT (MDT)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: { group: highlights-refresh, cancel-in-progress: false }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, ref: main, fetch-depth: 0 }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: { python-version: '3.13.18' }
+      - name: Refresh rules tests (offline)
+        run: python3 test/hub_highlights_refresh.test.py
+      - name: Rebuild Highlights (fail safe to the last good snapshot)
+        id: refresh
+        run: python3 tools/hub_highlights_refresh.py
+      - name: Only the Highlights files may change
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          # Allowed: the two Highlights files, plus hub/site files whose only change is the ?v= content-hash stamp
+          # (and the matching sha256 in site.json) that follows highlights.json.
+          bad=0
+          for f in $(git status --porcelain | awk '{print $2}'); do
+            case "$f" in
+              hub/src/data/highlights.json|hub/site/highlights.json) continue ;;
+              hub/site/*) ;;
+              *) echo "unexpected change: $f"; bad=1; continue ;;
+            esac
+            if git diff -U0 -- "$f" | grep -E '^[+-][^+-]' | sed -E 's/[?&]v=[0-9a-f]{10}/?v=STAMP/g; s/"sha256": "[0-9a-f]{64}"/"sha256": "STAMP"/' | sed 's/^[+-]//' | sort | uniq -u | grep -q .; then
+              echo "change beyond cache stamps: $f"; bad=1
+            fi
+          done
+          [ "$bad" = 0 ] || exit 1
+          git status --porcelain
+          python3 tools/brand_render.py --check
+      - name: Open or update the draft pull request (normal pushes only, never a force-push)
+        if: steps.refresh.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: chore/highlights-refresh
+        run: |
+          set -euo pipefail
+          git config user.name 'SubX, LLC'
+          git config user.email '2501365+jebbdykstra99@users.noreply.github.com'
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          push() { git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push origin "HEAD:$BRANCH"; }
+          tmp=$(mktemp -d)
+          cp hub/src/data/highlights.json "$tmp/src.json"
+          cp hub/site/highlights.json "$tmp/site.json"
+          remote=$(git ls-remote --heads origin "$BRANCH" | awk '{print $1}')
+          if [ -z "$remote" ]; then
+            git checkout -B "$BRANCH"
+            git add hub/src/data/highlights.json hub/site/highlights.json
+            git commit -m 'hub: refresh the subx.it Highlights snapshot'
+            push
+          else
+            if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')" = "0" ]; then
+              echo "branch $BRANCH exists without an open PR; leaving it alone"; exit 1
+            fi
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" FETCH_HEAD
+            # Bring in main with a normal merge commit (no rebase, no force-push).
+            git merge --no-edit origin/main || { git merge --abort; echo "merge of main into $BRANCH conflicts; leaving the PR as it is"; exit 1; }
+            cp "$tmp/src.json" hub/src/data/highlights.json
+            cp "$tmp/site.json" hub/site/highlights.json
+            git add hub/src/data/highlights.json hub/site/highlights.json
+            if git diff --cached --quiet; then
+              git diff --quiet origin/main HEAD && { echo "refresh branch has nothing new"; exit 0; }
+            else
+              git commit -m 'hub: refresh the subx.it Highlights snapshot'
+            fi
+            push
+          fi
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')" = "0" ]; then
+            gh pr create --draft --base main --head "$BRANCH" \
+              --title 'hub: refresh the subx.it Highlights snapshot' \
+              --body 'Automated daily refresh of hub/src/data/highlights.json and hub/site/highlights.json. Only posts already published by room operators or stewards in live, unheld rooms with licensed imagery. Nothing is deployed by this workflow. Review and merge by hand.'
+          fi
