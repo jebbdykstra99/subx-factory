@@ -67,6 +67,10 @@ ok('var(--text-light)' in css and 'var(--text-muted)' in css and '#536471' in re
 
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'brand_render.py'), '--check'], capture_output=True, text=True)
 ok(r.returncode == 0, 'brand_render --check (%s%s)' % (r.stdout.strip(), r.stderr.strip()))
+home_html = read('hub', 'site', 'index.html')
+featured = home_html.split('<!-- featured-rotation:start', 1)[-1].split('<!-- featured-rotation:end -->', 1)[0]
+ok(all('data-feat="%s"' % rid not in featured for rid in ('boyfriendchat', 'boozechat')),
+   'held rooms boyfriendchat and boozechat are not featured')
 site_rooms = json.load(open(os.path.join(ROOT, 'hub', 'site', 'rooms.json'), encoding='utf-8'))
 ok(site_rooms == src_rooms, 'rendered rooms.json matches hub/src/data/rooms.json')
 dom = subprocess.run(['node', os.path.join(ROOT, 'test', 'hub_rooms_preview_dom.test.js')], capture_output=True, text=True)

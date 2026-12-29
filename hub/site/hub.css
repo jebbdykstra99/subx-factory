@@ -1462,3 +1462,15 @@ html[data-hub-theme="dark"] body.hub-home .hub-account-avatar {
   body.hub-home .hub-account-avatar { width: 26px; height: 26px; font-size: 11px; }
   body.hub-home .hub-account-handle { max-width: 64px; }
 }
+
+/* Phone topic-room chips: fade the clipped right edge so the cut-off reads as scrollable. */
+@media (max-width: 700px) {
+  .rb-chips-row {
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+}
+/* 1200px: keep the Arena eyebrow on one line. */
+@media (min-width: 1000px) and (max-width: 1239px) {
+  body.hub-home:not(.topic-room) .arn-eyebrow { letter-spacing: .04em; white-space: nowrap; }
+}

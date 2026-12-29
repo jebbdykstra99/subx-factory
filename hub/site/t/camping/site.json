@@ -349,7 +349,7 @@
       },
       {
         "file": "hub.js",
-        "sha256": "8fe54486dab01fb02bcb922fa8a1de13cfd83344e977b9345b3a27908b2a3c95",
+        "sha256": "87e610eeb623d36d53592671c73ed1e007c169256d750cf8349d550d7ef35410",
         "reason": "hub: renders highlights.json + rooms.json, and the header Sign in / Join button that opens the shell sign-in (no writes of its own)",
         "noShellOk": true
       },

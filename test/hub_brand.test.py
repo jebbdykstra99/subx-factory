@@ -1,3 +1,4 @@
+import re
 #!/usr/bin/env python3
 """Hub (hub/src -> hub/site) and brand/brand.json: render is reproducible, a dummy rename reaches every page with no
 brand literal left, every page carries the go-live robots rules (public hub pages indexed, topics hide-until-active) + strict CSP + footer, and tools/shell_drift.py scores the
@@ -232,10 +233,18 @@ ok('Small rooms for big interests.' in idx and 'class="hub-tagline"' in idx and 
 ok('id="hub-feed"' in idx and 'id="hub-rooms"' in idx, 'home: highlights feed + rooms tab containers')
 ok('href="%s"' % brand['topicPathPrefix'] in read(os.path.join(SITE, 'about.html')), 'about: links the topic index stub')
 credits = read(os.path.join(SITE, 'credits.html'))
+# Portia (legal) approved on Dec 29, 2026 one CC BY-SA 2.0 exception: only (gpchat, gp01-canada-2010-race-start).
+# Every other featured photo stays CC0 1.0 or Public Domain (US Gov).
+gp_credit_re = r'<article id="gp01-canada-2010-race-start">\s*<h2>gpchat · 2010 Canadian Grand Prix race start</h2>.*?</article>'
+gp_credit_cards = json.load(open(os.path.join(SRC, 'rooms.json')))['rooms']
 ok(('Cropped and resized by %s' % brand['legalEntity']) in credits
-   and credits.split('<section class="credits-topic-rooms"')[0].count('<article id=') == 12
-   and 'Adaptation licensed' not in credits and 'by-sa' not in credits,
-   'credits.html: 12 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation')
+   and credits.split('<section class="credits-topic-rooms"')[0].count('<article id=') == 14
+   and len(re.findall(gp_credit_re, credits, flags=re.S)) == 1
+   and [(r['room'], r['featCard'].get('id'), r['featCard'].get('license')) for r in gp_credit_cards
+        if r.get('featCard') and r['featCard'].get('license') not in ('CC0 1.0', 'Public Domain (US Gov)')]
+       == [('gpchat', 'gp01-canada-2010-race-start', 'CC BY-SA 2.0')]
+   and 'Adaptation licensed' not in credits and 'by-sa' not in re.sub(gp_credit_re, '', credits, flags=re.S),
+   'credits.html: 14 featured photo articles, each Cropped and resized by the legal entity; no CC BY-SA adaptation except gpchat gp01')
 ok('Haleakalā' in credits and 'id="808-01-haleakala-crater-nps"' in credits
    and 'https://commons.wikimedia.org/wiki/File:Haleakala_crater_(NPS).jpg' in credits
    and 'https://www.usa.gov/government-works' in credits and 'ImagePerson' not in credits,

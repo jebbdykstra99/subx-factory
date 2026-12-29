@@ -48,8 +48,8 @@ ok(all(src.get(r, {}).get('status') == 'live' and src[r].get('highlights') is Tr
 PIN = fr.get('pin', 'missing')
 ok(PIN is None, 'pin is present and null (the Sunday rule replaces a one-time pin)')
 WD = fr.get('weekday_featured')
-ok(WD == {'sun': 'popechat'}, 'weekday_featured gives popechat every Sunday (decided 2026-11-15 3:53 PM MT)')
-ok('weekday_featured' in cfg_home.get('_doc', '') and 'Sunday' in cfg_home.get('_doc', ''), 'config _doc explains the weekday rule')
+ok(WD == {}, 'weekday_featured is empty: the Sunday pin for popechat is removed (2026-12-28) so all 14 rooms share one even round robin')
+ok('weekday_featured' in cfg_home.get('_doc', '') and 'Sunday pin for popechat is removed' in cfg_home.get('_doc', ''), 'config _doc explains that the Sunday pin is removed')
 ok(fr.get('timezone') == 'US/Mountain' and re.match(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$', fr.get('epoch', '')) is not None, 'epoch is a date, timezone is US/Mountain')
 ok(fr.get('label') == 'A {{brand.name}} room · Featured today', 'label is "A {brand} room · Featured today"')
 ok(not DASH.search(json.dumps(fr, ensure_ascii=False)) and not DASH.search(cfg_home.get('_doc', '')), 'no em or en dash in the rotation config or its doc')
@@ -84,18 +84,19 @@ def py_pick(d, pin=None, weekday=WD):
 
 for start in (epoch, date(2026, 10, 20), date(2027, 3, 1)):
     days = [start + timedelta(days=k) for k in range(N * 7 // 6 + 7)]
-    rr = [py_pick(d)[0] for d in days if d.weekday() != 6][:N]
-    ok(sorted(rr) == order, 'one full round-robin cycle from %s (Sundays skipped) shows every allowlisted room exactly once' % start)
+    rr = [py_pick(start + timedelta(days=k))[0] for k in range(N)]
+    ok(sorted(rr) == order, 'one full round-robin cycle of %d consecutive days from %s shows every allowlisted room exactly once' % (N, start))
     ok(sorted(py_pick(start + timedelta(days=k), weekday={})[0] for k in range(N)) == order, 'with no weekday rule, %d consecutive days from %s show every room once' % (N, start))
 sundays = [epoch + timedelta(days=k) for k in range(-7, 7 * N + 7) if (epoch + timedelta(days=k)).weekday() == 6]
-ok(len(sundays) >= N and all(py_pick(d)[0] == 'popechat' for d in sundays), 'every Sunday across a full cycle (%d Sundays) is popechat' % len(sundays))
-ok(all(py_pick(d)[1] == [order[(order.index('popechat') + 1) % N], order[(order.index('popechat') + 2) % N]] for d in sundays), 'on Sundays, Also featured is the next two after popechat')
+ok(len(sundays) >= N and len({py_pick(d)[0] for d in sundays}) > 1, 'Sundays are not pinned to popechat (%d Sundays, %d different rooms)' % (len(sundays), len({py_pick(d)[0] for d in sundays})))
+ok(all(py_pick(d)[0] != py_pick(d + timedelta(days=1))[0] for d in sundays), 'no Sunday is followed by the same room on Monday (no back-to-back repeats)')
 ok(py_pick(date(2026, 11, 16))[0] == '27chat' == order[0], 'Monday 2026-11-16 (the epoch) is still 27chat')
-ok(py_pick(date(2026, 11, 15))[0] == 'popechat', 'today, Sunday 2026-11-15, shows popechat')
-ok(py_pick(date(2026, 11, 14))[0] == order[-1], 'the Saturday before the epoch wraps to the last room')
-rr_all = [py_pick(epoch + timedelta(days=k))[0] for k in range(7 * N) if (epoch + timedelta(days=k)).weekday() != 6]
-ok(all(rr_all.count(r) == 6 for r in order), 'over 14 weeks every room gets exactly 6 round-robin days (none is stuck on Sunday)')
-ok(all(py_pick(d, 'gaichat')[0] == 'gaichat' for d in sundays), 'pin beats the Sunday rule (gaichat on every Sunday when pinned)')
+ok(py_pick(date(2026, 11, 15))[0] == order[-1], 'Sunday 2026-11-15, the day before the epoch, wraps to the last room')
+ok(py_pick(date(2026, 11, 14))[0] == order[-2], 'the Saturday before the epoch is the second-to-last room')
+seq = [py_pick(epoch + timedelta(days=k))[0] for k in range(364)]
+ok(all(seq.count(r) == 26 for r in order), 'over 364 days every room is featured exactly 26 times')
+ok(all(seq[k] != seq[k + 1] for k in range(len(seq) - 1)), 'no room is featured on two consecutive days')
+ok(all(py_pick(d, 'gaichat')[0] == 'gaichat' for d in sundays), 'pin still overrides the date (gaichat on every Sunday when pinned)')
 good_also = True
 for k in range(-N, 3 * N):
     room, also = py_pick(epoch + timedelta(days=k))
@@ -153,8 +154,8 @@ if got is not None:
 home = read('hub', 'site', 'index.html')
 sec = home[home.find('<!-- featured-rotation:start'):home.find('<!-- featured-rotation:end -->')]
 ok(bool(sec) and 'data-feat-order="%s"' % ' '.join(order) in sec and 'data-feat-epoch="%s"' % fr['epoch'] in sec
-   and 'data-feat-tz="US/Mountain"' in sec and 'data-feat-pin=""' in sec and 'data-feat-weekday="sun:popechat"' in sec,
-   'built hero carries the order, epoch, timezone, empty pin, and the Sunday rule')
+   and 'data-feat-tz="US/Mountain"' in sec and 'data-feat-pin=""' in sec and 'data-feat-weekday=""' in sec,
+   'built hero carries the order, epoch, timezone, empty pin, and no weekday rule')
 cards = re.findall(r'<div class="hub-feat( is-type)?( is-photos)?" data-feat="([a-z0-9-]+)"( style="--feat-a:(#[0-9a-f]{6});--feat-b:(#[0-9a-f]{6})")?( hidden)?>', sec)
 sets = re.findall(r'<div class="hub-also-set" data-feat="([a-z0-9-]+)"( hidden)?>(.*?)</div></div>(?=\s*<div class="hub-also-set|\s*</div>)', sec, re.S)
 # groups: is-type, is-photos, room, style, a, b, hidden
@@ -166,10 +167,13 @@ if got is not None:
     sun_ms = [int(datetime(d.year, d.month, d.day, 19, tzinfo=timezone.utc).timestamp() * 1000) for d in sundays]
     hp = subprocess.run(['node', '-e', blk + '\nvar o=%s,ts=%s,r=[];for(var k=0;k<ts.length;k++){r.push(featPick(o,%s,new Date(ts[k]),"US/Mountain",null,%s).room+"/"+featPick(o,%s,new Date(ts[k]),"US/Mountain","gaichat",%s).room);}process.stdout.write(JSON.stringify(r));'
                         % (json.dumps(order), json.dumps(sun_ms), json.dumps(fr['epoch']), json.dumps(WD), json.dumps(fr['epoch']), json.dumps(WD))], capture_output=True, text=True)
-    ok(hp.returncode == 0 and set(json.loads(hp.stdout)) == {'popechat/gaichat'}, 'hub.js: every Sunday is popechat, and a pin beats the Sunday rule')
+    pairs = json.loads(hp.stdout) if hp.returncode == 0 else []
+    ok(hp.returncode == 0 and all(a != b for a, b in (x.split('/') for x in pairs)) and all(b == 'gaichat' for a, b in (x.split('/') for x in pairs))
+       and len({a for a, b in (x.split('/') for x in pairs)}) > 1,
+       'hub.js: Sundays are not pinned to popechat, and a pin still overrides the date')
     mon = subprocess.run(['node', '-e', blk + '\nprocess.stdout.write(featPick(%s,%s,new Date(Date.UTC(2026,10,16,19)),"US/Mountain",null,%s).room+" "+featPick(%s,%s,new Date(Date.UTC(2026,10,15,19)),"US/Mountain",null,%s).room);'
                          % (json.dumps(order), json.dumps(fr['epoch']), json.dumps(WD), json.dumps(order), json.dumps(fr['epoch']), json.dumps(WD))], capture_output=True, text=True)
-    ok(mon.stdout == '27chat popechat', 'hub.js: Monday 2026-11-16 is 27chat and today, Sunday 2026-11-15, is popechat (%r)' % mon.stdout)
+    ok(mon.stdout == '27chat ' + order[-1], 'hub.js: Monday 2026-11-16 is 27chat and Sunday 2026-11-15 is the last room (%r)' % mon.stdout)
 ok([s[0] for s in sets] == order and [s[0] for s in sets if not s[1]] == shown, 'one Also featured set per room; the default set matches the default card')
 for s in sets:
     names = re.findall(r'class="hub-also-name">([^<]+)<', s[2])
@@ -180,10 +184,8 @@ if dflt:
     ok(B.feat_block(rot, bd.isoformat()) in read('hub', 'src', 'templates', 'index.html'),
        'templates/index.html block is exactly what build_highlights.py --featured writes')
 for c in cards:
-    photos = bool(src[c[2]].get('heroImages'))
-    ok(bool(c[0]) != photos, '%s: %s' % (c[2], 'photo card (no type card)' if photos else 'room-colored type card'))
-    ok(bool(c[1]) == bool(src[c[2]].get('featCard')) and (not c[1] or (bool(c[0]) and not photos)),
-       '%s: is-photos exactly when the room has a featCard, on a type card, never on the heroImages path' % c[2])
+    ok(bool(c[0]) and bool(c[1]) and bool(src[c[2]].get('featCard')),
+       '%s: full-bleed photo card (is-type is-photos) with a featCard' % c[2])
     if c[0]:
         a, b = c[4], c[5]
         ok(B.contrast(a, '#ffffff') >= 4.5 and B.contrast(b, '#ffffff') >= 4.5 and B.contrast(a, '#ffffff') >= 7.0,
@@ -195,8 +197,8 @@ ok('1d9bf0' not in sec.lower() and not DASH.search(sec), 'no #1D9BF0 and no em o
 ok(not re.search(r'<script\b', sec), 'no inline script (strict CSP)')
 FEAT_ROOMS = sorted(r for r in order if src[r].get('featCard'))
 ok([c[2] for c in cards if c[1]] == sorted(FEAT_ROOMS, key=order.index), 'every type card with a featCard includes its still in the markup (the 12 type-card rooms)')
-ok(len(FEAT_ROOMS) == 12 and not [r for r in order if not src[r].get('featCard') and not src[r].get('heroImages')],
-   'no flat color card is left: 12 featCard rooms plus gpchat and popechat heroImages cover all %d rotation rooms' % len(order))
+ok(len(FEAT_ROOMS) == 14 and FEAT_ROOMS == sorted(order) and not [r for r in order if not src[r].get('featCard')],
+   'no flat color card is left: all %d rotation rooms, including gpchat and popechat, have a featCard' % len(order))
 ok(not any(('data-feat="%s"' % r) in sec or ('>%s<' % r) in sec for r in NEVER), 'no excluded room is anywhere in the hero')
 ok('id="hub-hero" hidden' not in home and 'class="hero-primary"' in sec and 'id="hub-also-list"' in sec, 'hero is in the page at load (no wait for a fetch)')
 
@@ -205,19 +207,23 @@ for p in (('hub', 'src', 'templates', 'hub.js'), ('hub', 'site', 'hub.js')):
     j = read(*p)
     ok("if (hero && hero.room !== heroId) hero = null;" in j and "if (featPicked && featPicked.room) return featPicked.room;" in j,
        '/'.join(p) + ': photos and highlights follow the shown card only (no fallback room)')
-ok(sorted(r for r in order if src[r].get('heroImages')) == ['gpchat', 'popechat'], 'only gpchat and popechat have photos, so a carousel starts only on their days')
+ok(sorted(r for r in order if src[r].get('heroImages')) == ['gpchat', 'popechat'], 'gpchat and popechat still carry heroImages data, but their featured cards are featCard stills')
+for p in (('hub', 'src', 'templates', 'hub.js'), ('hub', 'site', 'hub.js')):
+    j = read(*p)
+    ok("shownCard.classList.contains('is-photos')" in j, '/'.join(p) + ': the heroImages carousel stays off when the shown card is a full-bleed featCard')
 
 # ---- featCard stills: every type-card room has a verified CC0 or US Gov PD photo (2026-12-02); not heroImages ----
 import hashlib
 import struct
 
 PACK_MD5 = {  # Minerva CDO pack 2026-12-02 (MD5SUMS.txt), plus the 808chat NPS photo from alternates/
+    # 2026-12-29: 415chat, samochat and ciachat are re-crops of the same Commons originals (Minerva CDO), so their MD5s are the new crops.
     '27chat': '4e74de7407583fe606ec308f33d85dbb', '311chat': 'fc8975927c57bc680ef37d3094491078',
-    '415chat': '9eb4ec0211ab41f16622f4e726ffd4d2', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
+    '415chat': '87ea7a3a310beceaa5cff7910267a88a', '808chat': 'e6dc9e1418776dbe4812c3bcadd9f0a9',
     'bartchat': '6073db8e91e9d1149e2bcc93da5e5eed', 'buffetchat': '9484ae1d2f924831a8020c2dfc0d419f',
-    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': 'ec7bbe0572645b300e7c1859161c4b00',
+    'buffettchat': 'a5dc10fc9b65195ca65b815d3053678a', 'ciachat': 'c9d717f99b2de27e36b7799f20eb89d6',
     'cobrachat': '1bf3b9a3321619417c37598042526406', 'gaichat': 'c7738e3aa13cf56c4590f06ee56d5e70',
-    'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6a751b1c76cc861d32bd41ebc9d7da12',
+    'recruitchat': '1c59ad60dfc6621e382eac94ae8d847f', 'samochat': '6ab0b3131ac38f69fecad2a02a12fda9',
 }
 
 
@@ -247,17 +253,29 @@ def jpeg_size(path):
 credits_src = read('hub', 'src', 'templates', 'credits.html')
 credits_out = read('hub', 'site', 'credits.html')
 vendor = {e['to'] for e in json.loads(read('hub', 'src', 'config.json'))['vendor']}
-ok(sorted(PACK_MD5) == sorted(FEAT_ROOMS), 'the featCard rooms are exactly the 12 rooms in the verified pack: %s' % ', '.join(FEAT_ROOMS))
+ok(sorted(PACK_MD5) == sorted(r for r in FEAT_ROOMS if r not in ('gpchat', 'popechat')), 'the original featCard rooms are exactly the 12 rooms in the verified pack')
+ok(set(FEAT_ROOMS) - set(PACK_MD5) == {'gpchat', 'popechat'}, 'gpchat and popechat are the two featCard rooms added on 2026-12-28')
 for r in FEAT_ROOMS:
     f = src[r]['featCard']
     path = os.path.join(ROOT, 'hub', 'site', f['src'].lstrip('/'))
-    ok(os.path.isfile(path) and hashlib.md5(open(path, 'rb').read()).hexdigest() == PACK_MD5[r],
-       '%s: %s exists under hub/site/ and its MD5 matches the verified pack' % (r, f['src']))
+    if r in PACK_MD5:
+        ok(os.path.isfile(path) and hashlib.md5(open(path, 'rb').read()).hexdigest() == PACK_MD5[r],
+           '%s: %s exists under hub/site/ and its MD5 matches the verified pack' % (r, f['src']))
+    else:
+        want = 'CC BY-SA 2.0' if r == 'gpchat' else 'CC0 1.0'  # gpchat: gp01 Mark McArdle, Minerva CDO 2026-12-29
+        ok(os.path.isfile(path) and f['license'] == want and f['src'].startswith('/assets/feat/%s/' % r),
+           '%s: added featCard is a self-hosted %s still under assets/feat/%s/' % (r, want, r))
     sz = jpeg_size(path) if os.path.isfile(path) else None
     ok(sz == (1200, 675, True) and (f['w'], f['h']) == (1200, 675), '%s: 1200x675 progressive JPEG, featCard w and h agree (%s)' % (r, sz))
     ok(f['src'].lstrip('/') in vendor, '%s: featCard src is in config.json vendor (copy list)' % r)
-    ok(f['license'] in ('CC0 1.0', 'Public Domain (US Gov)') and re.search(r'by-sa|by/|BY', f['licenseUrl'] + f['license']) is None,
-       '%s: featCard license is CC0 1.0 or Public Domain (US Gov), never a BY or BY-SA license (%s)' % (r, f['license']))
+    if r == 'gpchat':
+        ok(f['id'] == 'gp01-canada-2010-race-start' and f['license'] == 'CC BY-SA 2.0'
+           and f['licenseUrl'] == 'https://creativecommons.org/licenses/by-sa/2.0/' and f.get('creditShort') == 'Mark McArdle'
+           and f['sourceUrl'] == 'https://commons.wikimedia.org/wiki/File:2010_Canadian_GP_race_start.jpg',
+           'gpchat: featCard is gp01, Mark McArdle, CC BY-SA 2.0, the one licensed exception (Minerva CDO 2026-12-29)')
+    else:
+        ok(f['license'] in ('CC0 1.0', 'Public Domain (US Gov)') and re.search(r'by-sa|by/|BY', f['licenseUrl'] + f['license']) is None,
+           '%s: featCard license is CC0 1.0 or Public Domain (US Gov), never a BY or BY-SA license (%s)' % (r, f['license']))
     ok(f['creditsHref'] == '/credits.html#' + f['id'] and f['src'].split('/')[-1].startswith(f['id']),
        '%s: creditsHref and file name follow the featCard id %s' % (r, f['id']))
     ok(('<article id="%s">' % f['id']) in credits_src and ('<article id="%s">' % f['id']) in credits_out
@@ -276,8 +294,11 @@ f808 = src['808chat']['featCard']
 ok(f808['src'] == '/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg' and f808['credit'].startswith('National Park Service')
    and 'Haleakal\u0101' in f808['alt'] and 'Haleakala' not in f808['alt'].replace('Haleakal\u0101', ''),
    '808chat featCard is the NPS public domain crater photo and its alt spells Haleakal\u0101 with the kahak\u014d')
-ok('ImagePerson' not in credits_out and 'Adaptation licensed' not in credits_out and 'by-sa' not in credits_out,
-   'credits.html no longer credits ImagePerson or any CC BY-SA adaptation')
+gp_article = re.search(r'<article id="gp01-canada-2010-race-start">.*?</article>', credits_out, re.S)
+credits_wo_gp = credits_out.replace(gp_article.group(0), '') if gp_article else credits_out
+ok('ImagePerson' not in credits_out and 'Adaptation licensed' not in credits_out and 'by-sa' not in credits_wo_gp
+   and gp_article is not None and 'Mark McArdle' in gp_article.group(0) and 'by-sa/2.0' in gp_article.group(0),
+   'credits.html credits no CC BY-SA adaptation except the gpchat gp01 article (Mark McArdle, CC BY-SA 2.0)')
 ok([r for r in json.loads(read('hub', 'src', 'data', 'rooms.json'))['rooms'] if r['room'] == '808chat'][0]['accent'] == '#d45d6c',
    '808chat room accent is unchanged at #d45d6c')
 idx_t = read('hub', 'src', 'templates', 'index.html')
