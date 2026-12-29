@@ -10,7 +10,7 @@ export const DEFAULT_CONFIG = {
   ],
   ignorePaths: [
     "node_modules/", ".git/", ".next/", "dist/", "build/cache/",
-    "gate-report.json", "tools/gate/fixtures/", "package-lock.json"
+    "gate-report.json", "tools/gate/fixtures/", "tools/gate/selftest.mjs", "package-lock.json"
   ],
   publicGlobs: [],
   internalDocGlobs: ["docs/**", "*.md"],

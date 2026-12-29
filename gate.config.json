@@ -53,6 +53,7 @@
     "gate-report.json",
     "tools/gate/fixtures/",
     "package-lock.json",
-    "test/fixtures/shell_drift/"
+    "test/fixtures/shell_drift/",
+    "tools/gate/selftest.mjs"
   ]
 }
