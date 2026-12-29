@@ -492,7 +492,7 @@
     });
   }
 
-  // Clear account-bound notices on sign-out. This module is shared with the gpchat fork
+  // Clear account-bound notices on sign-out. This module is shared with forked rooms
   // and keeps the core factory.js within its byte budget.
   (function () {
     if (typeof MutationObserver === 'undefined' || !document || !document.documentElement) return;
@@ -513,7 +513,7 @@
     }
     function preserve(text) {
       return /^(Feed: |Nest: |Feed is not connected\.|Chat is not connected\.|Chat is not enabled|Sign-in is unavailable|Sign in to )/.test(text) ||
-        // gpchat explains a suspension before it signs that member out.
+        // Suspension explains why the member is about to be signed out.
         /account is suspended\./i.test(text);
     }
     function accountOnly(text) {
