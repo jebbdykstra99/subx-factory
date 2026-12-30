@@ -1,0 +1,277 @@
+{
+  "gate_version": "1.0.0",
+  "head": "f0d068790dc3a039a8ebd345f2ab3e69bb28ff2e",
+  "base_main": "d56e5a63d5336f49dfc059d5b4e9794f723ae4c3",
+  "merge_base": "d56e5a63d5336f49dfc059d5b4e9794f723ae4c3",
+  "merge_tree": "fd6e206dc6bb977a11d2c3b07af792794dd54290",
+  "mode": "merge-result",
+  "warn_only": true,
+  "merge_tests": {
+    "command": "python3 test/ci_pinning.test.py && node tools/gate/gate.mjs --selftest",
+    "ok": true,
+    "exitCode": 0,
+    "summary": "  [PASS] G9         planted setTimeout/waitForTimeout in test |   [PASS] G10        planted failing repro check |   [PASS] G11        planted unpinned workflow + npm install + Node 20"
+  },
+  "rules": [
+    {
+      "id": "G1",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G2",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G3",
+      "status": "pass",
+      "findings": [],
+      "meta": {
+        "merge_tree": "fd6e206dc6bb977a11d2c3b07af792794dd54290",
+        "behind_by": 0,
+        "merge_base": "d56e5a63d5336f49dfc059d5b4e9794f723ae4c3"
+      }
+    },
+    {
+      "id": "G4",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G5",
+      "status": "warn",
+      "findings": [
+        {
+          "file": "hub/site/index.html",
+          "line": 1200,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/board-games/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/books/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/camping/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/cute-animals/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/dogs/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/gardening/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/jokes/index.html",
+          "line": 871,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/pets/index.html",
+          "line": 871,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/photography/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "hub/site/t/startups/index.html",
+          "line": 870,
+          "msg": "Cache-bust ?v=e555bea158 for /shell/v1.2.10/factory.js does not match sha256[:10] (4119ca95c9)"
+        },
+        {
+          "file": "shell/extension.example.js",
+          "line": 2,
+          "msg": "Cache-bust reference ext/room.js?v=1 points to missing file"
+        },
+        {
+          "file": "test/fixtures/gpchat/index.html",
+          "line": 5,
+          "msg": "Cache-bust reference ref.js?v=1 points to missing file"
+        },
+        {
+          "file": "test/shell_pin.test.py",
+          "line": 97,
+          "msg": "Cache-bust reference ext/room.js?v=1 points to missing file"
+        },
+        {
+          "file": "test/shell_pin.test.py",
+          "line": 158,
+          "msg": "Cache-bust reference gate.js?v=1 points to missing file"
+        }
+      ],
+      "would_fail": true
+    },
+    {
+      "id": "G6",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G7",
+      "status": "warn",
+      "findings": [
+        {
+          "file": "tools/byline_allow.py",
+          "line": 8,
+          "msg": "Phone number found ([phone])"
+        }
+      ],
+      "would_fail": true
+    },
+    {
+      "id": "G8",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G9",
+      "status": "warn",
+      "findings": [
+        {
+          "file": "rules/tests/hub-signin.test.mjs",
+          "line": 73,
+          "msg": "Potential flaky real-time wait (Date.now() delta assertion); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "rules/tests/video.test.mjs",
+          "line": 57,
+          "msg": "Potential flaky real-time wait (Date.now() delta assertion); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/accounts-gate.headless.mjs",
+          "line": 49,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/accounts-gate.headless.mjs",
+          "line": 61,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/accounts-gate.test.js",
+          "line": 495,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/hero.test.js",
+          "line": 67,
+          "msg": "Potential flaky real-time wait (sleep()); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/hero.test.js",
+          "line": 138,
+          "msg": "Potential flaky real-time wait (sleep()); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/hero.test.js",
+          "line": 155,
+          "msg": "Potential flaky real-time wait (sleep()); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/hero.test.js",
+          "line": 165,
+          "msg": "Potential flaky real-time wait (sleep()); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/ios_google_popup_gesture.test.js",
+          "line": 104,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/ios_google_popup_gesture.test.js",
+          "line": 171,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/ios_google_popup_gesture.test.js",
+          "line": 270,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/ios_google_popup_gesture.test.js",
+          "line": 355,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/notifs-reports.test.js",
+          "line": 66,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/same_origin_mobile_redirect.test.js",
+          "line": 102,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/same_origin_mobile_redirect.test.js",
+          "line": 146,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/shell_pin.test.py",
+          "line": 1165,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/shell_pin.test.py",
+          "line": 1173,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/signout_notices_contrast.test.mjs",
+          "line": 123,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/signup_display_name.test.js",
+          "line": 160,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/wcag_dom.test.mjs",
+          "line": 100,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/wcag_dom.test.mjs",
+          "line": 140,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        },
+        {
+          "file": "test/whomark.test.js",
+          "line": 219,
+          "msg": "Potential flaky real-time wait (setTimeout(>0)); use fake timers/injected clock or add // gate-allow-timing: <reason>"
+        }
+      ]
+    },
+    {
+      "id": "G10",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "id": "G11",
+      "status": "pass",
+      "findings": []
+    }
+  ]
+}

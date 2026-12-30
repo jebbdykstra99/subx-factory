@@ -1,0 +1,58 @@
+name: gate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Gate selftest (100% planted bugs caught)
+        run: node tools/gate/gate.mjs --selftest
+
+      - name: Run mechanical gate (warn-only)
+        run: |
+          git fetch origin main --quiet || true
+          node tools/gate/gate.mjs --pr --base origin/main --warn-only --out gate-report.json
+
+      - name: Print gate-report.json to log
+        if: always()
+        run: cat gate-report.json
+
+      - name: Upload gate-report.json
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gate-report
+          path: gate-report.json
+          retention-days: 30
