@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Read-only check that the live privacy page matches the latest legal approval."""
+import argparse
+import hashlib
+import importlib.util
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+# https://subx.it/privacy returns 404 because Firebase cleanUrls is disabled.
+URL = "https://subx.it/privacy.html"
+MAX_BYTES = 5 * 1024 * 1024
+
+
+def check_url(url):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or parsed.netloc != "subx.it":
+        raise ValueError("unexpected privacy page URL: %s" % url)
+
+
+class SameSiteRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch():
+    opener = urllib.request.build_opener(SameSiteRedirect())
+    request = urllib.request.Request(URL, headers={
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "Accept-Encoding": "identity",
+        "User-Agent": "subx-privacy-check",
+    })
+    with opener.open(request, timeout=20) as response:
+        if response.status != 200:
+            raise ValueError("%s returned HTTP %s" % (URL, response.status))
+        check_url(response.geturl())
+        data = response.read(MAX_BYTES + 1)
+        if len(data) > MAX_BYTES:
+            raise ValueError("privacy response is unexpectedly large")
+        return data, response.geturl()
+
+
+def verify(expected, attempts=3, delay=5, fetcher=fetch, sleep=time.sleep):
+    for attempt in range(1, attempts + 1):
+        try:
+            data, final_url = fetcher()
+            actual = hashlib.sha256(data).hexdigest()
+            if actual == expected:
+                print("ok   live privacy page: %s sha256 %s" % (final_url, actual))
+                return 0
+            error = "%s sha256 is %s; approved sha256 is %s" % (final_url, actual, expected)
+        except (OSError, ValueError, urllib.error.URLError) as e:
+            error = "could not fetch %s: %s" % (URL, e)
+        print("FAIL live privacy page (attempt %d/%d): %s" % (attempt, attempts, error), file=sys.stderr)
+        if attempt < attempts:
+            sleep(delay)
+    return 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--attempts", type=int, default=3)
+    parser.add_argument("--delay", type=float, default=5)
+    args = parser.parse_args()
+    if args.attempts < 1 or args.delay < 0:
+        parser.error("--attempts must be at least 1 and --delay must not be negative")
+    spec = importlib.util.spec_from_file_location(
+        "privacy_approval", ROOT / "test" / "hub_privacy_approval.test.py")
+    pin = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pin)
+    return verify(pin.current_approval()["sha256"], attempts=args.attempts, delay=args.delay)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

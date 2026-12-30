@@ -790,6 +790,9 @@ with tempfile.TemporaryDirectory() as t:
             # The Agent Room API keys / Abuse Costs clause names the legal entity literally (Jebb, 12 Dec 2026):
             # only the exact string "SubX, LLC", and only in terms.html, is allowed. A bare "SubX" still fails.
             t_ = t_.replace('SubX, LLC', '')
+        if f == 'privacy.html':
+            # Privacy 10b names The Arena's fixed browser storage key, which is not hub brand copy.
+            t_ = t_.replace('<code>subx.hit.&lt;siteId&gt;</code>', '<code></code>')
         if f == 'assets/brand/daily/manifest.ship.json':
             t_ = t_.replace('"schema":"subx-cat-rotation-ship/1"', '"schema":"cat-rotation-ship/1"')
         found = []
