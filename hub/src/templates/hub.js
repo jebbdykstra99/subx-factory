@@ -62,6 +62,14 @@
     for (i = 0; i < cards.length; i++) cards[i].hidden = cards[i].getAttribute('data-feat') !== p.room;
     for (i = 0; i < sets.length; i++) sets[i].hidden = sets[i].getAttribute('data-feat') !== p.room;
     hero.setAttribute('data-feat-room', p.room);
+    // Deep audit 2026-12-29: the card shown today loads eagerly at high priority; every other card stays lazy.
+    // Runs before feat-ready reveals the card, so the first hero is never lazy.
+    for (i = 0; i < cards.length; i++) {
+      var fimg = cards[i].querySelector('.feat-media img');
+      if (!fimg) continue;
+      if (cards[i].hidden) { fimg.setAttribute('loading', 'lazy'); fimg.removeAttribute('fetchpriority'); }
+      else { fimg.setAttribute('loading', 'eager'); fimg.setAttribute('fetchpriority', 'high'); }
+    }
     hero.classList.add('feat-ready');
     return p;
   })();
@@ -1411,5 +1419,38 @@ function filterSuggestedRail(hideRooms) {
     searchRooms = TOPIC_SEARCH.slice();
     setExpanded(false);
     renderResults('');
+  })();
+
+  // Deep audit 2026-12-29: on phones and tablets (<= 900px, the shell's MOBILE_NAV_MQ) the closed off-canvas
+  // drawer (#sidebar) stays out of the Tab order and the accessibility tree: inert + aria-hidden while
+  // body.nav-open is absent. Opening the drawer removes both; closing puts them back and, if focus was inside
+  // the drawer, returns focus to the hamburger. Above 900px the sidebar is the permanent left nav and is never
+  // inert. Only attributes on #sidebar change; the sign-in modal (#cv-auth-overlay) is outside it.
+  (function () {
+    var side = document.getElementById('sidebar');
+    if (!side) return;
+    var mq = window.matchMedia ? window.matchMedia('(max-width: 900px)') : null;
+    function syncDrawer() {
+      var mobile = mq ? mq.matches : window.innerWidth <= 900;
+      var closed = mobile && !document.body.classList.contains('nav-open');
+      if (closed) {
+        var hadFocus = side.contains(document.activeElement);
+        side.setAttribute('inert', '');
+        side.setAttribute('aria-hidden', 'true');
+        if (hadFocus) {
+          var ham = document.getElementById('hamburger');
+          if (ham && ham.offsetParent !== null) ham.focus();
+        }
+      } else {
+        side.removeAttribute('inert');
+        side.removeAttribute('aria-hidden');
+      }
+    }
+    syncDrawer();
+    if (window.MutationObserver) {
+      new MutationObserver(syncDrawer).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
+    if (mq && mq.addEventListener) mq.addEventListener('change', syncDrawer);
+    else window.addEventListener('resize', syncDrawer);
   })();
 })();

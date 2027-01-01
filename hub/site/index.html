@@ -36,7 +36,7 @@
   <script src="/theme.js?v=1e742e3342"></script>
   <link rel="stylesheet" href="/styles.css?v=1af20dc005">
   <link rel="stylesheet" href="/nests.css?v=a67c57a6bb">
-  <link rel="stylesheet" href="/hub.css?v=8d19dda371">
+  <link rel="stylesheet" href="/hub.css?v=600c6dae0a">
   <style>
     /* hub only: the sidebar brand mark already shows the cat, so hide the shared room cat link */
     [class$="-cat-link"] { display: none !important; }
@@ -371,6 +371,12 @@
     object-fit: cover;
     display: block;
   }
+  /* WebP variants (deep audit 2026-12-29): the <picture> wrapper fills the media box like the img did. */
+  body.hub-home .hub-feat.is-photos .feat-media picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   body.hub-home .hub-feat.is-photos .feat-scrim {
     background: linear-gradient(180deg,
       rgba(15,20,25,.04) 0%,
@@ -491,7 +497,7 @@
     }
   }
   </style>
-  <link rel="preload" href="/site.json?v=f0e6a9382c" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="/site.json?v=f328742fc0" as="fetch" crossorigin="anonymous">
 </head>
 <body class="hub-home" data-home-design="hero-room" data-hero-room="gpchat" data-hero-layout="also-featured" data-hero-also="">
 
@@ -657,7 +663,10 @@
           <div class="hero-primary">
             <div class="hub-feat is-type is-photos" data-feat="27chat" style="--feat-a:#62523a;--feat-b:#1d1911" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/27chat/27-01-record-player-33rpm-1200.jpg" width="1200" height="675" alt="A black vinyl record spinning on a turntable, with the tonearm and stylus resting on the grooves and a red label at the center." decoding="async" style="object-position:50% 45%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/27chat/27-01-record-player-33rpm-480.webp 480w, /assets/feat/27chat/27-01-record-player-33rpm-800.webp 800w, /assets/feat/27chat/27-01-record-player-33rpm-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/27chat/27-01-record-player-33rpm-1200.jpg" width="1200" height="675" alt="A black vinyl record spinning on a turntable, with the tonearm and stylus resting on the grooves and a red label at the center." decoding="async" loading="lazy" style="object-position:50% 45%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -671,7 +680,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="311chat" style="--feat-a:#74520c;--feat-b:#231803">
               <div class="feat-media">
-                <img src="/assets/feat/311chat/311-01-boston-city-hall-1200.jpg" width="1200" height="675" alt="Black and white view of Boston City Hall, a tiered concrete civic building with a brick plaza and a few trees at street level." decoding="async" style="object-position:55% 45%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/311chat/311-01-boston-city-hall-480.webp 480w, /assets/feat/311chat/311-01-boston-city-hall-800.webp 800w, /assets/feat/311chat/311-01-boston-city-hall-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/311chat/311-01-boston-city-hall-1200.jpg" width="1200" height="675" alt="Black and white view of Boston City Hall, a tiered concrete civic building with a brick plaza and a few trees at street level." decoding="async" loading="eager" fetchpriority="high" style="object-position:55% 45%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -685,7 +697,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="415chat" style="--feat-a:#a32e25;--feat-b:#601b16" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg" width="1200" height="675" alt="The Golden Gate Bridge and the San Francisco skyline in the distance, seen across the bay from the green Marin Headlands." decoding="async" style="object-position:32% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-480.webp 480w, /assets/feat/415chat/415-01-golden-gate-from-marin-headlands-800.webp 800w, /assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/415chat/415-01-golden-gate-from-marin-headlands-1200.jpg" width="1200" height="675" alt="The Golden Gate Bridge and the San Francisco skyline in the distance, seen across the bay from the green Marin Headlands." decoding="async" loading="lazy" style="object-position:32% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -699,7 +714,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="808chat" style="--feat-a:#8a3c46;--feat-b:#401c20" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg" width="1200" height="675" alt="View across Haleakalā Crater on Maui from the rim, with a wide dark lava field below, rust-colored cinder cones and ridges beyond, and shrubs and lava rock in the foreground." decoding="async" style="object-position:50% 40%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/808chat/808-01-haleakala-crater-nps-480.webp 480w, /assets/feat/808chat/808-01-haleakala-crater-nps-800.webp 800w, /assets/feat/808chat/808-01-haleakala-crater-nps-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/808chat/808-01-haleakala-crater-nps-1200.jpg" width="1200" height="675" alt="View across Haleakalā Crater on Maui from the rim, with a wide dark lava field below, rust-colored cinder cones and ridges beyond, and shrubs and lava rock in the foreground." decoding="async" loading="lazy" style="object-position:50% 40%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -713,7 +731,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="bartchat" style="--feat-a:#005c82;--feat-b:#002636" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/bartchat/bart-01-embarcadero-platform-1200.jpg" width="1200" height="675" alt="An empty subway platform at Embarcadero station with a stone floor, yellow edge strips and a bench at the center under low ceilings." decoding="async" style="object-position:50% 55%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/bartchat/bart-01-embarcadero-platform-480.webp 480w, /assets/feat/bartchat/bart-01-embarcadero-platform-800.webp 800w, /assets/feat/bartchat/bart-01-embarcadero-platform-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/bartchat/bart-01-embarcadero-platform-1200.jpg" width="1200" height="675" alt="An empty subway platform at Embarcadero station with a stone floor, yellow edge strips and a bench at the center under low ceilings." decoding="async" loading="lazy" style="object-position:50% 55%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -727,7 +748,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="buffetchat" style="--feat-a:#74520c;--feat-b:#231803" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.jpg" width="1200" height="675" alt="A glass-fronted salad bar packed with colorful trays of vegetables, beans, pickles and salads, each with a small yellow label." decoding="async" style="object-position:50% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/buffetchat/buffet-01-salad-bar-cibus-480.webp 480w, /assets/feat/buffetchat/buffet-01-salad-bar-cibus-800.webp 800w, /assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/buffetchat/buffet-01-salad-bar-cibus-1200.jpg" width="1200" height="675" alt="A glass-fronted salad bar packed with colorful trays of vegetables, beans, pickles and salads, each with a small yellow label." decoding="async" loading="lazy" style="object-position:50% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -741,7 +765,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="buffettchat" style="--feat-a:#62522d;--feat-b:#1d180e" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.jpg" width="1200" height="675" alt="The pale stone entrance and glass pavilion of the Joslyn Art Museum in Omaha, with a green lawn and winding path under a blue sky." decoding="async" style="object-position:20% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/buffettchat/buffett-01-joslyn-art-museum-480.webp 480w, /assets/feat/buffettchat/buffett-01-joslyn-art-museum-800.webp 800w, /assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/buffettchat/buffett-01-joslyn-art-museum-1200.jpg" width="1200" height="675" alt="The pale stone entrance and glass pavilion of the Joslyn Art Museum in Omaha, with a green lawn and winding path under a blue sky." decoding="async" loading="lazy" style="object-position:20% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -755,7 +782,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="ciachat" style="--feat-a:#31623b;--feat-b:#1b3721" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.jpg" width="1200" height="675" alt="The Original Headquarters Building of the Central Intelligence Agency at dusk, its lit entrance canopy glowing under a deep blue sky." decoding="async" style="object-position:60% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/ciachat/cia-01-original-headquarters-dusk-480.webp 480w, /assets/feat/ciachat/cia-01-original-headquarters-dusk-800.webp 800w, /assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/ciachat/cia-01-original-headquarters-dusk-1200.jpg" width="1200" height="675" alt="The Original Headquarters Building of the Central Intelligence Agency at dusk, its lit entrance canopy glowing under a deep blue sky." decoding="async" loading="lazy" style="object-position:60% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -769,7 +799,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="cobrachat" style="--feat-a:#6a5025;--feat-b:#20180b" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.jpg" width="1200" height="675" alt="An Egyptian cobra rearing up with its hood spread above its coiled body on a paved surface." decoding="async" style="object-position:55% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-480.webp 480w, /assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-800.webp 800w, /assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/cobrachat/cobra-01-egyptian-cobra-hood-1200.jpg" width="1200" height="675" alt="An Egyptian cobra rearing up with its hood spread above its coiled body on a paved surface." decoding="async" loading="lazy" style="object-position:55% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -783,7 +816,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="gaichat" style="--feat-a:#255d49;--feat-b:#0f271e" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/gaichat/gai-01-data-center-roof-1200.jpg" width="1200" height="675" alt="An aerial view of a data center roof with long rows of cooling units and equipment lit by small floodlights." decoding="async" style="object-position:50% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/gaichat/gai-01-data-center-roof-480.webp 480w, /assets/feat/gaichat/gai-01-data-center-roof-800.webp 800w, /assets/feat/gaichat/gai-01-data-center-roof-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/gaichat/gai-01-data-center-roof-1200.jpg" width="1200" height="675" alt="An aerial view of a data center roof with long rows of cooling units and equipment lit by small floodlights." decoding="async" loading="lazy" style="object-position:50% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -797,7 +833,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="gpchat" style="--feat-a:#b40500;--feat-b:#650300" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/gpchat/gp01-canada-2010-race-start-1200.jpg" width="1200" height="675" alt="Formula One cars bunched together through the first corner at the start of the 2010 Canadian Grand Prix in Montreal." decoding="async" style="object-position:40% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/gpchat/gp01-canada-2010-race-start-480.webp 480w, /assets/feat/gpchat/gp01-canada-2010-race-start-800.webp 800w, /assets/feat/gpchat/gp01-canada-2010-race-start-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/gpchat/gp01-canada-2010-race-start-1200.jpg" width="1200" height="675" alt="Formula One cars bunched together through the first corner at the start of the 2010 Canadian Grand Prix in Montreal." decoding="async" loading="lazy" style="object-position:40% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -811,7 +850,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="popechat" style="--feat-a:#62502b;--feat-b:#1d180d" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/popechat/pc01-basilica-blue-hour-1200.jpg" width="1200" height="675" alt="Saint Peter's Basilica at blue hour, seen from Saint Peter's Square in Vatican City, with the facade and dome lit against a clear evening sky." decoding="async" style="object-position:50% 40%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/popechat/pc01-basilica-blue-hour-480.webp 480w, /assets/feat/popechat/pc01-basilica-blue-hour-800.webp 800w, /assets/feat/popechat/pc01-basilica-blue-hour-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/popechat/pc01-basilica-blue-hour-1200.jpg" width="1200" height="675" alt="Saint Peter's Basilica at blue hour, seen from Saint Peter's Square in Vatican City, with the facade and dome lit against a clear evening sky." decoding="async" loading="lazy" style="object-position:50% 40%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -825,7 +867,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="recruitchat" style="--feat-a:#0e6065;--feat-b:#083b3e" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.jpg" width="1200" height="675" alt="The dome and roofline of the Library of Congress Jefferson Building in silhouette beneath pink and purple sunset clouds." decoding="async" style="object-position:85% 80%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/recruitchat/recruit-01-jefferson-building-sunset-480.webp 480w, /assets/feat/recruitchat/recruit-01-jefferson-building-sunset-800.webp 800w, /assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/recruitchat/recruit-01-jefferson-building-sunset-1200.jpg" width="1200" height="675" alt="The dome and roofline of the Library of Congress Jefferson Building in silhouette beneath pink and purple sunset clouds." decoding="async" loading="lazy" style="object-position:85% 80%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -839,7 +884,10 @@
             </div>
             <div class="hub-feat is-type is-photos" data-feat="samochat" style="--feat-a:#864925;--feat-b:#381e0f" hidden>
               <div class="feat-media">
-                <img src="/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg" width="1200" height="675" alt="Santa Monica beach and the bay seen from Palisades Park, with palm trees, ocean-side greenery and the Santa Monica Mountains under a bright sky." decoding="async" style="object-position:0% 50%">
+                <picture>
+                <source type="image/webp" srcset="/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-480.webp 480w, /assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-800.webp 800w, /assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.webp 1200w" sizes="(max-width: 900px) calc(100vw - 32px), 400px">
+                <img src="/assets/feat/samochat/samo-01-bay-and-mountains-palisades-park-1200.jpg" width="1200" height="675" alt="Santa Monica beach and the bay seen from Palisades Park, with palm trees, ocean-side greenery and the Santa Monica Mountains under a bright sky." decoding="async" loading="lazy" style="object-position:0% 50%">
+                </picture>
               </div>
               <div class="feat-scrim"></div>
               <div class="feat-foot">
@@ -1197,8 +1245,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" integrity="sha384-TnlRYaR4JYz/lpaGuaiU61PjNberSA4vjLjtF+oRC/IkohkJqnWxw5EmDSOt1vA1" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" integrity="sha384-qn4Jh88HhJA8dplNQyGjOh9OGI4izVhrfj/qIFgaKcdgOE06pXqIKGlsCILZcLAC" crossorigin="anonymous"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js" integrity="sha384-6I0gWsz4FIAr30c0TxIxJnPQuJiZ1FfILdZrgJdjxTH3R8dgPGTvexbyqTvReV6Z" crossorigin="anonymous"></script>
-<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/site.json?v=f0e6a9382c"></script>
-<script src="/hub.js?v=87e610eeb6" defer></script>
+<script src="/shell/v1.2.10/factory.js?v=e555bea158" integrity="sha384-8Z1DhPkIO5UeQ0fsbb8cul8cHCSe1ItnI6+rr3JAHth5xLZ4D8u0b3Aoa+L3+/NF" crossorigin="anonymous" data-site="/site.json?v=f328742fc0"></script>
+<script src="/hub.js?v=e649969835" defer></script>
 <script src="/takedown.js?v=34894c915e" defer></script>
 <script src="/factory-brand-daily.js?v=44006c99b1" defer></script>
 </body>

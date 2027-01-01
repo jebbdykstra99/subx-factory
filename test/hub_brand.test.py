@@ -734,7 +734,8 @@ with tempfile.TemporaryDirectory() as t:
     ok(r['status'] == 'FORK' and r['layers'].get('forkDiffLines') == 2 and not r['findings'] and not r['warnings'], 'shell_drift hub/site + hub/firebase.json headers = FORK (%s %s)' % (r['findings'][:3], r['warnings'][:3]))
     hs = fb['hosting']
     hdr = {h['key']: h['value'] for e in hs['headers'] for h in e['headers']}
-    ok(hs['public'] == 'site' and not hs.get('redirects') and not hs.get('rewrites'), 'hub/firebase.json: public site, no redirects or rewrites')
+    allowed_redirects = [{'source': '/' + n, 'destination': '/' + n + '.html', 'type': 301} for n in ('about', 'terms', 'privacy')]
+    ok(hs['public'] == 'site' and hs.get('redirects') == allowed_redirects and not hs.get('rewrites'), 'hub/firebase.json: public site, only the three 301 page redirects, no rewrites')
     allh = {h['key']: h['value'] for e in hs['headers'] if e['source'] == '**' for h in e['headers']}
     jsonh = {h['key']: h['value'] for e in hs['headers'] if e['source'] == '**/*.json' for h in e['headers']}
     ok('X-Robots-Tag' not in allh and allh.get('Content-Security-Policy') == CSP_AUTH + "; frame-ancestors 'none'", 'hub/firebase.json: no site-wide X-Robots-Tag; header CSP = CSP_AUTH + frame-ancestors (static pages stay strict through their own meta CSP: browsers enforce both)')
