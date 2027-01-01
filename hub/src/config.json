@@ -699,7 +699,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rijks_Museum_Library.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-books/books-01-rijksmuseum-library-og-1200x630.jpg"
+            "og": "/assets/hero/t-books/books-og.png"
           }
         ]
       },
@@ -720,7 +720,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Domestic_cat_2011_G02.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-pets/pets-01-cat-on-sofa-og-1200x630.jpg"
+            "og": "/assets/hero/t-pets/pets-og.png"
           }
         ]
       },
@@ -741,7 +741,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Harlequin_Family_MET_DP249459.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-jokes/jokes-01-harlequin-porcelain-og-1200x630.jpg"
+            "og": "/assets/hero/t-jokes/jokes-og.png"
           }
         ]
       },
@@ -762,7 +762,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Red_Panda_(24986761703).jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-cute-animals/cute-animals-01-red-panda-on-log-og-1200x630.jpg"
+            "og": "/assets/hero/t-cute-animals/cute-animals-og.png"
           }
         ]
       },
@@ -777,13 +777,13 @@
             "h": 800,
             "focal": "72% 48%",
             "alt": "The silhouette of a person with a long lens camera on a tripod against an orange and gray dusk sky, with tall grass in the foreground.",
-            "credit": "N. Lewis, NPS",
+            "credit": "ShenandoahNPS",
             "license": "Public domain",
             "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Videographer%27s_Sunset_Silhouette_(51842667734).jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-photography/photography-01-camera-silhouette-sunset-og-1200x630.jpg"
+            "og": "/assets/hero/t-photography/photography-og.png"
           }
         ]
       },
@@ -804,7 +804,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Small_greenhouse_with_grapevines_escaping.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-gardening/gardening-01-greenhouse-grapevines-og-1200x630.jpg"
+            "og": "/assets/hero/t-gardening/gardening-og.png"
           }
         ]
       },
@@ -825,7 +825,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_labrador_retriever.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-dogs/dogs-01-chocolate-labrador-og-1200x630.jpg"
+            "og": "/assets/hero/t-dogs/dogs-og.png"
           }
         ]
       },
@@ -840,13 +840,13 @@
             "h": 800,
             "focal": "50% 55%",
             "alt": "Two glowing tents, one white and orange and one yellow, on dark ground under a night sky full of stars and the Milky Way.",
-            "credit": "NPS/Emily Ogden",
-            "license": "CC BY 2.0",
-            "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+            "credit": "CanyonlandsNPS",
+            "license": "Public domain",
+            "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tents_with_the_Milky_Way_(21522072870).jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-camping/camping-01-tents-milky-way-og-1200x630.jpg"
+            "og": "/assets/hero/t-camping/camping-og.png"
           }
         ]
       },
@@ -868,7 +868,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:21st_Annual_White_Sands_Balloon_Invitational_120916-F-YJ486-129.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-startups/startups-01-balloons-white-sands-og-1200x630.jpg"
+            "og": "/assets/hero/t-startups/startups-og.png"
           }
         ]
       },
@@ -889,7 +889,7 @@
             "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chess_game.jpg",
             "modified": "cropped",
             "reviewed": "2026-12-10",
-            "og": "/assets/hero/t-board-games/board-games-01-chess-window-light-og-1200x630.jpg"
+            "og": "/assets/hero/t-board-games/board-games-og.png"
           }
         ]
       }

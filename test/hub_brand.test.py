@@ -1036,10 +1036,14 @@ for _s in WAVE1:
     ok('class="topic-room-credit">Photo: <a href="%s"' % _it['sourceUrl'] in _ph and '>%s</a> · <a href="%s"' % (_it['credit'], _it['licenseUrl']) in _ph and '>%s</a> · cropped</figcaption>' % _it['license'] in _ph,
        '%s: visible credit, license and source links' % _s)
     ok('content="https://%s%s"' % (brand['primaryDomain'], _it['og']) in _ph and os.path.isfile(os.path.join(SITE, _it['og'].lstrip('/'))), '%s: og:image is the room photo share card' % _s)
+    ok('<meta property="og:image:alt" content="%s on %s">' % (next(t['title'] for t in LIVE_TOPICS if t['slug']==_s), brand['name']) in _ph
+       and '<meta name="twitter:image" content="https://%s%s">' % (brand['primaryDomain'], _it['og']) in _ph,
+       '%s: share alt is "<Topic> on SubX" and twitter:image matches og:image' % _s)
     ok('<script src="/shell/' not in _ph or 'factory-hero.js' not in _ph, '%s: no hero JS needed for the photo' % _s)
     _sj = json.load(open(os.path.join(SITE, 't', _s, 'site.json'), encoding='utf-8'))
     ok(_sj.get('heroImages', {}).get('items', [{}])[0].get('src') == _it['src'], '%s: site.json carries the heroImages block' % _s)
-ok('>CC BY 2.0</a>' in read(os.path.join(SITE, 't', 'camping', 'index.html')) and 'NPS/Emily Ogden' in read(os.path.join(SITE, 't', 'camping', 'index.html')), 'camping shows its CC BY 2.0 credit')
+ok('>Public domain</a>' in read(os.path.join(SITE, 't', 'camping', 'index.html')) and 'CanyonlandsNPS' in read(os.path.join(SITE, 't', 'camping', 'index.html')), 'camping shows its CanyonlandsNPS public domain credit')
+ok('ShenandoahNPS' in read(os.path.join(SITE, 't', 'photography', 'index.html')) and 'N. Lewis, NPS' not in read(os.path.join(SITE, 't', 'photography', 'index.html')), 'photography shows its ShenandoahNPS credit')
 ok('Videographer%27s_Sunset_Silhouette' in read(os.path.join(SITE, 't', 'photography', 'index.html')), 'photography source URL keeps its %27 encoding')
 _css = read(os.path.join(SITE, 'hub.css'))
 ok('html[data-theme="dark"] .topic-room-photo img { border: 1px solid' in _css, 'dark mode: 1px hairline on the room photo frame')
@@ -1138,8 +1142,9 @@ for _s in OPEN_SLUGS:
 ok(len(re.findall(r'data-topic-credit="', _sec)) == len(_with_photo) and len(_with_photo) == len([s_ for s_ in WAVE1]),
    'credits.html: one topic-room photo credit row per open topic room with a hero (%d)' % len(_with_photo))
 ok('publicdomain/mark/1.0/' in re.search(r'data-topic-credit="pets">(.*?)</article>', _sec, re.S).group(1)
-   and 'licenses/by/2.0/' in re.search(r'data-topic-credit="camping">(.*?)</article>', _sec, re.S).group(1),
-   'credits.html: pets uses the Public Domain Mark deed, camping uses CC BY 2.0')
+   and 'publicdomain/mark/1.0/' in re.search(r'data-topic-credit="camping">(.*?)</article>', _sec, re.S).group(1)
+   and 'CanyonlandsNPS' in re.search(r'data-topic-credit="camping">(.*?)</article>', _sec, re.S).group(1),
+   'credits.html: pets and camping use the Public Domain Mark deed')
 
 # ---- Quinn P2 #119 (32de16ad): credits.html scrolled sideways at 375px (427px wide); long Commons file-name links ----
 _csrc = read(os.path.join(ROOT, 'hub', 'src', 'templates', 'credits.html'))
