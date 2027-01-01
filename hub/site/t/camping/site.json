@@ -471,13 +471,13 @@
         "h": 800,
         "focal": "50% 55%",
         "alt": "Two glowing tents, one white and orange and one yellow, on dark ground under a night sky full of stars and the Milky Way.",
-        "credit": "NPS/Emily Ogden",
-        "license": "CC BY 2.0",
-        "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+        "credit": "CanyonlandsNPS",
+        "license": "Public domain",
+        "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tents_with_the_Milky_Way_(21522072870).jpg",
         "modified": "cropped",
         "reviewed": "2026-12-10",
-        "og": "/assets/hero/t-camping/camping-01-tents-milky-way-og-1200x630.jpg"
+        "og": "/assets/hero/t-camping/camping-og.png"
       }
     ]
   },

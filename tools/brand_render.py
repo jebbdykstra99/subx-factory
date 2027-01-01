@@ -75,7 +75,7 @@ OPEN_CAP_DEFAULT = 12  # topics.openCap when absent (first wave: 10)
 OPEN_CAP_MAX = 1000  # hard ceiling for topics.openCap
 ROOM_IMAGE_DIR = 'hub/site/assets/hero/'  # committed topic room photos: t-<slug>/<file>, served at /assets/hero/t-<slug>/
 ROOM_IMAGE_EXT = {'.jpg': b'\xff\xd8\xff', '.jpeg': b'\xff\xd8\xff', '.png': b'\x89PNG\r\n\x1a\n', '.webp': b'RIFF'}
-ROOM_IMAGE_MAX = 600 * 1024
+ROOM_IMAGE_MAX = 900 * 1024  # topic share-card PNGs can exceed the old 600 KiB photo cap
 ROOM_IMAGE_KEYS = {'src', 'srcSm', 'fallback', 'og', 'w', 'h', 'focal', 'focalDesktop', 'alt', 'credit', 'license', 'licenseUrl',
                    'sourceUrl', 'reviewed', 'modified'}
 ROOM_LICENSE_RE = re.compile(r'(CC0( 1\.0)?|Public [Dd]omain( \(US Gov\)| Mark( 1\.0)?)?|CC BY( \d\.\d)?|CC BY-SA( \d\.\d)?)')
@@ -1180,7 +1180,7 @@ class Renderer:
         og = img[1].get('og') if img else None
         og = og or self.room_og(slug, name)
         if og:
-            page.update({'ogImage': og, 'ogAlt': '%s, a %s %s %s' % (name, b['name'], b['topicNoun']['one'], b['roomNoun']['one'])})
+            page.update({'ogImage': og, 'ogAlt': '%s on %s' % (name, b['name'])})
         room = {'slug': slug, 'name': name, 'description': desc, 'siteId': site['siteId'], 'rule': rule,
                 'uploads': 'off' if site.get('imageUploads') is False else 'on',
                 'where': '%s%s%s/' % (b['primaryDomain'], b['topicPathPrefix'], slug)}

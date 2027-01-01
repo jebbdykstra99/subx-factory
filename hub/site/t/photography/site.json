@@ -471,13 +471,13 @@
         "h": 800,
         "focal": "72% 48%",
         "alt": "The silhouette of a person with a long lens camera on a tripod against an orange and gray dusk sky, with tall grass in the foreground.",
-        "credit": "N. Lewis, NPS",
+        "credit": "ShenandoahNPS",
         "license": "Public domain",
         "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Videographer%27s_Sunset_Silhouette_(51842667734).jpg",
         "modified": "cropped",
         "reviewed": "2026-12-10",
-        "og": "/assets/hero/t-photography/photography-01-camera-silhouette-sunset-og-1200x630.jpg"
+        "og": "/assets/hero/t-photography/photography-og.png"
       }
     ]
   },
